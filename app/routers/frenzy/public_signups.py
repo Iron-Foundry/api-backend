@@ -10,7 +10,8 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.db.models import FrenzyEvent
 from app.dependencies import get_session
 
-from ._draft_view import event_signups, member, rankings, strongest_first
+from ._draft_standing import standings, strongest_first
+from ._draft_view import event_signups, member
 from .draft_schemas import DraftMember
 
 router = APIRouter()
@@ -27,7 +28,7 @@ class ActiveSignups(BaseModel):
 async def get_active_signups(
     session: AsyncSession = Depends(get_session),
 ) -> ActiveSignups:
-    """Return the active event's signups with each member's clan rank and points.
+    """Return the active event's signups with each member's in-game rank and points.
 
     The order matches the draft pool: highest ranking points first, and ties go to
     the earlier signup. Answers 404 with no active event.
@@ -40,8 +41,8 @@ async def get_active_signups(
     if event is None:
         raise HTTPException(404, "No active frenzy event.")
     signups = await event_signups(session, event.id)
-    ranked = await rankings(session, [s.rsn for s in signups])
+    ranked = await standings(session, [s.rsn for s in signups])
     return ActiveSignups(
         event_id=event.id,
-        members=[member(s, ranked) for s in strongest_first(signups, ranked)],
+        members=[member(s, ranked) for s in strongest_first(signups, ranked.points)],
     )

@@ -2,15 +2,15 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass
 from typing import cast
 
 from fastapi import HTTPException
-from sqlalchemy import func, select
+from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.db.models import FrenzyDraft, FrenzySignup, FrenzyTeam, PlayerRanking
+from app.db.models import FrenzyDraft, FrenzySignup, FrenzyTeam
 
+from ._draft_standing import Standing, standings, strongest_first
 from ._snake import snake_slot
 from .draft_schemas import (
     DraftMember,
@@ -20,12 +20,6 @@ from .draft_schemas import (
     DraftView,
     PickKind,
 )
-
-
-@dataclass(frozen=True)
-class Ranking:
-    rank: str
-    points: int
 
 
 async def draft_or_404(session: AsyncSession, event_id: int) -> FrenzyDraft:
@@ -48,42 +42,14 @@ async def event_signups(session: AsyncSession, event_id: int) -> list[FrenzySign
     return list(rows.scalars().all())
 
 
-async def rankings(session: AsyncSession, rsns: list[str]) -> dict[str, Ranking]:
-    """The clan ranking of each RSN, keyed by the lowercased RSN, in one query."""
-    lowered = {rsn.lower() for rsn in rsns}
-    if not lowered:
-        return {}
-    key = func.lower(PlayerRanking.rsn)
-    rows = await session.execute(
-        select(key, PlayerRanking.rank, PlayerRanking.points).where(key.in_(lowered))
-    )
-    found: dict[str, Ranking] = {}
-    for rsn, rank, points in rows.all():
-        if rsn not in found or points > found[rsn].points:
-            found[rsn] = Ranking(rank, points)
-    return found
-
-
-def strongest_first(
-    signups: list[FrenzySignup], ranked: dict[str, Ranking]
-) -> list[FrenzySignup]:
-    """Highest ranking points first; ties go to the earlier signup."""
-
-    def points(s: FrenzySignup) -> int:
-        found = ranked.get(s.rsn.lower())
-        return found.points if found else 0
-
-    return sorted(signups, key=lambda s: (-points(s), s.signed_up_at, s.id))
-
-
-def member(signup: FrenzySignup, ranked: dict[str, Ranking]) -> DraftMember:
-    found = ranked.get(signup.rsn.lower())
+def member(signup: FrenzySignup, standing: Standing) -> DraftMember:
+    key = signup.rsn.lower()
     return DraftMember(
         signup_id=signup.id,
         rsn=signup.rsn,
         timezone=signup.timezone,
-        rank=found.rank if found else None,
-        points=found.points if found else None,
+        clan_rank=standing.clan_ranks.get(key),
+        points=standing.points.get(key),
         wants_captain=signup.wants_captain,
         pick_number=signup.pick_number,
         pick_kind=cast(PickKind | None, signup.pick_kind),
@@ -92,7 +58,7 @@ def member(signup: FrenzySignup, ranked: dict[str, Ranking]) -> DraftMember:
 
 async def build_view(session: AsyncSession, draft: FrenzyDraft) -> DraftView:
     signups = await event_signups(session, draft.event_id)
-    ranked = await rankings(session, [s.rsn for s in signups])
+    ranked = await standings(session, [s.rsn for s in signups])
     by_id = {s.id: s for s in signups}
     names = {
         t.id: t.name
@@ -132,5 +98,5 @@ async def build_view(session: AsyncSession, draft: FrenzyDraft) -> DraftView:
         picking_team_id=picking,
         captains=[member(by_id[c], ranked) for c in draft.captain_ids if c in by_id],
         teams=teams,
-        pool=[member(s, ranked) for s in strongest_first(pool, ranked)],
+        pool=[member(s, ranked) for s in strongest_first(pool, ranked.points)],
     )

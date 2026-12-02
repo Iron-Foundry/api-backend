@@ -10,7 +10,8 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.db.models import FrenzyDraft, FrenzySignup, FrenzyTeam
 
-from ._draft_view import event_signups, rankings, strongest_first
+from ._draft_standing import ranking_points, strongest_first
+from ._draft_view import event_signups
 from ._snake import hand_out, manual_picks_left
 
 
@@ -82,8 +83,8 @@ async def finish_if_done(session: AsyncSession, draft: FrenzyDraft) -> None:
         draft.mode, draft.top_picks, draft.next_pick, len(draft.team_ids), len(pool)
     ):
         return
-    ranked = await rankings(session, [s.rsn for s in pool])
-    ordered = [s.id for s in strongest_first(pool, ranked)]
+    points = await ranking_points(session, [s.rsn for s in pool])
+    ordered = [s.id for s in strongest_first(pool, points)]
     by_id = {s.id: s for s in pool}
     for signup_id, team_id, pick in hand_out(draft.team_ids, draft.next_pick, ordered):
         signup = by_id[signup_id]

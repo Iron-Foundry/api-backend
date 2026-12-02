@@ -1404,8 +1404,19 @@
         "type": "object"
       },
       "DraftMember": {
-        "description": "One signup as the draft shows it; rank and points are null without a ranking.\n\n`timezone` is the IANA zone the member signed up from, null when unknown.",
+        "description": "One signup as the draft shows it.\n\n`clan_rank` is the in-game clan rank from the WOM sync, such as \"sapphire\",\nnull for an RSN outside the clan. `points` is the ranking points, null without\na ranking. `timezone` is the IANA zone the member signed up from, null when\nunknown.",
         "properties": {
+          "clan_rank": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Clan Rank"
+          },
           "pick_kind": {
             "anyOf": [
               {
@@ -1444,17 +1455,6 @@
             ],
             "title": "Points"
           },
-          "rank": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Rank"
-          },
           "rsn": {
             "title": "Rsn",
             "type": "string"
@@ -1483,7 +1483,7 @@
           "signup_id",
           "rsn",
           "timezone",
-          "rank",
+          "clan_rank",
           "points",
           "wants_captain",
           "pick_number",
@@ -13865,7 +13865,7 @@
     },
     "/frenzy/active/signups": {
       "get": {
-        "description": "Return the active event's signups with each member's clan rank and points.\n\nThe order matches the draft pool: highest ranking points first, and ties go to\nthe earlier signup. Answers 404 with no active event.",
+        "description": "Return the active event's signups with each member's in-game rank and points.\n\nThe order matches the draft pool: highest ranking points first, and ties go to\nthe earlier signup. Answers 404 with no active event.",
         "operationId": "get_active_signups_frenzy_active_signups_get",
         "responses": {
           "200": {

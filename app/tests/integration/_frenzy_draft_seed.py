@@ -14,6 +14,7 @@ from app.db.models import (
     FrenzyTeam,
     FrenzyTemplate,
     PlayerRanking,
+    WomClanRank,
 )
 
 POOL = {"P1": 600, "P2": 500, "P3": 400, "P4": 300, "P5": 200, "P6": 100}
@@ -50,6 +51,7 @@ async def seed_event(engine: AsyncEngine) -> tuple[int, dict[str, int]]:
             PlayerRanking(rsn=rsn, rank="Ruby", points=pts, updated_at=now)
             for rsn, pts in POOL.items()
         )
+        session.add(WomClanRank(rsn="p1", clan_rank="sapphire", updated_at=now))
         await session.flush()
         ids = (event.id, {s.rsn: s.id for s in signups})
         await session.commit()

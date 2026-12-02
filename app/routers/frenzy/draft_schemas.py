@@ -47,15 +47,18 @@ class DraftMoveBody(BaseModel):
 
 
 class DraftMember(BaseModel):
-    """One signup as the draft shows it; rank and points are null without a ranking.
+    """One signup as the draft shows it.
 
-    `timezone` is the IANA zone the member signed up from, null when unknown.
+    `clan_rank` is the in-game clan rank from the WOM sync, such as "sapphire",
+    null for an RSN outside the clan. `points` is the ranking points, null without
+    a ranking. `timezone` is the IANA zone the member signed up from, null when
+    unknown.
     """
 
     signup_id: int
     rsn: str
     timezone: str | None
-    rank: str | None
+    clan_rank: str | None
     points: int | None
     wants_captain: bool
     pick_number: int | None

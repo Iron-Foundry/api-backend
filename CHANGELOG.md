@@ -13,9 +13,16 @@ work is about to be pushed - not per component.
 
 ## [Unreleased]
 
+### Security
+
+- The API signs and checks its tokens with PyJWT 2.15 instead of python-jose. python-jose has an open critical advisory with no fix, and it pulls in pyasn1, which has four high advisories.
+- The API refuses to start when `JWT_SECRET` is unset. It no longer signs tokens with a known default key.
+- The locked dependencies take the fixed releases of Pillow (13.0.0), certifi, anyio, urllib3, dnspython, filelock, Mako and virtualenv. Pillow reads uploaded images for thumbnails.
+
 ### Added
 
-- `GET /frenzy/active/signups` lists the active event's signups to all callers, with each member's RSN, time zone, clan rank, points and captain wish, strongest first as the draft pool orders them. It answers 404 with no active event.
+- `GET /frenzy/active/signups` lists the active event's signups to all callers, with each member's RSN, time zone, in-game clan rank, ranking points and captain wish, strongest first as the draft pool orders them. It answers 404 with no active event.
+- A frenzy draft member carries `clan_rank`, the in-game clan rank from the WOM sync (such as `"sapphire"`), in place of `rank`, the ranking tier. `clan_rank` is null for an RSN outside the clan. `points` and the strongest-first order still come from the ranking.
 - `GET /reference/osrs/images/{items|npcs|sprites}/{id}.{webp|svg}` serves OSRSClans images through Foundry. The first request for an image fetches it once and keeps a copy on the uploads volume, and later requests read the copy. `scale` and `frame` pass through, a missing image is remembered for an hour, and answers carry a week's browser cache. Every OSRS image link the API returns points at this route, at the new `PUBLIC_API_URL` setting, which compose fills from `API_BACKEND_URL`. The API refuses to start without it. Migration `0073` rewrites the stored OSRSClans image links to the route.
 - The image route takes only the scales OSRSClans serves for each kind, a frame only for a sprite, and an NPC image only as WebP; any other ask answers 422 without an upstream call. It keeps one copy per image, whatever way the default scale is written, and no copy over 2 MB.
 - A failed OSRSClans call (a timeout, a 429, a 502, a 503 or a 504) pauses all OSRSClans calls for 30 seconds, or for its `Retry-After` up to 5 minutes. While the pause runs, every OSRSClans route answers 503 with `Retry-After` at once, without a request. Identical OSRSClans queries in flight in one worker share one request.
