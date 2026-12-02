@@ -7,9 +7,10 @@ import time
 from datetime import UTC, datetime, timedelta
 
 import httpx
-from jose import jwt
+import jwt
 from loguru import logger
 
+from app.dependencies import jwt_secret
 from app.services.outbound_metrics import _collector as _outbound_collector
 
 DISCORD_CLIENT_ID = os.getenv("DISCORD_CLIENT_ID", "")
@@ -19,7 +20,6 @@ DISCORD_REDIRECT_URI = os.getenv(
 )
 DISCORD_BOT_TOKEN = os.getenv("DISCORD_SERVER_TOKEN", "")
 GUILD_ID = os.getenv("GUILD_ID", "")
-JWT_SECRET = os.getenv("JWT_SECRET", "change-me")
 FRONTEND_URL = os.getenv("FRONTEND_URL", "http://localhost:5173").split(",")[0].strip()
 
 _ALGORITHM = "HS256"
@@ -35,7 +35,7 @@ def issue_jwt(discord_user_id: str, username: str, avatar: str | None) -> str:
         "avatar": avatar,
         "exp": datetime.now(UTC) + timedelta(days=30),
     }
-    return jwt.encode(payload, JWT_SECRET, algorithm=_ALGORITHM)
+    return jwt.encode(payload, jwt_secret(), algorithm=_ALGORITHM)
 
 
 async def fetch_discord_roles(discord_user_id: int) -> list[str]:

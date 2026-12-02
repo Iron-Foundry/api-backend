@@ -11,6 +11,7 @@ from uvicorn.middleware.proxy_headers import ProxyHeadersMiddleware
 from valkey.asyncio import Valkey
 
 from app.db import create_engine, create_session_factory
+from app.dependencies import jwt_secret
 from app.docs import (
     DESCRIPTION,
     SERVERS,
@@ -92,6 +93,7 @@ _ALLOWED_ORIGINS = [o.strip() for o in FRONTEND_URL.split(",") if o.strip()]
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     logger.info("Public API address for image links: {}", public_api_url())
+    jwt_secret()
     if DATABASE_URL:
         logger.info("Connecting to PostgreSQL...")
         engine = create_engine(DATABASE_URL)

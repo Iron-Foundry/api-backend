@@ -2,7 +2,16 @@ from __future__ import annotations
 
 from unittest.mock import MagicMock
 
+import pytest
 from httpx import AsyncClient
+
+from app.dependencies import jwt_secret
+
+
+def test_jwt_secret_refuses_an_unset_key(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("JWT_SECRET", "")
+    with pytest.raises(RuntimeError, match="JWT_SECRET"):
+        jwt_secret()
 
 
 async def test_me_requires_auth(anon_client: AsyncClient) -> None:

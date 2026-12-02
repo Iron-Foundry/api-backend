@@ -61,6 +61,7 @@ from app.tests._wom import mock_wom_instance as mock_wom_instance
 from app.version import VERSION
 
 os.environ.setdefault("PUBLIC_API_URL", "https://api.test")
+os.environ.setdefault("JWT_SECRET", "api-test-secret-api-test-secret-01")
 
 TEST_USER: dict[str, Any] = {
     "sub": "111222333444555666",

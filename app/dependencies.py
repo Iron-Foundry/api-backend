@@ -2,16 +2,15 @@ import os
 from collections.abc import AsyncGenerator
 from typing import Any
 
+import jwt
 from fastapi import Depends, HTTPException, Request, Security
 from fastapi.security import APIKeyHeader, HTTPAuthorizationCredentials, HTTPBearer
-from jose import JWTError, jwt
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 from valkey.asyncio import Valkey
 
 from app.db.models import User
 
-JWT_SECRET = os.getenv("JWT_SECRET", "change-me")
 _ALGORITHM = "HS256"
 _METRICS_API_KEY = os.getenv("METRICS_API_KEY", "")
 
@@ -46,6 +45,18 @@ metrics_key_scheme = APIKeyHeader(
 )
 
 
+def jwt_secret() -> str:
+    """Return the key that signs and checks the API's tokens.
+
+    Raises `RuntimeError` when `JWT_SECRET` is unset, because a known default key
+    lets anyone sign a valid token.
+    """
+    secret = os.getenv("JWT_SECRET", "")
+    if not secret:
+        raise RuntimeError("JWT_SECRET is not set")
+    return secret
+
+
 def get_valkey(request: Request) -> Valkey:
     return request.app.state.valkey
 
@@ -66,8 +77,10 @@ async def get_current_user(
     if credentials is None or credentials.scheme.lower() != "bearer":
         raise HTTPException(status_code=401, detail="Missing Bearer token")
     try:
-        return jwt.decode(credentials.credentials, JWT_SECRET, algorithms=[_ALGORITHM])
-    except JWTError as exc:
+        return jwt.decode(
+            credentials.credentials, jwt_secret(), algorithms=[_ALGORITHM]
+        )
+    except jwt.InvalidTokenError as exc:
         raise HTTPException(status_code=401, detail="Invalid token") from exc
 
 
@@ -78,8 +91,10 @@ async def get_optional_user(
     if credentials is None or credentials.scheme.lower() != "bearer":
         return None
     try:
-        return jwt.decode(credentials.credentials, JWT_SECRET, algorithms=[_ALGORITHM])
-    except JWTError:
+        return jwt.decode(
+            credentials.credentials, jwt_secret(), algorithms=[_ALGORITHM]
+        )
+    except jwt.InvalidTokenError:
         return None
 
 
@@ -91,8 +106,8 @@ def decode_token(token: str) -> dict[str, Any] | None:
     function rather than a `Security` dependency.
     """
     try:
-        return jwt.decode(token, JWT_SECRET, algorithms=[_ALGORITHM])
-    except JWTError:
+        return jwt.decode(token, jwt_secret(), algorithms=[_ALGORITHM])
+    except jwt.InvalidTokenError:
         return None
 
 

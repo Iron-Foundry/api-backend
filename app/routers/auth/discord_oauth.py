@@ -5,16 +5,16 @@ from datetime import UTC, datetime, timedelta
 from uuid import uuid4
 
 import httpx
+import jwt
 from fastapi import APIRouter, Depends
 from fastapi.responses import RedirectResponse
-from jose import JWTError, jwt
 from loguru import logger
 from sqlalchemy import update
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.db.models import User
-from app.dependencies import get_session
+from app.dependencies import get_session, jwt_secret
 from app.services.outbound_metrics import _collector as _outbound_collector
 from app.services.rsn_cascade import get_user_ticket_ids
 
@@ -26,7 +26,6 @@ from ._helpers import (
     DISCORD_REDIRECT_URI,
     FRONTEND_URL,
     GUILD_ID,
-    JWT_SECRET,
     fetch_discord_roles,
     issue_jwt,
 )
@@ -46,7 +45,7 @@ async def login() -> RedirectResponse:
             "nonce": uuid4().hex,
             "exp": datetime.now(UTC) + timedelta(minutes=5),
         },
-        JWT_SECRET,
+        jwt_secret(),
         algorithm=_ALGORITHM,
     )
     params = f"client_id={DISCORD_CLIENT_ID}&redirect_uri={DISCORD_REDIRECT_URI}&response_type=code&scope=identify%20guilds&state={state}"
@@ -71,8 +70,8 @@ async def callback(
         return RedirectResponse(f"{FRONTEND_URL}?error=oauth_cancelled")
 
     try:
-        jwt.decode(state, JWT_SECRET, algorithms=[_ALGORITHM])
-    except JWTError:
+        jwt.decode(state, jwt_secret(), algorithms=[_ALGORITHM])
+    except jwt.InvalidTokenError:
         logger.warning("auth/callback: invalid state JWT")
         return RedirectResponse(f"{FRONTEND_URL}?error=invalid_state")
 
