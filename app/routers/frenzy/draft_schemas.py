@@ -8,7 +8,7 @@ from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 DraftMode = Literal["full", "top_picks"]
 DraftState = Literal["setup", "drawn", "picking", "complete"]
-PickKind = Literal["captain", "drafted", "auto"]
+PickKind = Literal["captain", "drafted", "auto", "sub"]
 
 
 class DraftSetupBody(BaseModel):
@@ -44,6 +44,27 @@ class DraftMoveBody(BaseModel):
 
     signup_id: int = Field(ge=1)
     team_id: int = Field(ge=1)
+
+
+class DraftSubBody(BaseModel):
+    """Puts a member onto a team after the draft, under their signup or primary RSN."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    team_id: int = Field(ge=1)
+    discord_user_id: str = Field(pattern=r"^\d{1,20}$")
+
+
+class SubCandidate(BaseModel):
+    """A member with a linked account and no team in the event.
+
+    `signed_up` marks a member who has a signup without a team.
+    """
+
+    discord_user_id: str
+    discord_username: str
+    rsn: str
+    signed_up: bool
 
 
 class DraftMember(BaseModel):

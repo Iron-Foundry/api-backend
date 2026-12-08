@@ -9,6 +9,18 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.db.models import UserAccount
 
 
+async def linked_accounts(
+    session: AsyncSession, discord_user_id: int
+) -> list[UserAccount]:
+    """Every RSN linked to the member, primary first, for a staff switcher."""
+    rows = await session.execute(
+        select(UserAccount)
+        .where(UserAccount.discord_user_id == discord_user_id)
+        .order_by(UserAccount.is_primary.desc(), UserAccount.created_at.asc())
+    )
+    return list(rows.scalars().all())
+
+
 async def signup_account(
     session: AsyncSession, user_id: int, account_id: int | None
 ) -> UserAccount:

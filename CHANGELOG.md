@@ -21,6 +21,11 @@ work is about to be pushed - not per component.
 
 ### Added
 
+- Staff edit a frenzy signup with `PATCH /frenzy/events/{id}/signups/{signup_id}` at every draft stage. The body moves the signup to another linked account of its member, or sets the captain wish or the time zone. A drafted member's team lists the new RSN.
+- `GET /frenzy/events/{id}/signups/{signup_id}/accounts` lists the linked accounts of the signup's member, with `in_use` on the signup's account.
+- Staff drop a frenzy signup with `DELETE /frenzy/events/{id}/signups/{signup_id}` at every draft stage. A drafted member leaves their team. A chosen captain leaves the draft setup. After the draw, a captain answers 409.
+- Staff put a member onto a team after a complete draft with `POST /frenzy/events/{id}/draft/subs`. The member keeps an existing signup, or gets a new one under their primary account. The pick kind is `sub`, and a sub comes last in the team roster.
+- `GET /frenzy/events/{id}/draft/subs/candidates?search=&limit=` lists members with a linked account and no team, members with a signup first.
 - `GET /frenzy/active/signups` lists the active event's signups to all callers, with each member's RSN, time zone, in-game clan rank, ranking points and captain wish, strongest first as the draft pool orders them. It answers 404 with no active event.
 - A frenzy draft member carries `clan_rank`, the in-game clan rank from the WOM sync (such as `"sapphire"`), in place of `rank`, the ranking tier. `clan_rank` is null for an RSN outside the clan. `points` and the strongest-first order still come from the ranking.
 - `GET /reference/osrs/images/{items|npcs|sprites}/{id}.{webp|svg}` serves OSRSClans images through Foundry. The first request for an image fetches it once and keeps a copy on the uploads volume, and later requests read the copy. `scale` and `frame` pass through, a missing image is remembered for an hour, and answers carry a week's browser cache. Every OSRS image link the API returns points at this route, at the new `PUBLIC_API_URL` setting, which compose fills from `API_BACKEND_URL`. The API refuses to start without it. Migration `0073` rewrites the stored OSRSClans image links to the route.

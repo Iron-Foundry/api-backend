@@ -73,7 +73,7 @@ async def build_view(session: AsyncSession, draft: FrenzyDraft) -> DraftView:
         captain = by_id[captain_id]
         roster = sorted(
             (s for s in signups if s.team_id == team_id and s.id != captain_id),
-            key=lambda s: s.pick_number or 0,
+            key=lambda s: (s.pick_number is None, s.pick_number or 0),
         )
         teams.append(
             DraftTeam(

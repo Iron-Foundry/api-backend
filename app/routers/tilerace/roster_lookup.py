@@ -9,8 +9,8 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.db.models import TileRaceSignup, User
 from app.dependencies import get_session
 from app.services.page_permissions import require_page_permission
+from app.services.signup_account import linked_accounts
 
-from ._account_helpers import linked_accounts
 from ._roster_helpers import entry_or_404, event_or_404
 
 router = APIRouter()

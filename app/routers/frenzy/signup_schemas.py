@@ -67,6 +67,15 @@ class FrenzySignupOut(BaseModel):
     signed_up_at: datetime
 
 
+class FrenzySignupAccount(BaseModel):
+    """One linked account of a signup's member; `in_use` marks the signup's account."""
+
+    id: int
+    rsn: str
+    is_primary: bool
+    in_use: bool
+
+
 class FrenzySignupList(BaseModel):
     items: list[FrenzySignupOut]
     total: int

@@ -1423,7 +1423,8 @@
                 "enum": [
                   "captain",
                   "drafted",
-                  "auto"
+                  "auto",
+                  "sub"
                 ],
                 "type": "string"
               },
@@ -1570,6 +1571,28 @@
           "captain_signup_ids"
         ],
         "title": "DraftSetupBody",
+        "type": "object"
+      },
+      "DraftSubBody": {
+        "additionalProperties": false,
+        "description": "Puts a member onto a team after the draft, under their signup or primary RSN.",
+        "properties": {
+          "discord_user_id": {
+            "pattern": "^\\d{1,20}$",
+            "title": "Discord User Id",
+            "type": "string"
+          },
+          "team_id": {
+            "minimum": 1.0,
+            "title": "Team Id",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "team_id",
+          "discord_user_id"
+        ],
+        "title": "DraftSubBody",
         "type": "object"
       },
       "DraftTeam": {
@@ -1915,6 +1938,35 @@
           }
         },
         "title": "FreeTextSection",
+        "type": "object"
+      },
+      "FrenzySignupAccount": {
+        "description": "One linked account of a signup's member; `in_use` marks the signup's account.",
+        "properties": {
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "in_use": {
+            "title": "In Use",
+            "type": "boolean"
+          },
+          "is_primary": {
+            "title": "Is Primary",
+            "type": "boolean"
+          },
+          "rsn": {
+            "title": "Rsn",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "rsn",
+          "is_primary",
+          "in_use"
+        ],
+        "title": "FrenzySignupAccount",
         "type": "object"
       },
       "FrenzySignupBody": {
@@ -5340,6 +5392,35 @@
           "rsn"
         ],
         "title": "StaffRsnUpdate",
+        "type": "object"
+      },
+      "SubCandidate": {
+        "description": "A member with a linked account and no team in the event.\n\n`signed_up` marks a member who has a signup without a team.",
+        "properties": {
+          "discord_user_id": {
+            "title": "Discord User Id",
+            "type": "string"
+          },
+          "discord_username": {
+            "title": "Discord Username",
+            "type": "string"
+          },
+          "rsn": {
+            "title": "Rsn",
+            "type": "string"
+          },
+          "signed_up": {
+            "title": "Signed Up",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "discord_user_id",
+          "discord_username",
+          "rsn",
+          "signed_up"
+        ],
+        "title": "SubCandidate",
         "type": "object"
       },
       "SubmissionBody": {
@@ -14660,6 +14741,145 @@
         ]
       }
     },
+    "/frenzy/events/{event_id}/draft/subs": {
+      "post": {
+        "description": "Put a member onto a team, under their signup or else their primary RSN.",
+        "operationId": "sub_in_frenzy_events__event_id__draft_subs_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "event_id",
+            "required": true,
+            "schema": {
+              "title": "Event Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DraftSubBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DraftView"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "DiscordJWT": []
+          }
+        ],
+        "summary": "Sub In",
+        "tags": [
+          "frenzy"
+        ]
+      }
+    },
+    "/frenzy/events/{event_id}/draft/subs/candidates": {
+      "get": {
+        "description": "Members with a linked account and no team, signed-up members first.\n\n`rsn` is the RSN the sub joins under: the signup's, else the primary account's.",
+        "operationId": "list_sub_candidates_frenzy_events__event_id__draft_subs_candidates_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "event_id",
+            "required": true,
+            "schema": {
+              "title": "Event Id",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "search",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 64,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Search"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 25,
+              "maximum": 100,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/SubCandidate"
+                  },
+                  "title": "Response List Sub Candidates Frenzy Events  Event Id  Draft Subs Candidates Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "DiscordJWT": []
+          }
+        ],
+        "summary": "List Sub Candidates",
+        "tags": [
+          "frenzy"
+        ]
+      }
+    },
     "/frenzy/events/{event_id}/signup": {
       "delete": {
         "description": "Withdraw the member's signup from the event.",
@@ -14871,6 +15091,175 @@
           }
         ],
         "summary": "List Signups",
+        "tags": [
+          "frenzy"
+        ]
+      }
+    },
+    "/frenzy/events/{event_id}/signups/{signup_id}": {
+      "delete": {
+        "description": "Remove a signup from the event, and from its team when it is drafted.\n\nA chosen captain leaves the draft setup. After the draw a captain stays.",
+        "operationId": "drop_signup_frenzy_events__event_id__signups__signup_id__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "event_id",
+            "required": true,
+            "schema": {
+              "title": "Event Id",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "path",
+            "name": "signup_id",
+            "required": true,
+            "schema": {
+              "title": "Signup Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "DiscordJWT": []
+          }
+        ],
+        "summary": "Drop Signup",
+        "tags": [
+          "frenzy"
+        ]
+      },
+      "patch": {
+        "description": "Move a signup to another linked account of its member, or change its opt-in.\n\nThe time zone changes too when the body names one. A drafted member's team\nlists the new RSN at once.",
+        "operationId": "edit_signup_frenzy_events__event_id__signups__signup_id__patch",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "event_id",
+            "required": true,
+            "schema": {
+              "title": "Event Id",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "path",
+            "name": "signup_id",
+            "required": true,
+            "schema": {
+              "title": "Signup Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FrenzySignupPatch"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "DiscordJWT": []
+          }
+        ],
+        "summary": "Edit Signup",
+        "tags": [
+          "frenzy"
+        ]
+      }
+    },
+    "/frenzy/events/{event_id}/signups/{signup_id}/accounts": {
+      "get": {
+        "description": "The linked RSNs of the signup's member, primary first.",
+        "operationId": "list_signup_accounts_frenzy_events__event_id__signups__signup_id__accounts_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "event_id",
+            "required": true,
+            "schema": {
+              "title": "Event Id",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "path",
+            "name": "signup_id",
+            "required": true,
+            "schema": {
+              "title": "Signup Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/FrenzySignupAccount"
+                  },
+                  "title": "Response List Signup Accounts Frenzy Events  Event Id  Signups  Signup Id  Accounts Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "DiscordJWT": []
+          }
+        ],
+        "summary": "List Signup Accounts",
         "tags": [
           "frenzy"
         ]

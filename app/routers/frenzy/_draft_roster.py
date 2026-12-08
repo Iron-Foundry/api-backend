@@ -64,7 +64,11 @@ async def sync_participants(session: AsyncSession, event_id: int) -> None:
     for team in teams:
         roster = sorted(
             (s for s in signups if s.team_id == team.id),
-            key=lambda s: (s.pick_kind != "captain", s.pick_number or 0),
+            key=lambda s: (
+                s.pick_kind != "captain",
+                s.pick_number is None,
+                s.pick_number or 0,
+            ),
         )
         team.participants = [s.rsn for s in roster]
         team.updated_at = now
