@@ -22,7 +22,7 @@ from uuid import UUID
 
 import pytest
 from fastapi import WebSocket
-from httpx import AsyncClient
+from httpx2 import AsyncClient
 from sqlalchemy.ext.asyncio import AsyncEngine, async_sessionmaker
 
 from app.services.cc_dispatch import CcDispatchService

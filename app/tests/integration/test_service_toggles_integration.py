@@ -14,7 +14,7 @@ from typing import Any
 from unittest.mock import AsyncMock, MagicMock
 
 import pytest
-from httpx import AsyncClient
+from httpx2 import AsyncClient
 
 from app.services.toggle_dispatch import ToggleDispatchService
 

@@ -6,13 +6,15 @@ from __future__ import annotations
 import json
 from unittest.mock import AsyncMock
 
-import httpx
+import httpx2
 import pytest
-from httpx import AsyncClient
+from httpx2 import AsyncClient
 
 from app.services.osrsclans import client
-from app.services.osrsclans.client import cache_key
+from app.services.osrsclans.ask import cache_key
 from app.services.osrsclans.loot_rates import LootSourceAsk
+from app.tests._loot_rate_shapes import loot_source
+from app.tests._osrsclans_shapes import page
 
 _OSRSCLANS_ROUTES = [
     "/reference/loot-rates",
@@ -23,34 +25,19 @@ _OSRSCLANS_ROUTES = [
     "/reference/osrs/sprites?q=slayer",
 ]
 
-# One live row from https://osrsclans.cc/api/v1/loot-rates/sources?page=Vorkath
-_SOURCE = {
-    "source": "Vorkath#Post-quest",
-    "page": "Vorkath",
-    "section": "Post-quest",
-    "category": "boss",
-    "dropTypes": ["combat"],
-    "rows": 84,
-    "killsPerHour": 34.0,
-    "killsPerHourIronman": 34.0,
-    "killRateSource": "wom",
-    "womMetric": "vorkath",
-    "collectionLogPage": "Vorkath",
-    "collectionLogRows": 6,
-}
-_PAGE = {"items": [_SOURCE], "total": 1, "limit": 50, "offset": 0}
+_PAGE = page([loot_source()])
 
 
 async def test_sources_answer_snake_case_and_cache(
     anon_client: AsyncClient, mock_valkey: AsyncMock, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    seen: list[httpx.Request] = []
+    seen: list[httpx2.Request] = []
 
-    def answer(request: httpx.Request) -> httpx.Response:
+    def answer(request: httpx2.Request) -> httpx2.Response:
         seen.append(request)
-        return httpx.Response(200, json=_PAGE)
+        return httpx2.Response(200, json=_PAGE)
 
-    monkeypatch.setattr(client, "_transport", httpx.MockTransport(answer))
+    monkeypatch.setattr(client, "_transport", httpx2.MockTransport(answer))
 
     resp = await anon_client.get(
         "/reference/loot-rates/sources?category=boss&wom_metric=vorkath"
@@ -75,10 +62,10 @@ async def test_sources_answer_snake_case_and_cache(
 async def test_routes_report_osrsclans_failure_as_502(
     anon_client: AsyncClient, monkeypatch: pytest.MonkeyPatch, status: int, path: str
 ) -> None:
-    def fail(request: httpx.Request) -> httpx.Response:
-        return httpx.Response(status, json={})
+    def fail(request: httpx2.Request) -> httpx2.Response:
+        return httpx2.Response(status, json={})
 
-    monkeypatch.setattr(client, "_transport", httpx.MockTransport(fail))
+    monkeypatch.setattr(client, "_transport", httpx2.MockTransport(fail))
     resp = await anon_client.get(path)
     assert resp.status_code == 502
     assert str(status) in resp.json()["detail"]
@@ -88,10 +75,10 @@ async def test_routes_report_osrsclans_failure_as_502(
 async def test_routes_report_unreachable_osrsclans_as_502(
     anon_client: AsyncClient, monkeypatch: pytest.MonkeyPatch, path: str
 ) -> None:
-    def refuse(request: httpx.Request) -> httpx.Response:
-        raise httpx.ConnectError("no route", request=request)
+    def refuse(request: httpx2.Request) -> httpx2.Response:
+        raise httpx2.ConnectError("no route", request=request)
 
-    monkeypatch.setattr(client, "_transport", httpx.MockTransport(refuse))
+    monkeypatch.setattr(client, "_transport", httpx2.MockTransport(refuse))
     resp = await anon_client.get(path)
     assert resp.status_code == 502
 

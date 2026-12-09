@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from httpx import AsyncClient
+from httpx2 import AsyncClient
 
 _SAMPLE = [
     {

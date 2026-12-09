@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from datetime import UTC, datetime
 
-from httpx import AsyncClient
+from httpx2 import AsyncClient
 
 from app.services.ranking_service import _DEFAULT_CONFIG
 from app.services.ranking_service._parse import build_snapshot_rows

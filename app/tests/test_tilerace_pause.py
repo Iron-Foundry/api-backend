@@ -3,7 +3,7 @@ from __future__ import annotations
 from types import SimpleNamespace
 from unittest.mock import MagicMock
 
-from httpx import AsyncClient
+from httpx2 import AsyncClient
 
 
 def _team_then_event(

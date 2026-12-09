@@ -7,7 +7,7 @@ from valkey.asyncio import Valkey
 
 from app.dependencies import get_valkey
 from app.docs import responses
-from app.services.osrsclans.art import OsrsNpc, OsrsNpcPage, OsrsSpritePage
+from app.services.osrsclans.art_models import OsrsNpc, OsrsNpcPage, OsrsSpritePage
 from app.services.osrsclans.client import OsrsClansError
 from app.services.osrsclans.name_index import npc_index, sprite_index
 from app.services.osrsclans.name_search import best_matches

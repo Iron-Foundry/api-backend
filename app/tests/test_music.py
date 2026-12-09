@@ -14,7 +14,7 @@ from typing import Any
 from unittest.mock import MagicMock
 
 import pytest
-from httpx import AsyncClient
+from httpx2 import AsyncClient
 
 from app.routers.music._schemas import (
     NAME_MAX,

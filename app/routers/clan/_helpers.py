@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from typing import Any, Never
 
-import httpx
+import httpx2
 from fastapi import HTTPException
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -30,7 +30,7 @@ def _comp_metric_fresh_ttl(status: str) -> int:
     return _COMP_METRIC_FINISHED_FRESH_TTL
 
 
-def _handle_wom_error(exc: httpx.HTTPStatusError) -> Never:
+def _handle_wom_error(exc: httpx2.HTTPStatusError) -> Never:
     status = exc.response.status_code
     try:
         detail = exc.response.json().get("message", str(exc))

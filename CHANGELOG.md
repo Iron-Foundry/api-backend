@@ -46,6 +46,8 @@ work is about to be pushed - not per component.
 
 ### Changed
 
+- The API reads OSRSClans through the `osrsclans` client library (1.15.3). The library builds each route, query and enum, and raises a typed error for each refusal. The `/reference/*` answers keep their shapes.
+- The API sends its HTTP requests with `httpx2`, which replaces `httpx`. The test client no longer raises the starlette deprecation warning for `httpx`.
 - `GET /clan/wom-stats` carries `tfa_kc`, the clan's summed The Fractured Archive kills from WOM. Migration `0072` adds the column. A raid total no longer counts WOM's -1 for an unranked player.
 - A frenzy tier carries `order` and `multiplier`. A tier's multiplier scales its items' points above the base from the cap, so Medium at 1.1 scores 10% more. Saving sets each tier's `order` to its place, and team scores list the tiers in that order. The stored key order is not used, because Postgres JSONB sorts object keys.
 - Saving or reverting a frenzy template sets each item's points on the server. All items at full completion, duplicates included, share a fixed cap of 1,000,000 points by hours per drop. Multipliers are outside the cap. An item with no drop rate or no kill rate scores 0. A save drops the stored `budget_pct` and `points_locked` keys.

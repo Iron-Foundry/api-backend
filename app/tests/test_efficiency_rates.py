@@ -5,7 +5,7 @@ from __future__ import annotations
 from datetime import UTC, datetime
 from unittest.mock import MagicMock
 
-from httpx import AsyncClient
+from httpx2 import AsyncClient
 
 from app.db.models import EfficiencyRate
 from app.services.efficiency_rates._parse import parse_ehb, parse_ehp

@@ -11,7 +11,7 @@ import json
 from unittest.mock import AsyncMock, MagicMock
 
 import pytest
-from httpx import AsyncClient
+from httpx2 import AsyncClient
 
 from app.routers.config._helpers import _ALL_SERVICE_KEYS
 from app.services.toggle_dispatch import TOGGLE_CHANNEL, apply_toggle

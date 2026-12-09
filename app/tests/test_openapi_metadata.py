@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from httpx import AsyncClient
+from httpx2 import AsyncClient
 
 from app.docs import TAG_GROUPS, TAGS_METADATA
 from app.main import app

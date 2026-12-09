@@ -7,6 +7,11 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Literal
 
+from osrsclans import AsyncClient
+from osrsclans.models import ImageFormat as WireImageFormat
+from osrsclans.models import ItemScale, SpriteScale
+from osrsclans.types import UNSET, File
+
 ImageKind = Literal["items", "npcs", "sprites"]
 ImageFormat = Literal["webp", "svg"]
 # The values OSRSClans serves (its ItemScale, SpriteScale and ImageFormat). Each
@@ -51,6 +56,19 @@ class ImageAsk:
     def upstream_path(self) -> str:
         """Return the OSRSClans route of the image."""
         return f"/osrs/{self.kind}/{self.image_id}.{self.fmt}"
+
+    async def send(self, api: AsyncClient) -> File | None:
+        """Fetch the image through the OSRSClans client."""
+        fmt = WireImageFormat(self.fmt)
+        if self.kind == "items":
+            scale = ItemScale(self.scale) if self.scale else UNSET
+            return await api.get_item_image(self.image_id, fmt, scale=scale)
+        if self.kind == "sprites":
+            sprite_scale = SpriteScale(self.scale) if self.scale else UNSET
+            return await api.get_sprite_image(
+                self.image_id, fmt, scale=sprite_scale, frame=self.frame or 0
+            )
+        return await api.get_npc_image(self.image_id)
 
     def cache_file(self) -> Path:
         """Return the file that holds this image's copy, one per id, format and size."""

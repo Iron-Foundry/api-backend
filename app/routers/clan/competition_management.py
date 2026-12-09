@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from typing import Any
 
-import httpx
+import httpx2
 from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException
 from valkey.asyncio import Valkey
 
@@ -52,7 +52,7 @@ async def create_competition_endpoint(
         )
         background_tasks.add_task(_invalidate_competitions_cache, valkey)
         return result.get("competition", result)
-    except httpx.HTTPStatusError as exc:
+    except httpx2.HTTPStatusError as exc:
         _handle_wom_error(exc)
 
 
@@ -80,7 +80,7 @@ async def edit_competition_endpoint(
         WiseOldManHandler._comp_cache.pop(competition_id, None)
         background_tasks.add_task(_invalidate_competitions_cache, valkey)
         return result
-    except httpx.HTTPStatusError as exc:
+    except httpx2.HTTPStatusError as exc:
         _handle_wom_error(exc)
 
 
@@ -106,5 +106,5 @@ async def delete_competition_endpoint(
         )
         WiseOldManHandler._comp_cache.pop(competition_id, None)
         background_tasks.add_task(_invalidate_competitions_cache, valkey)
-    except httpx.HTTPStatusError as exc:
+    except httpx2.HTTPStatusError as exc:
         _handle_wom_error(exc)

@@ -6,8 +6,9 @@ The browser loads an item image from Foundry's image route, which keeps a copy.
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import ClassVar
 
+from osrsclans import AsyncClient
+from osrsclans.models import ItemOut, ListItemNamesResponse200, PaginatedItemOut
 from pydantic import Field, RootModel
 from valkey.asyncio import Valkey
 
@@ -61,37 +62,41 @@ class ItemNames(RootModel[dict[str, str]]):
 class ItemWindowAsk:
     """One `/osrs/items` query: a window of items in id order."""
 
-    path: ClassVar[str] = "/osrs/items"
-
     limit: int = 50
     offset: int = 0
+
+    async def send(self, api: AsyncClient) -> PaginatedItemOut:
+        return await api.list_items(limit=self.limit, offset=self.offset)
 
 
 @dataclass(frozen=True)
 class ItemSearchAsk:
     """One `/osrs/items/search` query: items whose name holds `q`."""
 
-    path: ClassVar[str] = "/osrs/items/search"
-
     q: str
     limit: int = 20
     offset: int = 0
+
+    async def send(self, api: AsyncClient) -> PaginatedItemOut:
+        return await api.search_items(q=self.q, limit=self.limit, offset=self.offset)
 
 
 @dataclass(frozen=True)
 class ItemAsk:
     """One `/osrs/items/{item_id}` query."""
 
-    path: ClassVar[str] = "/osrs/items/{item_id}"
-
     item_id: int
+
+    async def send(self, api: AsyncClient) -> ItemOut:
+        return await api.get_item(self.item_id)
 
 
 @dataclass(frozen=True)
 class ItemNamesAsk:
     """The one `/osrs/items/names` query."""
 
-    path: ClassVar[str] = "/osrs/items/names"
+    async def send(self, api: AsyncClient) -> ListItemNamesResponse200:
+        return await api.list_item_names()
 
 
 async def cached_items(

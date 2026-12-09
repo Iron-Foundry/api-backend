@@ -2,44 +2,42 @@
 
 from __future__ import annotations
 
-import httpx
+import httpx2
 import pytest
-from httpx import AsyncClient
+from httpx2 import AsyncClient
 
 from app.services.osrsclans import client
+from app.tests._osrsclans_shapes import page, sprite
 
-# Trimmed live shapes of https://osrsclans.cc/api/v1/osrs/npcs/names and /osrs/sprites
+# Trimmed live shape of https://osrsclans.cc/api/v1/osrs/npcs/names
 _NPC_NAMES = {
     "2042": "Zulrah",
     "2043": "Zulrah",
     "6766": "K'ril Tsutsaroth",
     "1": "Imp",
 }
-_SPRITES = {
-    "items": [
-        {"id": 4255, "name": "Slayer", "category": "IconStat50x50"},
-        {"id": 216, "name": "SLAYER", "category": "Staticons2"},
-        {"id": 3206, "name": "Slayer Master", "category": "ClanRankIcons"},
-    ],
-    "total": 3,
-    "limit": 500,
-    "offset": 0,
-}
+_SPRITES = page(
+    [
+        sprite(id=4255, name="Slayer", category="IconStat50x50"),
+        sprite(id=216, name="SLAYER", category="Staticons2"),
+        sprite(id=3206, name="Slayer Master", category="ClanRankIcons"),
+    ]
+)
 
 
-def _serving(seen: list[httpx.Request]) -> httpx.MockTransport:
-    def answer(request: httpx.Request) -> httpx.Response:
+def _serving(seen: list[httpx2.Request]) -> httpx2.MockTransport:
+    def answer(request: httpx2.Request) -> httpx2.Response:
         seen.append(request)
         body = _NPC_NAMES if request.url.path.endswith("/names") else _SPRITES
-        return httpx.Response(200, json=body)
+        return httpx2.Response(200, json=body)
 
-    return httpx.MockTransport(answer)
+    return httpx2.MockTransport(answer)
 
 
 async def test_npc_search_matches_without_punctuation(
     anon_client: AsyncClient, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    seen: list[httpx.Request] = []
+    seen: list[httpx2.Request] = []
     monkeypatch.setattr(client, "_transport", _serving(seen))
 
     resp = await anon_client.get("/reference/osrs/npcs?q=kril")
@@ -56,7 +54,7 @@ async def test_npc_search_matches_without_punctuation(
 async def test_searches_reuse_the_name_index(
     anon_client: AsyncClient, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    seen: list[httpx.Request] = []
+    seen: list[httpx2.Request] = []
     monkeypatch.setattr(client, "_transport", _serving(seen))
 
     await anon_client.get("/reference/osrs/npcs?q=zul")

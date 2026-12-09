@@ -5,7 +5,7 @@ from __future__ import annotations
 import asyncio
 from typing import Any
 
-import httpx
+import httpx2
 from loguru import logger
 
 from app.services.http.base import BaseRequestHandler
@@ -55,10 +55,10 @@ class WiseOldManHandler(
 
     async def _get_with_rate_limit(
         self, path: str, *, params: dict[str, Any] | None = None
-    ) -> httpx.Response:
+    ) -> httpx2.Response:
         """GET via priority queue with proactive sleep and 429 retry."""
         queue = get_wom_queue()
-        resp: httpx.Response | None = None
+        resp: httpx2.Response | None = None
         for attempt in range(3):
             resp = await queue.submit(
                 lambda p=path, pa=params: self.get(p, params=pa), self._priority
@@ -79,24 +79,24 @@ class WiseOldManHandler(
 
     async def _write_with_rate_limit(
         self, method: str, path: str, *, json: dict[str, Any] | None = None
-    ) -> httpx.Response:
+    ) -> httpx2.Response:
         """POST/PUT/DELETE via priority queue with proactive sleep and 429 retry."""
         queue = get_wom_queue()
         _p, _j = path, json
         if method == "post":
 
-            async def coro_fn() -> httpx.Response:
+            async def coro_fn() -> httpx2.Response:
                 return await self.post(_p, json=_j)
         elif method == "put":
 
-            async def coro_fn() -> httpx.Response:
+            async def coro_fn() -> httpx2.Response:
                 return await self.put(_p, json=_j)
         else:
 
-            async def coro_fn() -> httpx.Response:
+            async def coro_fn() -> httpx2.Response:
                 return await self.delete(_p, json=_j)
 
-        resp: httpx.Response | None = None
+        resp: httpx2.Response | None = None
         for attempt in range(3):
             resp = await queue.submit(coro_fn, self._priority)
             if resp.status_code != 429:

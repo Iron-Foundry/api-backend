@@ -6,7 +6,8 @@ from fastapi import APIRouter, Depends, HTTPException, Query
 from valkey.asyncio import Valkey
 
 from app.dependencies import get_valkey
-from app.services.osrsclans.art import NpcSearchAsk, OsrsNpc, cached_npcs
+from app.services.osrsclans.art import NpcSearchAsk, cached_npcs
+from app.services.osrsclans.art_models import OsrsNpc
 from app.services.osrsclans.client import OsrsClansError
 
 router = APIRouter()

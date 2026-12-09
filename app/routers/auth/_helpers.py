@@ -6,7 +6,7 @@ import os
 import time
 from datetime import UTC, datetime, timedelta
 
-import httpx
+import httpx2
 import jwt
 from loguru import logger
 
@@ -51,7 +51,7 @@ async def fetch_discord_roles(discord_user_id: int) -> list[str]:
 
     bot_headers = {"Authorization": f"Bot {DISCORD_BOT_TOKEN}"}
     try:
-        async with httpx.AsyncClient() as client:
+        async with httpx2.AsyncClient() as client:
             t0 = time.monotonic()
             roles_resp = await client.get(
                 f"{_DISCORD_API}/guilds/{GUILD_ID}/roles", headers=bot_headers

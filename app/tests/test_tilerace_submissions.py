@@ -6,7 +6,7 @@ from typing import Any
 from unittest.mock import MagicMock
 
 import pytest
-from httpx import AsyncClient
+from httpx2 import AsyncClient
 
 from app.db.models import TileRaceEvent, TileRaceSubmission
 from app.routers.tilerace._requirement_leaves import leaves

@@ -1,6 +1,6 @@
 """Resolving a query into something queueable or savable.
 
-Lavalink is stubbed with an httpx transport rather than reached: what matters
+Lavalink is stubbed with an httpx2 transport rather than reached: what matters
 here is that each load result shape flattens into the same list, that a refusal
 becomes a readable error, and that a search never needs a session - which is
 what lets a playlist be built with nothing playing.
@@ -10,9 +10,9 @@ from __future__ import annotations
 
 from typing import Any
 
-import httpx
+import httpx2
 import pytest
-from httpx import AsyncClient
+from httpx2 import AsyncClient
 
 from app.services import lavalink
 from app.services.lavalink import SearchError, build_identifier, load_tracks
@@ -33,11 +33,11 @@ TRACK_INFO: dict[str, Any] = {
 TRACK = {"encoded": "QAAA", "info": TRACK_INFO, "pluginInfo": {}, "userData": {}}
 
 
-def answering(body: Any, status: int = 200) -> httpx.MockTransport:
-    def handle(request: httpx.Request) -> httpx.Response:
-        return httpx.Response(status, json=body)
+def answering(body: Any, status: int = 200) -> httpx2.MockTransport:
+    def handle(request: httpx2.Request) -> httpx2.Response:
+        return httpx2.Response(status, json=body)
 
-    return httpx.MockTransport(handle)
+    return httpx2.MockTransport(handle)
 
 
 @pytest.fixture(autouse=True)
@@ -107,11 +107,11 @@ async def test_a_refusal_from_lavalink_becomes_a_readable_error() -> None:
 
 
 async def test_an_unreachable_node_does_not_raise_a_transport_error() -> None:
-    def explode(request: httpx.Request) -> httpx.Response:
-        raise httpx.ConnectError("no route", request=request)
+    def explode(request: httpx2.Request) -> httpx2.Response:
+        raise httpx2.ConnectError("no route", request=request)
 
     with pytest.raises(SearchError, match="not reachable"):
-        await load_tracks("x", transport=httpx.MockTransport(explode))
+        await load_tracks("x", transport=httpx2.MockTransport(explode))
 
 
 async def test_the_audio_handle_is_never_returned() -> None:

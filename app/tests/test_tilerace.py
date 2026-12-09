@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from httpx import AsyncClient
+from httpx2 import AsyncClient
 
 
 async def test_active_event_not_found(auth_client: AsyncClient) -> None:

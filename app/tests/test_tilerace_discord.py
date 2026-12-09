@@ -7,7 +7,7 @@ from typing import Any
 from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
-from httpx import AsyncClient
+from httpx2 import AsyncClient
 
 from app.db.models import TileRaceEvent, TileRaceTeam
 from app.routers.tilerace._discord_payload import COMMAND_CHANNEL, build_command

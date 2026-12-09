@@ -14,12 +14,15 @@ import asyncio
 import time
 from collections.abc import Awaitable, Callable
 from dataclasses import dataclass
-from typing import Any, ClassVar
+from typing import Any
 
+from osrsclans import AsyncClient
+from osrsclans.models import ListNpcNamesResponse200
 from pydantic import RootModel
 from valkey.asyncio import Valkey
 
-from app.services.osrsclans.art import OsrsSprite, SpriteWindowAsk, cached_sprites
+from app.services.osrsclans.art import SpriteWindowAsk, cached_sprites
+from app.services.osrsclans.art_models import OsrsSprite
 from app.services.osrsclans.client import CACHE_TTL_SECONDS, cached_page
 from app.services.osrsclans.items import cached_item_names
 from app.services.osrsclans.name_search import NameEntry, name_entries
@@ -39,7 +42,8 @@ class NpcNames(RootModel[dict[str, str]]):
 class NpcNamesAsk:
     """The one `/osrs/npcs/names` query."""
 
-    path: ClassVar[str] = "/osrs/npcs/names"
+    async def send(self, api: AsyncClient) -> ListNpcNamesResponse200:
+        return await api.list_npc_names()
 
 
 @dataclass(frozen=True)

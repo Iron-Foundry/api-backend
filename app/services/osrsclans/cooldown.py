@@ -10,7 +10,7 @@ from __future__ import annotations
 
 import time
 
-import httpx
+import httpx2
 from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
 from valkey.asyncio import Valkey
@@ -29,7 +29,7 @@ class OsrsClansCoolingDownError(Exception):
         self.retry_after = retry_after
 
 
-def cooldown_for(resp: httpx.Response) -> int | None:
+def cooldown_for(resp: httpx2.Response) -> int | None:
     """Return the pause a failed answer calls for, or None for an answer that needs none.
 
     Only 429 and the gateway answers (502, 503, 504) pause: they say OSRSClans is

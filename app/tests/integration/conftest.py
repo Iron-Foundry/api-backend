@@ -17,11 +17,11 @@ import asyncio
 import os
 from collections.abc import AsyncGenerator, Iterator
 
-import httpx
+import httpx2
 import pytest
 import sqlalchemy as sa
 from fastapi import FastAPI
-from httpx import ASGITransport, AsyncClient
+from httpx2 import ASGITransport, AsyncClient
 from sqlalchemy.ext.asyncio import AsyncEngine, create_async_engine
 
 from app.services.osrsclans import client as osrsclans_client
@@ -40,8 +40,8 @@ def _no_live_osrsclans() -> Iterator[None]:
     starts no cooldown, so it leaves the shared Valkey clean for the cache tests.
     """
     previous = osrsclans_client._transport
-    osrsclans_client._transport = httpx.MockTransport(
-        lambda _: httpx.Response(404, json={})
+    osrsclans_client._transport = httpx2.MockTransport(
+        lambda _: httpx2.Response(404, json={})
     )
     yield
     osrsclans_client._transport = previous

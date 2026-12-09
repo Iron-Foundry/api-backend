@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from typing import Any
 
-import httpx
+import httpx2
 
 from app.services.http.base import BaseRequestHandler
 from app.services.http.wom_queue import WomPriority
@@ -22,10 +22,10 @@ class WomHandlerBase(BaseRequestHandler):
 
     async def _get_with_rate_limit(
         self, path: str, *, params: dict[str, Any] | None = None
-    ) -> httpx.Response:
+    ) -> httpx2.Response:
         raise NotImplementedError
 
     async def _write_with_rate_limit(
         self, method: str, path: str, *, json: dict[str, Any] | None = None
-    ) -> httpx.Response:
+    ) -> httpx2.Response:
         raise NotImplementedError

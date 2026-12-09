@@ -26,7 +26,7 @@ from dataclasses import dataclass
 from enum import IntEnum
 from typing import Any
 
-import httpx
+import httpx2
 from loguru import logger
 
 _HIGH_RESERVE = 5  # slots 96-100: HIGH only
@@ -94,10 +94,10 @@ class WomRequestQueue:
 
     def submit(
         self, coro_fn: Callable[[], Any], priority: WomPriority
-    ) -> asyncio.Future[httpx.Response]:
-        """Enqueue a WOM request. Returns a Future resolved with the httpx.Response."""
+    ) -> asyncio.Future[httpx2.Response]:
+        """Enqueue a WOM request. Returns a Future resolved with the httpx2.Response."""
         loop = asyncio.get_event_loop()
-        future: asyncio.Future[httpx.Response] = loop.create_future()
+        future: asyncio.Future[httpx2.Response] = loop.create_future()
         seq = self._seq
         self._seq += 1
         self._count[priority] += 1
@@ -116,7 +116,7 @@ class WomRequestQueue:
             return max(0, self._rl_remaining - _HIGH_RESERVE)
         return max(0, self._rl_remaining - _HIGH_RESERVE - _NORMAL_RESERVE)
 
-    def _rl_update(self, headers: httpx.Headers) -> None:
+    def _rl_update(self, headers: httpx2.Headers) -> None:
         raw_remaining = headers.get("ratelimit-remaining")
         raw_reset = headers.get("ratelimit-reset")
         if raw_remaining is not None:

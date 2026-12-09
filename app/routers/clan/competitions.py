@@ -212,7 +212,7 @@ async def competition_details(
     valkey: Valkey = Depends(get_valkey),
 ) -> dict[str, Any]:
     """Return full competition details with participant progress, served from cache."""
-    import httpx
+    import httpx2
 
     from app.services.http import WiseOldManHandler, WomPriority
 
@@ -233,7 +233,7 @@ async def competition_details(
     )
     try:
         data = await wom.get_cached_competition(competition_id, metric=metric)
-    except httpx.HTTPStatusError as exc:
+    except httpx2.HTTPStatusError as exc:
         if exc.response.status_code == 404:
             raise HTTPException(
                 status_code=404, detail="Competition not found."

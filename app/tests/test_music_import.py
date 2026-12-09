@@ -11,9 +11,9 @@ from __future__ import annotations
 from typing import Any
 from unittest.mock import MagicMock
 
-import httpx
+import httpx2
 import pytest
-from httpx import AsyncClient
+from httpx2 import AsyncClient
 
 from app.services import lavalink
 from app.services.lavalink import IMPORT_LIMIT, load
@@ -49,8 +49,8 @@ def playlist_body(count: int, name: str = "Slayer Tunes") -> dict[str, Any]:
     }
 
 
-def answering(body: Any, status: int = 200) -> httpx.MockTransport:
-    return httpx.MockTransport(lambda request: httpx.Response(status, json=body))
+def answering(body: Any, status: int = 200) -> httpx2.MockTransport:
+    return httpx2.MockTransport(lambda request: httpx2.Response(status, json=body))
 
 
 @pytest.fixture(autouse=True)

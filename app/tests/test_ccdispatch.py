@@ -13,7 +13,7 @@ from unittest.mock import AsyncMock, patch
 from uuid import uuid4
 
 import pytest
-from httpx import AsyncClient
+from httpx2 import AsyncClient
 
 from app.dependencies import verify_clan
 from app.services.cc_dispatch import CC_DISPATCH_CHANNEL

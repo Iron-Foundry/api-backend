@@ -5,7 +5,7 @@ from __future__ import annotations
 from collections.abc import Awaitable, Callable
 from typing import Any
 
-import httpx
+import httpx2
 import pytest
 from pydantic import BaseModel
 from valkey.asyncio import Valkey
@@ -17,23 +17,20 @@ from app.services.osrsclans.art import (
     cached_npcs,
     cached_sprites,
 )
-from app.services.osrsclans.client import CACHE_TTL_SECONDS, OsrsClansAsk, cache_key
+from app.services.osrsclans.ask import OsrsClansAsk, cache_key
+from app.services.osrsclans.client import CACHE_TTL_SECONDS
 from app.services.osrsclans.loot_rates import (
     LootRateAsk,
     LootSourceAsk,
     cached_loot_rates,
     cached_loot_sources,
 )
+from app.tests._osrsclans_shapes import npc, page
 
 pytestmark = pytest.mark.integration
 
-_PAGE = {"items": [], "total": 0, "limit": 50, "offset": 0}
-_NPC_PAGE = {
-    "items": [{"id": 2042, "name": "Zulrah", "combatLevel": 725}],
-    "total": 1,
-    "limit": 20,
-    "offset": 0,
-}
+_PAGE = page([])
+_NPC_PAGE = page([npc(id=2042, name="Zulrah", combatLevel=725)])
 
 
 @pytest.mark.parametrize(
@@ -52,13 +49,13 @@ async def test_second_ask_is_served_from_valkey(
     cached: Callable[[Valkey, Any], Awaitable[BaseModel]],
     answer: dict[str, Any],
 ) -> None:
-    fetched: list[httpx.Request] = []
+    fetched: list[httpx2.Request] = []
 
-    def handle(request: httpx.Request) -> httpx.Response:
+    def handle(request: httpx2.Request) -> httpx2.Response:
         fetched.append(request)
-        return httpx.Response(200, json=answer)
+        return httpx2.Response(200, json=answer)
 
-    monkeypatch.setattr(client, "_transport", httpx.MockTransport(handle))
+    monkeypatch.setattr(client, "_transport", httpx2.MockTransport(handle))
     valkey = Valkey.from_url(_env["valkey_uri"])
     try:
         await valkey.delete(cache_key(ask))

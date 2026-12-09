@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from httpx import AsyncClient
+from httpx2 import AsyncClient
 
 
 async def test_health(auth_client: AsyncClient) -> None:

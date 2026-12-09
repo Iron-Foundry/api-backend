@@ -18,7 +18,7 @@ from valkey.asyncio import Valkey
 from app.services.osrsclans.client import (
     OsrsClansError,
     OsrsClansNotFoundError,
-    guarded_get,
+    guarded_call,
 )
 from app.services.osrsclans.image_asks import ImageAsk
 
@@ -71,9 +71,7 @@ async def cached_image(valkey: Valkey, ask: ImageAsk) -> bytes:
     if await valkey.get(missing_key):
         raise OsrsClansNotFoundError(f"OSRSClans has no {ask.upstream_path()}")
     try:
-        resp = await guarded_get(
-            valkey, f"image:{path}", ask.upstream_path(), ask.params()
-        )
+        _, resp = await guarded_call(valkey, f"image:{path}", ask.send)
     except OsrsClansNotFoundError:
         await valkey.set(missing_key, "1", ex=_MISSING_TTL_SECONDS)
         raise

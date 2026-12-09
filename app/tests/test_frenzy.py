@@ -1,8 +1,8 @@
 from __future__ import annotations
 
-import httpx
+import httpx2
 import pytest
-from httpx import AsyncClient
+from httpx2 import AsyncClient
 
 from app.services.osrsclans import client as osrsclans_client
 
@@ -13,13 +13,13 @@ _ITEM_NAMES = {"4151": "Abyssal whip", "4178": "Abyssal whip", "1": "Toolkit"}
 async def test_item_search_lists_each_name_once(
     auth_client: AsyncClient, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    seen: list[httpx.Request] = []
+    seen: list[httpx2.Request] = []
 
-    def answer(request: httpx.Request) -> httpx.Response:
+    def answer(request: httpx2.Request) -> httpx2.Response:
         seen.append(request)
-        return httpx.Response(200, json=_ITEM_NAMES)
+        return httpx2.Response(200, json=_ITEM_NAMES)
 
-    monkeypatch.setattr(osrsclans_client, "_transport", httpx.MockTransport(answer))
+    monkeypatch.setattr(osrsclans_client, "_transport", httpx2.MockTransport(answer))
 
     resp = await auth_client.get("/frenzy/osrs/items?q=abyssal-WHIP")
 

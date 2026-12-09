@@ -4,7 +4,7 @@ import time
 from datetime import UTC, datetime, timedelta
 from uuid import uuid4
 
-import httpx
+import httpx2
 import jwt
 from fastapi import APIRouter, Depends
 from fastapi.responses import RedirectResponse
@@ -75,7 +75,7 @@ async def callback(
         logger.warning("auth/callback: invalid state JWT")
         return RedirectResponse(f"{FRONTEND_URL}?error=invalid_state")
 
-    async with httpx.AsyncClient() as client:
+    async with httpx2.AsyncClient() as client:
         t0 = time.monotonic()
         token_resp = await client.post(
             f"{_DISCORD_API}/oauth2/token",

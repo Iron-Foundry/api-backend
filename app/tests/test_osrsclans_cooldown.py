@@ -5,20 +5,17 @@ from __future__ import annotations
 import asyncio
 from unittest.mock import AsyncMock
 
-import httpx
+import httpx2
 import pytest
-from httpx import AsyncClient
+from httpx2 import AsyncClient
 
 from app.services.osrsclans import client
-from app.services.osrsclans.art import NpcSearchAsk, OsrsNpcPage
+from app.services.osrsclans.art import NpcSearchAsk
+from app.services.osrsclans.art_models import OsrsNpcPage
 from app.services.osrsclans.cooldown import COOLDOWN_KEY
+from app.tests._osrsclans_shapes import npc, page
 
-_PAGE = {
-    "items": [{"id": 8059, "name": "Vorkath"}],
-    "total": 1,
-    "limit": 20,
-    "offset": 0,
-}
+_PAGE = page([npc(id=8059)])
 _ROUTE = "/reference/osrs/npcs?q=vorkath"
 
 
@@ -41,7 +38,7 @@ async def test_failure_starts_the_pause_it_calls_for(
     headers: dict[str, str],
     pause: int | None,
 ) -> None:
-    transport = httpx.MockTransport(lambda _: httpx.Response(status, headers=headers))
+    transport = httpx2.MockTransport(lambda _: httpx2.Response(status, headers=headers))
     monkeypatch.setattr(client, "_transport", transport)
 
     assert (await anon_client.get(_ROUTE)).status_code == 502
@@ -52,13 +49,13 @@ async def test_failure_starts_the_pause_it_calls_for(
 async def test_a_running_pause_answers_503_unsent(
     anon_client: AsyncClient, mock_valkey: AsyncMock, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    seen: list[httpx.Request] = []
+    seen: list[httpx2.Request] = []
 
-    def answer(request: httpx.Request) -> httpx.Response:
+    def answer(request: httpx2.Request) -> httpx2.Response:
         seen.append(request)
-        return httpx.Response(200, json=_PAGE)
+        return httpx2.Response(200, json=_PAGE)
 
-    monkeypatch.setattr(client, "_transport", httpx.MockTransport(answer))
+    monkeypatch.setattr(client, "_transport", httpx2.MockTransport(answer))
     mock_valkey.get.side_effect = lambda key: (
         b"99999999999" if key == COOLDOWN_KEY else None
     )
@@ -73,14 +70,14 @@ async def test_a_running_pause_answers_503_unsent(
 async def test_identical_calls_share_one_request(
     mock_valkey: AsyncMock, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    seen: list[httpx.Request] = []
+    seen: list[httpx2.Request] = []
 
-    async def answer(request: httpx.Request) -> httpx.Response:
+    async def answer(request: httpx2.Request) -> httpx2.Response:
         seen.append(request)
         await asyncio.sleep(0.05)
-        return httpx.Response(200, json=_PAGE)
+        return httpx2.Response(200, json=_PAGE)
 
-    monkeypatch.setattr(client, "_transport", httpx.MockTransport(answer))
+    monkeypatch.setattr(client, "_transport", httpx2.MockTransport(answer))
     ask = NpcSearchAsk("vorkath")
 
     pages = await asyncio.gather(

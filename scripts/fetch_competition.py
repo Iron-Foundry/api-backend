@@ -26,7 +26,7 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
-import httpx
+import httpx2
 from tqdm import tqdm
 
 METRICS: list[str] = [
@@ -150,7 +150,7 @@ WOM_BASE = "https://api.wiseoldman.net/v2"
 
 
 async def _get(
-    client: httpx.AsyncClient,
+    client: httpx2.AsyncClient,
     path: str,
     *,
     params: dict[str, str] | None = None,
@@ -210,7 +210,7 @@ async def fetch_competition(
     # team_name -> player_name -> {metric: gained}
     teams: dict[str, dict[str, dict[str, int]]] = {}
 
-    async with httpx.AsyncClient(headers=headers, timeout=30.0) as client:
+    async with httpx2.AsyncClient(headers=headers, timeout=30.0) as client:
         # Seed teams/players from the base competition fetch
         tqdm.write(f"[{comp_id}] fetching base competition…")
         base = await _get(client, f"/competitions/{comp_id}")
@@ -232,7 +232,7 @@ async def fetch_competition(
                         params={"metric": metric},
                         bar=bar,
                     )
-                except httpx.HTTPStatusError as exc:
+                except httpx2.HTTPStatusError as exc:
                     if exc.response.status_code == 400:
                         bar.set_postfix_str("skipped (400)")
                         continue

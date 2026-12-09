@@ -3,7 +3,7 @@ from __future__ import annotations
 from datetime import UTC, datetime, timedelta
 from unittest.mock import AsyncMock, patch
 
-from httpx import AsyncClient
+from httpx2 import AsyncClient
 
 _NOW = datetime.now(UTC)
 _COMPETITION = {

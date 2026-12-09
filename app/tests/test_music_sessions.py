@@ -14,7 +14,7 @@ from typing import Any
 from unittest.mock import AsyncMock
 
 import pytest
-from httpx import AsyncClient
+from httpx2 import AsyncClient
 
 from app.routers.music._live_keys import COMMANDS_CHANNEL, STATE_CHANNEL
 from app.routers.music._live_schemas import SessionOut

@@ -5,34 +5,36 @@ from __future__ import annotations
 from typing import Any
 from urllib.parse import quote
 
-import httpx
+import httpx2
 import pytest
-from httpx import AsyncClient
+from httpx2 import AsyncClient
 
 from app.services.osrsclans import client as osrsclans_client
+from app.tests._loot_rate_shapes import loot_source
+from app.tests._osrsclans_shapes import page
 
 pytestmark = pytest.mark.integration
 
 _SOURCE_KEY = "Reward Chest (The Gauntlet)#Partial completion"
-_RATELESS = {
-    "source": _SOURCE_KEY,
-    "page": "Reward Chest (The Gauntlet)",
-    "section": "Partial completion",
-    "category": "minigame",
-    "dropTypes": ["reward"],
-    "rows": 30,
-    "killsPerHour": None,
-    "killsPerHourIronman": None,
-    "killRateSource": None,
-    "womMetric": None,
-    "collectionLogPage": None,
-    "collectionLogRows": 0,
-}
+_RATELESS = loot_source(
+    source=_SOURCE_KEY,
+    page="Reward Chest (The Gauntlet)",
+    section="Partial completion",
+    category="minigame",
+    dropTypes=["reward"],
+    gpPerHour=None,
+    killsPerHour=None,
+    killsPerHourIronman=None,
+    killRateSource=None,
+    womMetric=None,
+    collectionLogPage=None,
+    collectionLogRows=0,
+)
 
 
-def _answer_sources(items: list[dict[str, Any]]) -> httpx.MockTransport:
-    page = {"items": items, "total": len(items), "limit": 50, "offset": 0}
-    return httpx.MockTransport(lambda request: httpx.Response(200, json=page))
+def _answer_sources(items: list[dict[str, Any]]) -> httpx2.MockTransport:
+    answer = page(items)
+    return httpx2.MockTransport(lambda request: httpx2.Response(200, json=answer))
 
 
 async def _served_rate(anon: AsyncClient, q: str) -> tuple[Any, Any]:

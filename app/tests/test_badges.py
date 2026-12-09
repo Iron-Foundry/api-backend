@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from unittest.mock import MagicMock
 
-from httpx import AsyncClient
+from httpx2 import AsyncClient
 
 
 async def test_list_badges_requires_auth(anon_client: AsyncClient) -> None:

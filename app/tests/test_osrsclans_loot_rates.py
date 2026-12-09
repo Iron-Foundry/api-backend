@@ -3,68 +3,34 @@
 from __future__ import annotations
 
 import json
-from typing import Any, get_args
+from typing import Any
 from unittest.mock import AsyncMock
 
-import httpx
+import httpx2
 import pytest
-from httpx import AsyncClient
+from httpx2 import AsyncClient
+from osrsclans.models import KillRateSource
 
 from app.services.osrsclans import client
-from app.services.osrsclans.client import cache_key
-from app.services.osrsclans.loot_rate_models import KillRateSource
+from app.services.osrsclans.ask import cache_key
 from app.services.osrsclans.loot_rates import LootRateAsk, LootSourceAsk
+from app.tests._loot_rate_shapes import loot_rate
+from app.tests._osrsclans_shapes import page
 
-# One live row from https://osrsclans.cc/api/v1/loot-rates?q=Spirit%20seed
-_ROW = {
-    "itemId": 5317,
-    "itemName": "Spirit seed",
-    "source": "Tormented Demon",
-    "page": "Tormented Demon",
-    "section": None,
-    "category": "monster",
-    "dropType": "combat",
-    "group": "Seeds",
-    "lines": [
-        {
-            "rarity": "1/1,593.7",
-            "altRarity": None,
-            "rolls": 1.0,
-            "quantity": "1",
-            "quantityLow": 1.0,
-            "quantityHigh": 1.0,
-            "noted": False,
-            "approximate": True,
-            "group": "Seeds",
-        }
-    ],
-    "chance": 0.0006274706657464213,
-    "altChance": None,
-    "perPurple": False,
-    "uniquesPerRaid": None,
-    "chancePerRaid": None,
-    "killsPerHour": 44.4,
-    "killsPerHourIronman": None,
-    "killRateSource": "droptracker",
-    "womMetric": None,
-    "skill": None,
-    "gePrice": None,
-    "highAlchemy": None,
-    "collectionLog": False,
-    "collectionLogPage": None,
-    "readAt": "2026-11-25T04:33:22.443951Z",
-}
-_PAGE = {"items": [_ROW], "total": 1, "limit": 1, "offset": 0}
+_ROW = loot_rate(
+    itemId=5317, itemName="Spirit seed", group="Seeds", killRateSource="droptracker"
+)
+_PAGE = page([_ROW])
 
 
 def _answering(
-    body: Any, status: int, seen: list[httpx.Request]
-) -> httpx.MockTransport:
-    def answer(request: httpx.Request) -> httpx.Response:
+    body: Any, status: int, seen: list[httpx2.Request]
+) -> httpx2.MockTransport:
+    def answer(request: httpx2.Request) -> httpx2.Response:
         seen.append(request)
-        return httpx.Response(status, json=body)
+        return httpx2.Response(status, json=body)
 
-    return httpx.MockTransport(answer)
+    return httpx2.MockTransport(answer)
 
 
 def test_cache_key_ignores_order_and_unset() -> None:
@@ -80,7 +46,7 @@ def test_cache_key_ignores_order_and_unset() -> None:
 async def test_route_answers_snake_case_and_caches(
     anon_client: AsyncClient, mock_valkey: AsyncMock, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    seen: list[httpx.Request] = []
+    seen: list[httpx2.Request] = []
     monkeypatch.setattr(client, "_transport", _answering(_PAGE, 200, seen))
 
     resp = await anon_client.get("/reference/loot-rates?q=Spirit seed&limit=1")
@@ -103,7 +69,7 @@ async def test_route_answers_snake_case_and_caches(
 async def test_route_sends_filters_in_camel_case(
     anon_client: AsyncClient, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    seen: list[httpx.Request] = []
+    seen: list[httpx2.Request] = []
     monkeypatch.setattr(client, "_transport", _answering(_PAGE, 200, seen))
     query = "page=Ancient chest&category=raid&wom_metric=chambers_of_xeric"
     query += "&points=30000&raid_level=300"
@@ -122,7 +88,7 @@ async def test_route_sends_filters_in_camel_case(
 async def test_route_serves_a_cached_copy_without_fetching(
     anon_client: AsyncClient, mock_valkey: AsyncMock, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    seen: list[httpx.Request] = []
+    seen: list[httpx2.Request] = []
     monkeypatch.setattr(client, "_transport", _answering(_PAGE, 200, seen))
     mock_valkey.get.return_value = json.dumps(_PAGE).encode()
 
@@ -133,7 +99,7 @@ async def test_route_serves_a_cached_copy_without_fetching(
     assert seen == []
 
 
-@pytest.mark.parametrize("measurer", get_args(KillRateSource))
+@pytest.mark.parametrize("measurer", [source.value for source in KillRateSource])
 async def test_route_passes_every_kill_rate_source(
     anon_client: AsyncClient, monkeypatch: pytest.MonkeyPatch, measurer: str
 ) -> None:

@@ -5,7 +5,7 @@ from __future__ import annotations
 import os
 from typing import Any
 
-import httpx
+import httpx2
 from fastapi import APIRouter, Depends, HTTPException, Query
 from loguru import logger
 
@@ -38,11 +38,11 @@ async def get_discord_channels() -> dict[str, Any]:
     try:
         svc = DiscordApiService(_TOKEN)
         channels = await svc.get_channels(_GUILD_ID)
-    except httpx.HTTPStatusError as exc:
+    except httpx2.HTTPStatusError as exc:
         raise HTTPException(
             502, f"Discord API error: {exc.response.status_code}"
         ) from exc
-    except httpx.RequestError as exc:
+    except httpx2.RequestError as exc:
         raise HTTPException(502, f"Discord API unreachable: {exc}") from exc
     return group_channels(channels)
 
@@ -62,11 +62,11 @@ async def get_discord_emojis() -> dict[str, Any]:
         )
         resp.raise_for_status()
         emojis = resp.json()
-    except httpx.HTTPStatusError as exc:
+    except httpx2.HTTPStatusError as exc:
         raise HTTPException(
             502, f"Discord API error: {exc.response.status_code}"
         ) from exc
-    except httpx.RequestError as exc:
+    except httpx2.RequestError as exc:
         raise HTTPException(502, f"Discord API unreachable: {exc}") from exc
 
     return {
@@ -92,11 +92,11 @@ async def get_discord_roles() -> dict[str, Any]:
     try:
         svc = DiscordApiService(_TOKEN)
         roles = await svc.get_roles(_GUILD_ID)
-    except httpx.HTTPStatusError as exc:
+    except httpx2.HTTPStatusError as exc:
         raise HTTPException(
             502, f"Discord API error: {exc.response.status_code}"
         ) from exc
-    except httpx.RequestError as exc:
+    except httpx2.RequestError as exc:
         raise HTTPException(502, f"Discord API unreachable: {exc}") from exc
 
     filtered = [
@@ -125,7 +125,7 @@ async def search_discord_members(
     if not query:
         return []
     try:
-        async with httpx.AsyncClient() as client:
+        async with httpx2.AsyncClient() as client:
             resp = await client.get(
                 f"{_DISCORD_API}/guilds/{_GUILD_ID}/members/search",
                 params={"query": query, "limit": 10},

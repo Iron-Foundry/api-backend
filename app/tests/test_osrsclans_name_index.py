@@ -5,7 +5,7 @@ from __future__ import annotations
 import asyncio
 from unittest.mock import AsyncMock
 
-import httpx
+import httpx2
 import pytest
 
 from app.services.osrsclans import client, name_index_service
@@ -17,14 +17,14 @@ from app.services.osrsclans.name_index_service import NameIndexService
 async def test_concurrent_searches_share_one_build(
     mock_valkey: AsyncMock, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    seen: list[httpx.Request] = []
+    seen: list[httpx2.Request] = []
 
-    async def answer(request: httpx.Request) -> httpx.Response:
+    async def answer(request: httpx2.Request) -> httpx2.Response:
         seen.append(request)
         await asyncio.sleep(0.05)
-        return httpx.Response(200, json={"8059": "Vorkath"})
+        return httpx2.Response(200, json={"8059": "Vorkath"})
 
-    monkeypatch.setattr(client, "_transport", httpx.MockTransport(answer))
+    monkeypatch.setattr(client, "_transport", httpx2.MockTransport(answer))
 
     indexes = await asyncio.gather(*(npc_index(mock_valkey) for _ in range(5)))
 

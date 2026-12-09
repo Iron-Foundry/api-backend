@@ -1,14 +1,16 @@
 """The OSRSClans loot rate and drop source queries.
 
 OSRSClans copies the OSRS Wiki drop tables once a day. `client.cached_page`
-fetches and caches each query.
+sends and caches each query.
 """
 
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import ClassVar
 
+from osrsclans import AsyncClient
+from osrsclans.models import LootCategory as WireLootCategory
+from osrsclans.models import PaginatedLootRateOut, PaginatedLootSourceOut
 from valkey.asyncio import Valkey
 
 from app.services.osrsclans.client import cached_page
@@ -19,11 +21,13 @@ from app.services.osrsclans.loot_rate_models import (
 )
 
 
+def _wire_category(category: LootCategory | None) -> WireLootCategory | None:
+    return WireLootCategory(category) if category else None
+
+
 @dataclass(frozen=True)
 class LootRateAsk:
     """The filters and window of one `/loot-rates` query."""
-
-    path: ClassVar[str] = "/loot-rates"
 
     item: int | None = None
     source: str | None = None
@@ -38,12 +42,26 @@ class LootRateAsk:
     offset: int = 0
     collection_log: bool | None = None
 
+    async def send(self, api: AsyncClient) -> PaginatedLootRateOut:
+        return await api.list_loot_rates(
+            item=self.item,
+            source=self.source,
+            page=self.page,
+            category=_wire_category(self.category),
+            wom_metric=self.wom_metric,
+            q=self.q,
+            level=self.level,
+            points=self.points,
+            raid_level=self.raid_level,
+            limit=self.limit,
+            offset=self.offset,
+            collection_log=self.collection_log,
+        )
+
 
 @dataclass(frozen=True)
 class LootSourceAsk:
     """The filters and window of one `/loot-rates/sources` query."""
-
-    path: ClassVar[str] = "/loot-rates/sources"
 
     page: str | None = None
     category: LootCategory | None = None
@@ -52,6 +70,17 @@ class LootSourceAsk:
     limit: int = 50
     offset: int = 0
     collection_log: bool | None = None
+
+    async def send(self, api: AsyncClient) -> PaginatedLootSourceOut:
+        return await api.list_loot_rate_sources(
+            page=self.page,
+            category=_wire_category(self.category),
+            wom_metric=self.wom_metric,
+            q=self.q,
+            limit=self.limit,
+            offset=self.offset,
+            collection_log=self.collection_log,
+        )
 
 
 async def cached_loot_rates(valkey: Valkey, ask: LootRateAsk) -> LootRatePage:

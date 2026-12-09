@@ -1,132 +1,96 @@
-"""The OSRSClans NPC and sprite name searches, and the image each result links to.
+"""The OSRSClans NPC and sprite queries.
 
-A frenzy card takes its image from one of these results. The browser loads the
-image from OSRSClans itself, which sends CORS `*` on its image routes.
+A frenzy card takes its image from one of these results. The image links to
+Foundry's image route, which keeps a copy (see `images`).
 """
 
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import ClassVar
 
-from pydantic import Field, RootModel, computed_field
+from osrsclans import AsyncClient
+from osrsclans.models import (
+    PaginatedNpcOut,
+    PaginatedSpriteOut,
+    SpriteGroupOut,
+    SpriteOut,
+)
+from osrsclans.types import UNSET, Unset
 from valkey.asyncio import Valkey
 
+from app.services.osrsclans.art_models import (
+    OsrsNpcPage,
+    OsrsSprite,
+    OsrsSpritePage,
+    SpriteCategories,
+)
 from app.services.osrsclans.client import cached_page
-from app.services.osrsclans.image_asks import ImageAsk
-from app.services.osrsclans.images import osrs_image_url
-from app.services.osrsclans.wire_model import OsrsClansModel
 
 
-class OsrsNpc(OsrsClansModel):
-    """One NPC definition. Some ids have no still, and their image answers 404."""
-
-    id: int
-    name: str
-    combat_level: int | None = None
-
-    @computed_field
-    @property
-    def image_url(self) -> str:
-        return osrs_image_url(ImageAsk("npcs", self.id))
-
-
-class SpriteFrame(OsrsClansModel):
-    """One frame of a sprite. Most sprites have one."""
-
-    frame: int
-    width: int
-    height: int
-    empty: bool = False
-
-
-class OsrsSprite(OsrsClansModel):
-    """One sprite of the game interface, such as a skill icon."""
-
-    id: int
-    name: str
-    category: str | None = None
-    frames: list[SpriteFrame] = Field(default_factory=list)
-
-    @computed_field
-    @property
-    def image_url(self) -> str:
-        return osrs_image_url(ImageAsk("sprites", self.id))
-
-
-class OsrsNpcPage(OsrsClansModel):
-    items: list[OsrsNpc]
-    total: int
-    limit: int
-    offset: int
-
-
-class OsrsSpritePage(OsrsClansModel):
-    items: list[OsrsSprite]
-    total: int
-    limit: int
-    offset: int
+def _categories(category: str | None) -> list[str] | Unset:
+    return [category] if category else UNSET
 
 
 @dataclass(frozen=True)
 class NpcSearchAsk:
     """One `/osrs/npcs/search` query: NPCs whose name holds `q`."""
 
-    path: ClassVar[str] = "/osrs/npcs/search"
-
     q: str
     limit: int = 20
     offset: int = 0
+
+    async def send(self, api: AsyncClient) -> PaginatedNpcOut:
+        return await api.search_npcs(q=self.q, limit=self.limit, offset=self.offset)
 
 
 @dataclass(frozen=True)
 class SpriteSearchAsk:
     """One `/osrs/sprites/search` query: sprites whose name holds `q`."""
 
-    path: ClassVar[str] = "/osrs/sprites/search"
-
     q: str
     limit: int = 20
     offset: int = 0
     category: str | None = None
+
+    async def send(self, api: AsyncClient) -> PaginatedSpriteOut:
+        return await api.search_sprites(
+            q=self.q,
+            limit=self.limit,
+            offset=self.offset,
+            category=_categories(self.category),
+        )
 
 
 @dataclass(frozen=True)
 class SpriteWindowAsk:
     """One `/osrs/sprites` query: a window of sprites in id order."""
 
-    path: ClassVar[str] = "/osrs/sprites"
-
     limit: int = 50
     offset: int = 0
     category: str | None = None
+
+    async def send(self, api: AsyncClient) -> PaginatedSpriteOut:
+        return await api.list_sprites(
+            limit=self.limit, offset=self.offset, category=_categories(self.category)
+        )
 
 
 @dataclass(frozen=True)
 class SpriteAsk:
     """One `/osrs/sprites/{sprite_id}` query."""
 
-    path: ClassVar[str] = "/osrs/sprites/{sprite_id}"
-
     sprite_id: int
+
+    async def send(self, api: AsyncClient) -> SpriteOut:
+        return await api.get_sprite(self.sprite_id)
 
 
 @dataclass(frozen=True)
 class SpriteCategoriesAsk:
     """The one `/osrs/sprites/categories` query."""
 
-    path: ClassVar[str] = "/osrs/sprites/categories"
-
-
-class SpriteCategory(OsrsClansModel):
-    """A sprite category and its sprite count. Null groups the uncategorised."""
-
-    category: str | None
-    sprites: int
-
-
-class SpriteCategories(RootModel[list[SpriteCategory]]):
-    """Every sprite category."""
+    async def send(self, api: AsyncClient) -> list[SpriteGroupOut]:
+        return await api.list_sprite_categories()
 
 
 async def cached_npcs(valkey: Valkey, ask: NpcSearchAsk) -> OsrsNpcPage:

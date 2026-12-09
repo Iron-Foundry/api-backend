@@ -7,7 +7,7 @@ from functools import cache
 from typing import Any, ClassVar, Self
 from urllib.parse import urlparse
 
-import httpx
+import httpx2
 
 from app.services.outbound_metrics import _collector as _outbound_collector
 
@@ -23,12 +23,12 @@ class BaseRequestHandler:
     default_timeout: ClassVar[float] = 30.0
 
     def __init__(self, *, timeout: float | None = None) -> None:
-        self._client: httpx.AsyncClient | None = None
+        self._client: httpx2.AsyncClient | None = None
         self._timeout = timeout if timeout is not None else self.default_timeout
         self.headers: dict[str, str] = dict(self.default_headers)
 
     async def __aenter__(self) -> Self:
-        self._client = httpx.AsyncClient(
+        self._client = httpx2.AsyncClient(
             headers=dict(self.headers),
             timeout=self._timeout,
         )
@@ -45,7 +45,7 @@ class BaseRequestHandler:
         *,
         params: dict[str, Any] | None = None,
         extra_headers: dict[str, str] | None = None,
-    ) -> httpx.Response:
+    ) -> httpx2.Response:
         """GET request. Uses shared client if inside context manager, else per-call client."""
         url = self.base_url.rstrip("/") + path
         t0 = time.monotonic()
@@ -56,7 +56,7 @@ class BaseRequestHandler:
             response = await self._client.get(url, **kw)
         else:
             headers = {**self.headers, **(extra_headers or {})}
-            async with httpx.AsyncClient(
+            async with httpx2.AsyncClient(
                 headers=headers, timeout=self._timeout
             ) as client:
                 response = await client.get(url, params=params)
@@ -75,7 +75,7 @@ class BaseRequestHandler:
         *,
         json: dict[str, Any] | None = None,
         extra_headers: dict[str, str] | None = None,
-    ) -> httpx.Response:
+    ) -> httpx2.Response:
         url = self.base_url.rstrip("/") + path
         t0 = time.monotonic()
         if self._client is not None:
@@ -85,7 +85,7 @@ class BaseRequestHandler:
             response = await self._client.post(url, **kw)
         else:
             headers = {**self.headers, **(extra_headers or {})}
-            async with httpx.AsyncClient(
+            async with httpx2.AsyncClient(
                 headers=headers, timeout=self._timeout
             ) as client:
                 response = await client.post(url, json=json)
@@ -104,7 +104,7 @@ class BaseRequestHandler:
         *,
         json: dict[str, Any] | None = None,
         extra_headers: dict[str, str] | None = None,
-    ) -> httpx.Response:
+    ) -> httpx2.Response:
         url = self.base_url.rstrip("/") + path
         t0 = time.monotonic()
         if self._client is not None:
@@ -114,7 +114,7 @@ class BaseRequestHandler:
             response = await self._client.put(url, **kw)
         else:
             headers = {**self.headers, **(extra_headers or {})}
-            async with httpx.AsyncClient(
+            async with httpx2.AsyncClient(
                 headers=headers, timeout=self._timeout
             ) as client:
                 response = await client.put(url, json=json)
@@ -133,7 +133,7 @@ class BaseRequestHandler:
         *,
         json: dict[str, Any] | None = None,
         extra_headers: dict[str, str] | None = None,
-    ) -> httpx.Response:
+    ) -> httpx2.Response:
         url = self.base_url.rstrip("/") + path
         t0 = time.monotonic()
         if self._client is not None:
@@ -143,7 +143,7 @@ class BaseRequestHandler:
             response = await self._client.request("DELETE", url, **kw)
         else:
             headers = {**self.headers, **(extra_headers or {})}
-            async with httpx.AsyncClient(
+            async with httpx2.AsyncClient(
                 headers=headers, timeout=self._timeout
             ) as client:
                 response = await client.request("DELETE", url, json=json)

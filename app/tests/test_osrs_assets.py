@@ -4,51 +4,41 @@ from __future__ import annotations
 
 from typing import Any
 
-import httpx
+import httpx2
 import pytest
-from httpx import AsyncClient
+from httpx2 import AsyncClient
 
 from app.services.osrsclans import client as osrsclans_client
+from app.tests._osrsclans_shapes import (
+    item,
+    page,
+    sprite,
+    sprite_category,
+    sprite_frame,
+)
 
 _OSRS = "https://api.test/reference/osrs/images"
-_COINS = {
-    "id": 995,
-    "name": "Coins",
-    "stackable": True,
-    "placeholderId": 14440,
-    "stackForms": [{"amount": 2, "itemId": 996}],
-}
-_SPRITE = {
-    "id": 197,
-    "name": "ATTACK",
-    "category": "Staticons",
-    "frames": [
-        {"frame": 0, "width": 25, "height": 25, "empty": False},
-        {"frame": 1, "width": 0, "height": 0, "empty": True},
-    ],
-}
+_COINS = item()
+_SPRITE = sprite(frames=[sprite_frame(0, 25), sprite_frame(1, 0, empty=True)])
 
 
 def _answer(monkeypatch: pytest.MonkeyPatch, routes: dict[str, Any]) -> None:
-    def answer(request: httpx.Request) -> httpx.Response:
+    def answer(request: httpx2.Request) -> httpx2.Response:
         body = routes.get(request.url.path.removeprefix("/api/v1"))
         return (
-            httpx.Response(404, json={})
+            httpx2.Response(404, json={})
             if body is None
-            else httpx.Response(200, json=body)
+            else httpx2.Response(200, json=body)
         )
 
-    monkeypatch.setattr(osrsclans_client, "_transport", httpx.MockTransport(answer))
-
-
-def _page(items: list[dict[str, Any]]) -> dict[str, Any]:
-    return {"items": items, "total": len(items), "limit": 50, "offset": 0}
+    monkeypatch.setattr(osrsclans_client, "_transport", httpx2.MockTransport(answer))
 
 
 async def test_item_list_skips_forms_without_a_name(
     anon_client: AsyncClient, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    _answer(monkeypatch, {"/osrs/items": _page([_COINS, {"id": 996, "name": None}])})
+    pile = item(id=996, name=None, placeholderId=None, stackForms=[])
+    _answer(monkeypatch, {"/osrs/items": page([_COINS, pile])})
 
     body = (await anon_client.get("/reference/osrs/items")).json()
 
@@ -81,7 +71,7 @@ async def test_unknown_item_answers_404(
 async def test_sprite_frames_skip_empty_frames(
     anon_client: AsyncClient, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    _answer(monkeypatch, {"/osrs/sprites": _page([_SPRITE])})
+    _answer(monkeypatch, {"/osrs/sprites": page([_SPRITE])})
 
     body = (
         await anon_client.get("/reference/osrs/sprite-frames?category=Staticons")
@@ -95,10 +85,7 @@ async def test_sprite_frames_skip_empty_frames(
 async def test_sprite_categories_drop_the_uncategorised(
     anon_client: AsyncClient, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    categories = [
-        {"category": None, "sprites": 1150},
-        {"category": "Staticons", "sprites": 18},
-    ]
+    categories = [sprite_category(category=None, sprites=1150), sprite_category()]
     _answer(monkeypatch, {"/osrs/sprites/categories": categories})
 
     body = (await anon_client.get("/reference/osrs/sprites/categories")).json()

@@ -16,7 +16,7 @@ from typing import Any
 from unittest.mock import AsyncMock
 
 import pytest
-from httpx import AsyncClient
+from httpx2 import AsyncClient
 
 from app.db.models.music import MusicCounter
 from app.routers.music._stats_schemas import ClanStatsOut, TopTrackOut

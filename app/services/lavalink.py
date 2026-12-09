@@ -17,7 +17,7 @@ import re
 from dataclasses import dataclass, field
 from typing import Any
 
-import httpx
+import httpx2
 from loguru import logger
 
 LAVALINK_URI = os.getenv("LAVALINK_URI", "")
@@ -114,7 +114,7 @@ async def load(
 
     params = {"identifier": build_identifier(query, source)}
     try:
-        async with httpx.AsyncClient(
+        async with httpx2.AsyncClient(
             base_url=LAVALINK_URI,
             timeout=REQUEST_TIMEOUT_SECONDS,
             transport=transport,
@@ -124,7 +124,7 @@ async def load(
                 params=params,
                 headers={"Authorization": LAVALINK_PASSWORD},
             )
-    except httpx.HTTPError as exc:
+    except httpx2.HTTPError as exc:
         logger.warning("Music: Lavalink search failed: {}", exc)
         raise SearchError("The audio service is not reachable right now") from exc
 
