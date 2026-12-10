@@ -13,9 +13,18 @@ work is about to be pushed - not per component.
 
 ## [Unreleased]
 
+### Changed
+
+- The staff submission list is `submission_list.py`, and the public and Discord standings share `_standings.py`. The routes and their answers stay the same.
+
 ### Added
 
 - A member's own frenzy signup (`my_signup` and the signup answer) carries `team_id`, null while the signup is unplaced.
+- Staff build, re-sync and tear down a frenzy event's Discord channels with `POST /frenzy/events/{id}/discord/{setup,sync,teardown}`, and read the state at `GET /frenzy/events/{id}/discord`. Each route publishes the full shape on Valkey `foundry:frenzy_discord`. discord-server reports the ids to `POST .../discord/result` with the service key. Migration `0075` stores the ids in `frenzy_discord_events` and `frenzy_discord_teams`.
+- The frenzy standings card: a submission added, reviewed or deleted, a team change, a draw, a reset and a WOM team sync publish a `standings` command with the ranked approved and pending points. The first bot report with a standings channel asks for the card. The bot reports the card's message id to `POST /frenzy/events/{id}/discord/standings` with the service key. Migration `0076` adds `frenzy_discord_events.standings_message_id`.
+- `GET /frenzy/discord/commands` (service key) lists a sync and a standings command for each frenzy event that has Discord channels. discord-server runs them on start.
+- A frenzy event holds its rules (`rules`, at most 3800 characters), set with `PATCH /frenzy/events/{id}`. The bot posts them in the rules channel.
+- A team rename, a new or deleted team, a draft pick, a move, a sub, a dropped member, a WOM team sync and a rules change publish a sync when the event has Discord channels. A team delete and a draft reset publish `teardown_team` before the team rows go.
 
 ### Fixed
 

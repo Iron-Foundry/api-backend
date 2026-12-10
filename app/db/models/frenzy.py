@@ -94,6 +94,7 @@ class FrenzyEvent(Base):
     signups_open: Mapped[bool] = mapped_column(
         Boolean, nullable=False, server_default="false"
     )
+    rules: Mapped[str | None] = mapped_column(Text)
     created_by: Mapped[int | None] = mapped_column(BigInteger)
     created_at: Mapped[datetime] = mapped_column(
         TIMESTAMP(timezone=True), nullable=False

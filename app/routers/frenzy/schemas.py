@@ -3,7 +3,10 @@ from __future__ import annotations
 from datetime import datetime
 from typing import Any
 
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
+
+# Discord allows 4000 display characters in one Components V2 message.
+RULES_MAX_LENGTH = 3800
 
 
 class TemplateBody(BaseModel):
@@ -33,6 +36,7 @@ class EventPatch(BaseModel):
     trusted_sources: list[str] | None = None
     starts_at: datetime | None = None
     ends_at: datetime | None = None
+    rules: str | None = Field(default=None, max_length=RULES_MAX_LENGTH)
 
 
 class SubmissionBody(BaseModel):

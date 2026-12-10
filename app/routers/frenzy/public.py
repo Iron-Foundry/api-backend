@@ -8,11 +8,10 @@ from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.db.models import FrenzyEvent, FrenzySubmission, FrenzyTeam, FrenzyTemplate
+from app.db.models import FrenzyEvent, FrenzyTemplate
 from app.dependencies import get_optional_user, get_session
 
-from ._progress import _apply_pending_submissions
-from ._scoring import _compute_scores_from_progress, _compute_team_scores
+from ._standings import ranked_teams
 from .signup_schemas import MyFrenzySignup
 from .signups import find_signup
 
@@ -57,68 +56,10 @@ async def get_active_event(
     if template is None:
         raise HTTPException(500, "Event template not found.")
 
-    teams = (
-        (
-            await session.execute(
-                select(FrenzyTeam)
-                .where(FrenzyTeam.event_id == event.id)
-                .order_by(FrenzyTeam.sort_order)
-            )
-        )
-        .scalars()
-        .all()
-    )
-
-    pending_by_team: dict[int, list[FrenzySubmission]] = {}
-    pending_rows = (
-        (
-            await session.execute(
-                select(FrenzySubmission).where(
-                    FrenzySubmission.event_id == event.id,
-                    FrenzySubmission.status == "pending",
-                )
-            )
-        )
-        .scalars()
-        .all()
-    )
-    for sub in pending_rows:
-        pending_by_team.setdefault(sub.team_id, []).append(sub)
-
-    teams_out = []
-    for team in teams:
-        scores = _compute_team_scores(template, team)
-        pending = pending_by_team.get(team.id, [])
-        if pending:
-            pi, pa, pm = _apply_pending_submissions(
-                team.item_progress or {},
-                team.activity_progress or {},
-                team.milestone_progress or {},
-                pending,
-            )
-            pending_points = (
-                _compute_scores_from_progress(template, pi, pa, pm)["total"]
-                - scores["total"]
-            )
-        else:
-            pending_points = 0.0
-
-        teams_out.append(
-            {
-                "id": team.id,
-                "name": team.name,
-                "slug": team.slug,
-                "icon_url": team.icon_url,
-                "sort_order": team.sort_order,
-                "total_points": scores["total"],
-                "pending_points": pending_points,
-                "tier_points": scores["tier_points"],
-                "activity_points": scores["activity_points"],
-                "milestone_points": scores["milestone_points"],
-            }
-        )
-
-    teams_out.sort(key=lambda t: t["total_points"], reverse=True)
+    teams_out = [
+        {k: v for k, v in team.items() if k != "colour_index"}
+        for team in await ranked_teams(session, event, template)
+    ]
     return {
         "id": event.id,
         "name": event.name,

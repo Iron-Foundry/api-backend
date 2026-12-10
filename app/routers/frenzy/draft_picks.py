@@ -17,6 +17,7 @@ from app.services.page_permissions import (
     user_has_page_permission,
 )
 
+from ._discord_payload import sync_if_provisioned
 from ._draft_roster import finish_if_done, pool_of, sync_participants
 from ._draft_view import build_view, draft_or_404, event_signups
 from ._snake import snake_slot
@@ -90,6 +91,7 @@ async def make_pick(
     await sync_participants(session, event_id)
     await session.commit()
     await publish_draft_change(valkey, event_id)
+    await sync_if_provisioned(session, valkey, event_id)
     return await build_view(session, draft)
 
 
@@ -120,4 +122,5 @@ async def move_member(
     await sync_participants(session, event_id)
     await session.commit()
     await publish_draft_change(valkey, event_id)
+    await sync_if_provisioned(session, valkey, event_id)
     return await build_view(session, draft)

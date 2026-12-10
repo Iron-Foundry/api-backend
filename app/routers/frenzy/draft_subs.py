@@ -15,6 +15,7 @@ from app.services.frenzy_draft_live import publish_draft_change
 from app.services.page_permissions import require_page_permission
 from app.services.signup_account import signup_account
 
+from ._discord_payload import sync_if_provisioned
 from ._draft_roster import sync_participants
 from ._draft_view import build_view, draft_or_404
 from .draft_schemas import DraftSubBody, DraftView, SubCandidate
@@ -126,4 +127,5 @@ async def sub_in(
     draft.updated_at = now
     await session.commit()
     await publish_draft_change(valkey, event_id)
+    await sync_if_provisioned(session, valkey, event_id)
     return await build_view(session, draft)

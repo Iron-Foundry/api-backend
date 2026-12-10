@@ -3,7 +3,7 @@ from __future__ import annotations
 from datetime import UTC, datetime
 from typing import Any
 
-from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 from valkey.asyncio import Valkey
@@ -12,8 +12,8 @@ from app.db.models import FrenzyEvent, FrenzyTeam
 from app.dependencies import get_session, get_valkey
 from app.services.page_permissions import require_page_permission
 
-from ._constants import _LB_FRESH_KEY
-from ._osrs_cache import _build_lb_cache
+from ._discord_payload import remove_team_objects, sync_if_provisioned
+from ._discord_standings import publish_standings, sync_and_redraw
 from .schemas import TeamBody, TeamPatch
 
 router = APIRouter()
@@ -26,6 +26,7 @@ async def add_team(
     event_id: int,
     body: TeamBody,
     session: AsyncSession = Depends(get_session),
+    valkey: Valkey = Depends(get_valkey),
     _perm: None = _PERM,
 ) -> dict[str, Any]:
     """Add a team to a frenzy event."""
@@ -62,6 +63,7 @@ async def add_team(
     )
     session.add(team)
     await session.commit()
+    await sync_and_redraw(session, valkey, event_id)
     return {"id": team.id, "slug": team.slug}
 
 
@@ -71,6 +73,7 @@ async def patch_team(
     team_slug: str,
     body: TeamPatch,
     session: AsyncSession = Depends(get_session),
+    valkey: Valkey = Depends(get_valkey),
     _perm: None = _PERM,
 ) -> dict[str, Any]:
     """Rename a team or change its roster."""
@@ -98,6 +101,9 @@ async def patch_team(
         team.milestone_progress = body.milestone_progress
     team.updated_at = datetime.now(UTC)
     await session.commit()
+    if body.name is not None:
+        await sync_if_provisioned(session, valkey, event_id)
+    await publish_standings(session, valkey, event_id)
     return {"ok": True}
 
 
@@ -106,9 +112,10 @@ async def delete_team(
     event_id: int,
     team_slug: str,
     session: AsyncSession = Depends(get_session),
+    valkey: Valkey = Depends(get_valkey),
     _perm: None = _PERM,
 ) -> dict[str, Any]:
-    """Remove a team along with its submissions and points."""
+    """Remove a team along with its submissions, points and Discord objects."""
     team = (
         await session.execute(
             select(FrenzyTeam).where(
@@ -118,26 +125,8 @@ async def delete_team(
     ).scalar_one_or_none()
     if team is None:
         raise HTTPException(404, "Team not found.")
+    await remove_team_objects(session, valkey, event_id, [team.id])
     await session.delete(team)
     await session.commit()
-    return {"ok": True}
-
-
-@router.post("/leaderboards/refresh")
-async def refresh_leaderboards(
-    background_tasks: BackgroundTasks,
-    session: AsyncSession = Depends(get_session),
-    valkey: Valkey = Depends(get_valkey),
-    _perm: None = _PERM,
-) -> dict[str, Any]:
-    """Recompute the cached frenzy leaderboards in the background."""
-    await valkey.delete(_LB_FRESH_KEY)
-    event = (
-        await session.execute(
-            select(FrenzyEvent).where(FrenzyEvent.is_active.is_(True))
-        )
-    ).scalar_one_or_none()
-    metrics: list[str] = event.leaderboard_metrics if event else []
-    wom_comp_id: int | None = event.wom_comp_id if event else None
-    background_tasks.add_task(_build_lb_cache, valkey, wom_comp_id, metrics)
+    await publish_standings(session, valkey, event_id)
     return {"ok": True}

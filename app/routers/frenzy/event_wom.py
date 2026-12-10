@@ -1,4 +1,4 @@
-"""The staff route that pulls a frenzy event's teams and dates from Wise Old Man."""
+"""Staff routes that read Wise Old Man: the event's teams and dates, the leaderboards."""
 
 from __future__ import annotations
 
@@ -6,16 +6,19 @@ import re
 from datetime import UTC, datetime
 from typing import Any
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
+from valkey.asyncio import Valkey
 
 from app.db.models import FrenzyEvent, FrenzyTeam
-from app.dependencies import get_session
+from app.dependencies import get_session, get_valkey
 from app.services.http import WiseOldManHandler
 from app.services.page_permissions import require_page_permission
 
-from ._constants import _WOM_API_KEY, _WOM_DISCORD_CONTACT
+from ._constants import _LB_FRESH_KEY, _WOM_API_KEY, _WOM_DISCORD_CONTACT
+from ._discord_standings import sync_and_redraw
+from ._osrs_cache import _build_lb_cache
 
 router = APIRouter()
 
@@ -28,7 +31,10 @@ def _slugify(name: str) -> str:
 
 @router.post("/events/{event_id}/sync-wom")
 async def sync_event_from_wom(
-    event_id: int, session: AsyncSession = Depends(get_session), _perm: None = _PERM
+    event_id: int,
+    session: AsyncSession = Depends(get_session),
+    valkey: Valkey = Depends(get_valkey),
+    _perm: None = _PERM,
 ) -> dict[str, Any]:
     """Pull teams, participants, and dates from the linked WOM competition."""
     event = (
@@ -98,9 +104,30 @@ async def sync_event_from_wom(
             )
 
     await session.commit()
+    await sync_and_redraw(session, valkey, event_id)
     return {
         "starts_at": event.starts_at.isoformat() if event.starts_at else None,
         "ends_at": event.ends_at.isoformat() if event.ends_at else None,
         "teams_synced": len(synced_teams),
         "teams": synced_teams,
     }
+
+
+@router.post("/leaderboards/refresh")
+async def refresh_leaderboards(
+    background_tasks: BackgroundTasks,
+    session: AsyncSession = Depends(get_session),
+    valkey: Valkey = Depends(get_valkey),
+    _perm: None = _PERM,
+) -> dict[str, Any]:
+    """Recompute the cached frenzy leaderboards in the background."""
+    await valkey.delete(_LB_FRESH_KEY)
+    event = (
+        await session.execute(
+            select(FrenzyEvent).where(FrenzyEvent.is_active.is_(True))
+        )
+    ).scalar_one_or_none()
+    metrics: list[str] = event.leaderboard_metrics if event else []
+    wom_comp_id: int | None = event.wom_comp_id if event else None
+    background_tasks.add_task(_build_lb_cache, valkey, wom_comp_id, metrics)
+    return {"ok": True}

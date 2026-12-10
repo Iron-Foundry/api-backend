@@ -14,6 +14,7 @@ from app.services.frenzy_draft_live import publish_draft_change
 from app.services.page_permissions import require_page_permission
 from app.services.signup_account import linked_accounts, signup_account
 
+from ._discord_payload import sync_if_provisioned
 from ._draft_roster import finish_if_done, sync_participants
 from ._draft_view import event_draft
 from .signup_schemas import FrenzySignupAccount, FrenzySignupPatch
@@ -118,4 +119,6 @@ async def drop_signup(
     await session.commit()
     if draft is not None:
         await publish_draft_change(valkey, event_id)
+    if on_team:
+        await sync_if_provisioned(session, valkey, event_id)
     return Response(status_code=204)

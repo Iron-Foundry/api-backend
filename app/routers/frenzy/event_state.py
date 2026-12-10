@@ -8,11 +8,13 @@ from typing import Any
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy import select, update
 from sqlalchemy.ext.asyncio import AsyncSession
+from valkey.asyncio import Valkey
 
 from app.db.models import FrenzyEvent
-from app.dependencies import get_session
+from app.dependencies import get_session, get_valkey
 from app.services.page_permissions import require_page_permission
 
+from ._discord_payload import sync_if_provisioned
 from .schemas import EventPatch
 
 router = APIRouter()
@@ -25,9 +27,10 @@ async def patch_event(
     event_id: int,
     body: EventPatch,
     session: AsyncSession = Depends(get_session),
+    valkey: Valkey = Depends(get_valkey),
     _perm: None = _PERM,
 ) -> dict[str, Any]:
-    """Update an event's schedule, settings, or linked WOM competition."""
+    """Update an event's schedule, settings, rules, or linked WOM competition."""
     event = (
         await session.execute(select(FrenzyEvent).where(FrenzyEvent.id == event_id))
     ).scalar_one_or_none()
@@ -48,8 +51,12 @@ async def patch_event(
         event.starts_at = body.starts_at
     if body.ends_at is not None:
         event.ends_at = body.ends_at
+    if body.rules is not None:
+        event.rules = body.rules.strip() or None
     event.updated_at = datetime.now(UTC)
     await session.commit()
+    if body.name is not None or body.rules is not None:
+        await sync_if_provisioned(session, valkey, event_id)
     return {"ok": True}
 
 

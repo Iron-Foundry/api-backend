@@ -15,6 +15,8 @@ from app.dependencies import get_session, get_valkey
 from app.services.frenzy_draft_live import publish_draft_change
 from app.services.page_permissions import require_page_permission
 
+from ._discord_payload import remove_team_objects, sync_if_provisioned
+from ._discord_standings import publish_standings, sync_and_redraw
 from ._draft_roster import (
     clear_assignment,
     create_captain_teams,
@@ -89,6 +91,7 @@ async def draw_order(
     draft.updated_at = datetime.now(UTC)
     await session.commit()
     await publish_draft_change(valkey, event_id)
+    await sync_and_redraw(session, valkey, event_id)
     return await build_view(session, draft)
 
 
@@ -109,6 +112,7 @@ async def start_draft(
     draft.updated_at = datetime.now(UTC)
     await session.commit()
     await publish_draft_change(valkey, event_id)
+    await sync_if_provisioned(session, valkey, event_id)
     return await build_view(session, draft)
 
 
@@ -124,6 +128,7 @@ async def reset_draft(
     for signup in await event_signups(session, event_id):
         clear_assignment(signup)
     await session.flush()
+    await remove_team_objects(session, valkey, event_id, draft.team_ids)
     if draft.team_ids:
         await session.execute(
             delete(FrenzyTeam).where(FrenzyTeam.id.in_(draft.team_ids))
@@ -132,4 +137,5 @@ async def reset_draft(
     await sync_participants(session, event_id)
     await session.commit()
     await publish_draft_change(valkey, event_id)
+    await publish_standings(session, valkey, event_id)
     return Response(status_code=204)

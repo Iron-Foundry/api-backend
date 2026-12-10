@@ -119,6 +119,7 @@ async def get_event(
         "ends_at": event.ends_at.isoformat() if event.ends_at else None,
         "is_active": event.is_active,
         "signups_open": event.signups_open,
+        "rules": event.rules,
         "created_at": event.created_at.isoformat(),
         "teams": [
             {

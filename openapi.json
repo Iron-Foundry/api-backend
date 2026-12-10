@@ -1940,6 +1940,179 @@
         "title": "FreeTextSection",
         "type": "object"
       },
+      "FrenzyDiscordQueued": {
+        "properties": {
+          "queued": {
+            "title": "Queued",
+            "type": "string"
+          }
+        },
+        "required": [
+          "queued"
+        ],
+        "title": "FrenzyDiscordQueued",
+        "type": "object"
+      },
+      "FrenzyDiscordResult": {
+        "additionalProperties": false,
+        "description": "The ids discord-server holds for an event. A teardown reports every id null.",
+        "properties": {
+          "announcements_channel_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Announcements Channel Id"
+          },
+          "category_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Category Id"
+          },
+          "rules_channel_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rules Channel Id"
+          },
+          "rules_message_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rules Message Id"
+          },
+          "standings_channel_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Standings Channel Id"
+          },
+          "teams": {
+            "items": {
+              "$ref": "#/components/schemas/FrenzyDiscordTeamResult"
+            },
+            "title": "Teams",
+            "type": "array"
+          }
+        },
+        "title": "FrenzyDiscordResult",
+        "type": "object"
+      },
+      "FrenzyDiscordStatus": {
+        "description": "Whether the event has its Discord channels, and how many teams have theirs.",
+        "properties": {
+          "provisioned": {
+            "title": "Provisioned",
+            "type": "boolean"
+          },
+          "provisioned_team_count": {
+            "title": "Provisioned Team Count",
+            "type": "integer"
+          },
+          "team_count": {
+            "title": "Team Count",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "provisioned",
+          "team_count",
+          "provisioned_team_count"
+        ],
+        "title": "FrenzyDiscordStatus",
+        "type": "object"
+      },
+      "FrenzyDiscordTeamResult": {
+        "additionalProperties": false,
+        "properties": {
+          "category_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Category Id"
+          },
+          "general_channel_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "General Channel Id"
+          },
+          "planning_channel_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Planning Channel Id"
+          },
+          "role_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Role Id"
+          },
+          "team_id": {
+            "title": "Team Id",
+            "type": "integer"
+          },
+          "voice_channel_ids": {
+            "items": {
+              "type": "integer"
+            },
+            "maxItems": 3,
+            "title": "Voice Channel Ids",
+            "type": "array"
+          }
+        },
+        "required": [
+          "team_id"
+        ],
+        "title": "FrenzyDiscordTeamResult",
+        "type": "object"
+      },
       "FrenzySignupAccount": {
         "description": "One linked account of a signup's member; `in_use` marks the signup's account.",
         "properties": {
@@ -2127,6 +2300,28 @@
           }
         },
         "title": "FrenzySignupPatch",
+        "type": "object"
+      },
+      "FrenzyStandingsReport": {
+        "additionalProperties": false,
+        "description": "The standings message the bot posted or edited, or null when it could not.",
+        "properties": {
+          "standings_message_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Standings Message Id"
+          }
+        },
+        "required": [
+          "standings_message_id"
+        ],
+        "title": "FrenzyStandingsReport",
         "type": "object"
       },
       "GenerateTeamsBody": {
@@ -6786,6 +6981,18 @@
               }
             ],
             "title": "Name"
+          },
+          "rules": {
+            "anyOf": [
+              {
+                "maxLength": 3800,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rules"
           },
           "signups_open": {
             "anyOf": [
@@ -14068,6 +14275,38 @@
         ]
       }
     },
+    "/frenzy/discord/commands": {
+      "get": {
+        "description": "A sync and a standings command for each event that has Discord channels.\n\nThe bot runs them when it starts. The shapes are the `command` and\n`standings_command` of `fixtures/frenzy_discord.json`.",
+        "operationId": "list_resync_commands_frenzy_discord_commands_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "additionalProperties": true,
+                    "type": "object"
+                  },
+                  "title": "Response List Resync Commands Frenzy Discord Commands Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "security": [
+          {
+            "MetricsApiKey": []
+          }
+        ],
+        "summary": "List Resync Commands",
+        "tags": [
+          "frenzy"
+        ]
+      }
+    },
     "/frenzy/events": {
       "get": {
         "description": "List every frenzy event with its template and team summary.",
@@ -14245,7 +14484,7 @@
         ]
       },
       "patch": {
-        "description": "Update an event's schedule, settings, or linked WOM competition.",
+        "description": "Update an event's schedule, settings, rules, or linked WOM competition.",
         "operationId": "patch_event_frenzy_events__event_id__patch",
         "parameters": [
           {
@@ -14398,6 +14637,299 @@
           }
         ],
         "summary": "Deactivate Event",
+        "tags": [
+          "frenzy"
+        ]
+      }
+    },
+    "/frenzy/events/{event_id}/discord": {
+      "get": {
+        "operationId": "discord_status_frenzy_events__event_id__discord_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "event_id",
+            "required": true,
+            "schema": {
+              "title": "Event Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FrenzyDiscordStatus"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "DiscordJWT": []
+          }
+        ],
+        "summary": "Discord Status",
+        "tags": [
+          "frenzy"
+        ]
+      }
+    },
+    "/frenzy/events/{event_id}/discord/result": {
+      "post": {
+        "description": "Store the ids of a setup, sync or teardown.\n\nThe first report with a standings channel asks the bot to post the card.",
+        "operationId": "record_discord_result_frenzy_events__event_id__discord_result_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "event_id",
+            "required": true,
+            "schema": {
+              "title": "Event Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FrenzyDiscordResult"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "MetricsApiKey": []
+          }
+        ],
+        "summary": "Record Discord Result",
+        "tags": [
+          "frenzy"
+        ]
+      }
+    },
+    "/frenzy/events/{event_id}/discord/setup": {
+      "post": {
+        "description": "Ask discord-server to build the info category and one category per team.",
+        "operationId": "setup_discord_frenzy_events__event_id__discord_setup_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "event_id",
+            "required": true,
+            "schema": {
+              "title": "Event Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FrenzyDiscordQueued"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "DiscordJWT": []
+          }
+        ],
+        "summary": "Setup Discord",
+        "tags": [
+          "frenzy"
+        ]
+      }
+    },
+    "/frenzy/events/{event_id}/discord/standings": {
+      "post": {
+        "description": "Store the id of the standings message, so the next redraw edits it.",
+        "operationId": "record_standings_message_frenzy_events__event_id__discord_standings_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "event_id",
+            "required": true,
+            "schema": {
+              "title": "Event Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FrenzyStandingsReport"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "MetricsApiKey": []
+          }
+        ],
+        "summary": "Record Standings Message",
+        "tags": [
+          "frenzy"
+        ]
+      }
+    },
+    "/frenzy/events/{event_id}/discord/sync": {
+      "post": {
+        "description": "Push the team names, rosters and rules onto the existing objects.",
+        "operationId": "sync_discord_frenzy_events__event_id__discord_sync_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "event_id",
+            "required": true,
+            "schema": {
+              "title": "Event Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FrenzyDiscordQueued"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "DiscordJWT": []
+          }
+        ],
+        "summary": "Sync Discord",
+        "tags": [
+          "frenzy"
+        ]
+      }
+    },
+    "/frenzy/events/{event_id}/discord/teardown": {
+      "post": {
+        "description": "Ask discord-server to delete every object it made for this event.",
+        "operationId": "teardown_discord_frenzy_events__event_id__discord_teardown_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "event_id",
+            "required": true,
+            "schema": {
+              "title": "Event Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FrenzyDiscordQueued"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "DiscordJWT": []
+          }
+        ],
+        "summary": "Teardown Discord",
         "tags": [
           "frenzy"
         ]
@@ -15793,7 +16325,7 @@
     },
     "/frenzy/events/{event_id}/teams/{team_slug}": {
       "delete": {
-        "description": "Remove a team along with its submissions and points.",
+        "description": "Remove a team along with its submissions, points and Discord objects.",
         "operationId": "delete_team_frenzy_events__event_id__teams__team_slug__delete",
         "parameters": [
           {

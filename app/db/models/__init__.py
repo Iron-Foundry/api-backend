@@ -27,6 +27,7 @@ from .discord import RolePanel
 from .events import CofferEvent, Event, Leaderboard, MembershipEvent, Metric
 from .feedback import Feedback, FeedbackReaction, FeedbackReply
 from .frenzy import FrenzyEvent, FrenzyTemplate, FrenzyTemplateVersion
+from .frenzy_discord import FrenzyDiscordEvent, FrenzyDiscordTeam
 from .frenzy_roster import FrenzyDraft, FrenzySignup, FrenzyTeam
 from .frenzy_submissions import FrenzySubmission
 from .gains import BulkGainsBatch, PlayerBulkGains
@@ -85,6 +86,8 @@ __all__ = [
     "Feedback",
     "FeedbackReaction",
     "FeedbackReply",
+    "FrenzyDiscordEvent",
+    "FrenzyDiscordTeam",
     "FrenzyDraft",
     "FrenzyEvent",
     "FrenzySignup",
