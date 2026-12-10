@@ -8,9 +8,12 @@ from sqlalchemy import (
     BigInteger,
     Boolean,
     ForeignKey,
+    Index,
     Integer,
     Text,
     UniqueConstraint,
+    func,
+    text,
 )
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column
@@ -55,6 +58,7 @@ class FrenzySignup(Base):
     __tablename__ = "frenzy_signups"
     __table_args__ = (
         UniqueConstraint("event_id", "discord_user_id", name="uq_frenzy_signup"),
+        Index("ix_frenzy_signups_lower_rsn", func.lower(text("rsn"))),
     )
 
     id: Mapped[int] = mapped_column(BigInteger, primary_key=True, autoincrement=True)

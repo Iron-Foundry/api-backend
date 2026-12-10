@@ -46,13 +46,17 @@ class FrenzySignupPatch(BaseModel):
 
 
 class MyFrenzySignup(BaseModel):
-    """The caller's own signup, as the public event view shows it."""
+    """The caller's own signup, as the public event view shows it.
+
+    `team_id` is the team the signup is on, null while it is unplaced.
+    """
 
     account_id: int | None
     rsn: str
     wants_captain: bool
     timezone: str | None
     signed_up_at: datetime
+    team_id: int | None
 
 
 class FrenzySignupOut(BaseModel):

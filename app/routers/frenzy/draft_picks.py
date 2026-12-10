@@ -69,7 +69,7 @@ async def make_pick(
     current_user: dict[str, Any] = Depends(get_current_user),
 ) -> DraftView:
     """Put a pool signup on the team whose turn it is."""
-    draft = await draft_or_404(session, event_id)
+    draft = await draft_or_404(session, event_id, lock=True)
     if draft.state != "picking":
         raise HTTPException(409, "The draft is not taking picks.")
     if body.pick_number != draft.next_pick:
@@ -102,7 +102,7 @@ async def move_member(
     _perm: None = _PERM,
 ) -> DraftView:
     """Move a member to another team after the draft and before the event starts."""
-    draft = await draft_or_404(session, event_id)
+    draft = await draft_or_404(session, event_id, lock=True)
     if draft.state != "complete":
         raise HTTPException(409, "Members move only after the draft is complete.")
     event = await session.get(FrenzyEvent, event_id)

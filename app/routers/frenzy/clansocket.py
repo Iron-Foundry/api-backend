@@ -1,0 +1,77 @@
+from __future__ import annotations
+
+from datetime import UTC, datetime
+
+from fastapi import APIRouter, Depends, HTTPException, Request
+from osrsclans.destinations import (
+    DELIVERY_HEADER,
+    SIGNATURE_HEADER,
+    TIMESTAMP_HEADER,
+)
+from pydantic import BaseModel, ConfigDict
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.dependencies import get_session
+
+from ._clansocket_batch import signed_batch
+from ._clansocket_intake import take_batch
+
+router = APIRouter()
+
+_BATCH_BODY = {
+    "requestBody": {
+        "required": True,
+        "content": {
+            "application/json": {
+                "schema": {
+                    "type": "object",
+                    "required": ["events"],
+                    "properties": {"events": {"type": "array", "items": {}}},
+                }
+            }
+        },
+    }
+}
+
+
+class ClansocketBatchOut(BaseModel):
+    """What one ClanSocket batch added."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    duplicate: bool
+    submissions: int
+
+
+@router.post(
+    "/clansocket/batches",
+    summary="Take a ClanSocket batch from OSRSClans",
+    response_model=ClansocketBatchOut,
+    openapi_extra=_BATCH_BODY,
+    responses={
+        400: {"description": f"The batch has no `{DELIVERY_HEADER}` header."},
+        401: {
+            "description": (
+                f"`{SIGNATURE_HEADER}` does not match the destination secret, "
+                f"or `{TIMESTAMP_HEADER}` is more than five minutes old."
+            )
+        },
+        422: {"description": "The body is not a ClanSocket batch."},
+    },
+)
+async def take_clansocket_batch(
+    request: Request, session: AsyncSession = Depends(get_session)
+) -> ClansocketBatchOut:
+    """Store each drop of a signed OSRSClans batch as a frenzy item submission.
+
+    A drop whose item and source match a card is approved when the event trusts
+    `clansocket`. A drop whose item matches a card under another source waits
+    for staff review. A retried delivery adds nothing.
+    """
+    batch = signed_batch(await request.body(), request.headers)
+    delivery_id = request.headers.get(DELIVERY_HEADER)
+    if not delivery_id:
+        raise HTTPException(400, f"The batch has no {DELIVERY_HEADER} header.")
+    stored = await take_batch(session, delivery_id, batch.events, datetime.now(UTC))
+    await session.commit()
+    return ClansocketBatchOut(duplicate=stored is None, submissions=stored or 0)

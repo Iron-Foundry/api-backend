@@ -3262,7 +3262,7 @@
         "type": "object"
       },
       "MyFrenzySignup": {
-        "description": "The caller's own signup, as the public event view shows it.",
+        "description": "The caller's own signup, as the public event view shows it.\n\n`team_id` is the team the signup is on, null while it is unplaced.",
         "properties": {
           "account_id": {
             "anyOf": [
@@ -3283,6 +3283,17 @@
             "format": "date-time",
             "title": "Signed Up At",
             "type": "string"
+          },
+          "team_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Team Id"
           },
           "timezone": {
             "anyOf": [
@@ -3305,7 +3316,8 @@
           "rsn",
           "wants_captain",
           "timezone",
-          "signed_up_at"
+          "signed_up_at",
+          "team_id"
         ],
         "title": "MyFrenzySignup",
         "type": "object"
@@ -14695,7 +14707,7 @@
     },
     "/frenzy/events/{event_id}/draft/start": {
       "post": {
-        "description": "Open pick 1.",
+        "description": "Open pick 1, or complete the draft at once when the pool is empty.",
         "operationId": "start_draft_frenzy_events__event_id__draft_start_post",
         "parameters": [
           {

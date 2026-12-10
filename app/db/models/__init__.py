@@ -13,6 +13,7 @@ from .ballot_tokens import (
 )
 from .base import Base
 from .clan import ClanStats, WomClanRank
+from .clansocket import ClansocketAccount, ClansocketDelivery
 from .competition_schedule import CompetitionSchedule, ScheduledCompetitionRun
 from .config import Config
 from .content import (
@@ -68,6 +69,8 @@ __all__ = [
     "Base",
     "BulkGainsBatch",
     "ClanStats",
+    "ClansocketAccount",
+    "ClansocketDelivery",
     "CofferEvent",
     "CompetitionSchedule",
     "CompetitionSnapshot",

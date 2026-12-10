@@ -98,7 +98,7 @@ async def sub_in(
     _perm: None = _PERM,
 ) -> DraftView:
     """Put a member onto a team, under their signup or else their primary RSN."""
-    draft = await draft_or_404(session, event_id)
+    draft = await draft_or_404(session, event_id, lock=True)
     if draft.state != "complete":
         raise HTTPException(409, "Subs join after the draft is complete.")
     if body.team_id not in draft.team_ids:

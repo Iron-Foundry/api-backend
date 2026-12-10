@@ -9,10 +9,11 @@ from fastapi import APIRouter, Body, Depends, HTTPException, Response
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.db.models import FrenzyDraft, FrenzyEvent, FrenzySignup
+from app.db.models import FrenzyEvent, FrenzySignup
 from app.dependencies import get_current_user, get_session
 from app.services.signup_account import signup_account
 
+from ._draft_view import event_draft
 from .signup_schemas import FrenzySignupBody, FrenzySignupPatch, MyFrenzySignup
 
 router = APIRouter()
@@ -51,13 +52,15 @@ async def _own_signup_or_404(
 async def _refuse_if_drafted(
     session: AsyncSession, event_id: int, signup: FrenzySignup
 ) -> None:
-    """A signup stays fixed once the order is drawn, or while staff hold it as a captain."""
-    draft = (
-        await session.execute(
-            select(FrenzyDraft).where(FrenzyDraft.event_id == event_id)
-        )
-    ).scalar_one_or_none()
-    if draft and (draft.state != "setup" or signup.id in draft.captain_ids):
+    """A signup stays fixed during the draw and the picks, as a captain, or on a team.
+
+    A late signup made after the draft completes stays free until staff place it.
+    """
+    draft = await event_draft(session, event_id)
+    if draft is None:
+        return
+    live = draft.state in ("drawn", "picking")
+    if live or signup.id in draft.captain_ids or signup.team_id is not None:
         raise HTTPException(409, "The draft holds this signup.")
 
 

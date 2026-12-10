@@ -13,6 +13,17 @@ work is about to be pushed - not per component.
 
 ## [Unreleased]
 
+### Added
+
+- A member's own frenzy signup (`my_signup` and the signup answer) carries `team_id`, null while the signup is unplaced.
+
+### Fixed
+
+- Two frenzy draft picks sent at the same moment could both land on one pick number. Each change to a draft now locks its row, so the second pick gets 409.
+- A frenzy draft could be drawn with fewer than two captains after staff dropped a captain. The draw now answers 409.
+- Starting a frenzy draft with an empty pool left it in picking with nothing to pick. It now completes at once.
+- A member who signed up after the frenzy draft completed could not withdraw or edit the signup before staff placed them. The signup is now free until staff put it on a team.
+
 ### Security
 
 - The API signs and checks its tokens with PyJWT 2.15 instead of python-jose. python-jose has an open critical advisory with no fix, and it pulls in pyasn1, which has four high advisories.

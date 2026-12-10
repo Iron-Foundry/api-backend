@@ -5,7 +5,6 @@ from __future__ import annotations
 from datetime import UTC, datetime
 
 from fastapi import APIRouter, Depends, HTTPException, Response
-from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 from valkey.asyncio import Valkey
 
@@ -16,6 +15,7 @@ from app.services.page_permissions import require_page_permission
 from app.services.signup_account import linked_accounts, signup_account
 
 from ._draft_roster import finish_if_done, sync_participants
+from ._draft_view import event_draft
 from .signup_schemas import FrenzySignupAccount, FrenzySignupPatch
 
 router = APIRouter()
@@ -30,14 +30,6 @@ async def _signup_or_404(
     if signup is None or signup.event_id != event_id:
         raise HTTPException(404, "Signup not found.")
     return signup
-
-
-async def _event_draft(session: AsyncSession, event_id: int) -> FrenzyDraft | None:
-    return (
-        await session.execute(
-            select(FrenzyDraft).where(FrenzyDraft.event_id == event_id)
-        )
-    ).scalar_one_or_none()
 
 
 def _release_captain(draft: FrenzyDraft, signup_id: int) -> None:
@@ -95,7 +87,7 @@ async def edit_signup(
     if signup.team_id is not None:
         await sync_participants(session, event_id)
     await session.commit()
-    if await _event_draft(session, event_id) is not None:
+    if await event_draft(session, event_id) is not None:
         await publish_draft_change(valkey, event_id)
     return Response(status_code=204)
 
@@ -113,7 +105,7 @@ async def drop_signup(
     A chosen captain leaves the draft setup. After the draw a captain stays.
     """
     signup = await _signup_or_404(session, event_id, signup_id)
-    draft = await _event_draft(session, event_id)
+    draft = await event_draft(session, event_id, lock=True)
     if draft is not None:
         _release_captain(draft, signup_id)
     on_team = signup.team_id is not None

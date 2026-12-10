@@ -1,0 +1,107 @@
+from __future__ import annotations
+
+from collections.abc import Sequence
+from datetime import datetime
+
+from loguru import logger
+from osrsclans.models.clan_socket_event_frame import ClanSocketEventFrame
+from osrsclans.models.loot_event import LootEvent
+from sqlalchemy import func, select
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.db.models import (
+    FrenzyEvent,
+    FrenzySignup,
+    FrenzySubmission,
+    FrenzyTeam,
+    FrenzyTemplate,
+)
+
+from ._clansocket_accounts import claim_delivery, note_identities, rsns_by_hash
+from ._clansocket_submissions import TeamSignup, drop_submissions, is_in_event_window
+from ._progress import _recompute_team_progress
+
+
+async def _team_signups(
+    session: AsyncSession, rsns: set[str]
+) -> dict[str, list[TeamSignup]]:
+    rows = await session.execute(
+        select(FrenzySignup, FrenzyEvent, FrenzyTemplate.tiers)
+        .join(FrenzyEvent, FrenzyEvent.id == FrenzySignup.event_id)
+        .join(FrenzyTemplate, FrenzyTemplate.id == FrenzyEvent.template_id)
+        .where(
+            FrenzyEvent.is_active.is_(True),
+            FrenzySignup.team_id.is_not(None),
+            func.lower(FrenzySignup.rsn).in_({rsn.lower() for rsn in rsns}),
+        )
+    )
+    by_rsn: dict[str, list[TeamSignup]] = {}
+    for signup, event, tiers in rows.tuples():
+        if signup.team_id is None:
+            continue
+        by_rsn.setdefault(signup.rsn.lower(), []).append(
+            TeamSignup(
+                event_id=event.id,
+                team_id=signup.team_id,
+                discord_user_id=signup.discord_user_id,
+                rsn=signup.rsn,
+                tiers=tiers,
+                trusted_sources=list(event.trusted_sources or []),
+                starts_at=event.starts_at,
+                ends_at=event.ends_at,
+            )
+        )
+    return by_rsn
+
+
+async def _recompute_teams(session: AsyncSession, team_ids: set[int]) -> None:
+    if not team_ids:
+        return
+    await session.flush()
+    teams = await session.execute(select(FrenzyTeam).where(FrenzyTeam.id.in_(team_ids)))
+    for team in teams.scalars():
+        await _recompute_team_progress(session, team)
+
+
+async def _loot_submissions(
+    session: AsyncSession, frames: Sequence[ClanSocketEventFrame], now: datetime
+) -> list[FrenzySubmission]:
+    loot = [
+        (f.account_hash, f.data, f)
+        for f in frames
+        if isinstance(f.data, LootEvent) and f.account_hash
+    ]
+    if not loot:
+        return []
+    rsns = await rsns_by_hash(session, {account_hash for account_hash, _, _ in loot})
+    signups = await _team_signups(session, set(rsns.values()))
+    submissions: list[FrenzySubmission] = []
+    for account_hash, drop, frame in loot:
+        rsn = rsns.get(account_hash)
+        if rsn is None:
+            logger.info("ClanSocket loot from account {} has no RSN yet", account_hash)
+            continue
+        for signup in signups.get(rsn.lower(), []):
+            if is_in_event_window(signup, frame.received_at):
+                submissions += drop_submissions(
+                    signup, drop, frame.id, frame.received_at, now
+                )
+    return submissions
+
+
+async def take_batch(
+    session: AsyncSession,
+    delivery_id: str,
+    frames: Sequence[ClanSocketEventFrame],
+    now: datetime,
+) -> int | None:
+    """Store a batch's frenzy submissions; None when the delivery was taken before."""
+    if not await claim_delivery(session, delivery_id, now):
+        return None
+    await note_identities(session, frames)
+    submissions = await _loot_submissions(session, frames, now)
+    session.add_all(submissions)
+    await _recompute_teams(
+        session, {s.team_id for s in submissions if s.status == "approved"}
+    )
+    return len(submissions)

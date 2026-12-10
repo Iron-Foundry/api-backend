@@ -22,12 +22,20 @@ from .draft_schemas import (
 )
 
 
-async def draft_or_404(session: AsyncSession, event_id: int) -> FrenzyDraft:
-    draft = (
-        await session.execute(
-            select(FrenzyDraft).where(FrenzyDraft.event_id == event_id)
-        )
-    ).scalar_one_or_none()
+async def event_draft(
+    session: AsyncSession, event_id: int, *, lock: bool = False
+) -> FrenzyDraft | None:
+    """The event's draft; `lock` holds its row until commit so changes serialise."""
+    stmt = select(FrenzyDraft).where(FrenzyDraft.event_id == event_id)
+    if lock:
+        stmt = stmt.with_for_update()
+    return (await session.execute(stmt)).scalar_one_or_none()
+
+
+async def draft_or_404(
+    session: AsyncSession, event_id: int, *, lock: bool = False
+) -> FrenzyDraft:
+    draft = await event_draft(session, event_id, lock=lock)
     if draft is None:
         raise HTTPException(404, "This event has no draft.")
     return draft

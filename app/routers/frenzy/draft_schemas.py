@@ -10,6 +10,8 @@ DraftMode = Literal["full", "top_picks"]
 DraftState = Literal["setup", "drawn", "picking", "complete"]
 PickKind = Literal["captain", "drafted", "auto", "sub"]
 
+MIN_CAPTAINS = 2
+
 
 class DraftSetupBody(BaseModel):
     """The mode, the top picks per captain and the captains, as signup ids."""
@@ -18,7 +20,7 @@ class DraftSetupBody(BaseModel):
 
     mode: DraftMode
     top_picks: int = Field(default=5, ge=1, le=100)
-    captain_signup_ids: list[int] = Field(min_length=2, max_length=50)
+    captain_signup_ids: list[int] = Field(min_length=MIN_CAPTAINS, max_length=50)
 
     @field_validator("captain_signup_ids")
     @classmethod

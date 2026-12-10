@@ -62,6 +62,9 @@ from app.version import VERSION
 
 os.environ.setdefault("PUBLIC_API_URL", "https://api.test")
 os.environ.setdefault("JWT_SECRET", "api-test-secret-api-test-secret-01")
+os.environ.setdefault(
+    "CLANSOCKET_DESTINATION_SECRET", "oscw_api-test-clansocket-secret"
+)
 
 TEST_USER: dict[str, Any] = {
     "sub": "111222333444555666",

@@ -17,7 +17,7 @@ _BOSSES_KEY = "osrs:bosses:list"
 _ACTIVITIES_KEY = "osrs:activities:list"
 _OSRS_REF_TTL = 24 * 60 * 60
 
-_VALID_SOURCES = {"trackscape", "discord_ocr", "discord_manual", "web"}
+_VALID_SOURCES = {"trackscape", "discord_ocr", "discord_manual", "web", "clansocket"}
 _VALID_SUBMISSION_TYPES = {"item", "activity", "milestone"}
 _VALID_STATUSES = {"pending", "approved", "rejected"}
 
