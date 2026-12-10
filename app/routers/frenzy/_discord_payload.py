@@ -16,6 +16,7 @@ from valkey.asyncio import Valkey
 
 from app.db.models import FrenzyDiscordEvent, FrenzyDiscordTeam, FrenzyEvent, FrenzyTeam
 
+from ._discord_claimed import claimed_ids
 from ._draft_view import event_signups
 
 COMMAND_CHANNEL = "foundry:frenzy_discord"
@@ -77,6 +78,7 @@ async def build_command(
             _opt(info.announcements_channel_id) if info else None
         ),
         "rules_message_id": _opt(info.rules_message_id) if info else None,
+        "claimed_ids": await claimed_ids(session, event.id),
         "teams": [
             {
                 **team_ids_payload(t.id, links.get(t.id)),
