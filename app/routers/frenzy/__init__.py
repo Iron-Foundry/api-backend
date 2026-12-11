@@ -1,6 +1,7 @@
 from fastapi import APIRouter
 
 from ._osrs_cache import warm_osrs_caches as warm_osrs_caches
+from .clansocket import router as clansocket_router
 from .discord_reports import router as discord_reports_router
 from .discord_setup import router as discord_setup_router
 from .draft import router as draft_router
@@ -10,6 +11,7 @@ from .event_state import router as event_state_router
 from .event_wom import router as event_wom_router
 from .events import router as events_router
 from .history import router as history_router
+from .my_submissions import router as my_submissions_router
 from .osrs_ref import router as osrs_ref_router
 from .public import router as public_router
 from .public_board import router as public_board_router
@@ -19,6 +21,7 @@ from .signup_list import router as signup_list_router
 from .signup_staff import router as signup_staff_router
 from .signups import router as signups_router
 from .submission_list import router as submission_list_router
+from .submission_review import router as submission_review_router
 from .submissions import router as submissions_router
 from .teams import router as teams_router
 from .template_versions import router as template_versions_router
@@ -45,9 +48,12 @@ router.include_router(event_wom_router)
 router.include_router(teams_router)
 router.include_router(submission_list_router)
 router.include_router(submissions_router)
+router.include_router(submission_review_router)
+router.include_router(my_submissions_router)
 router.include_router(signup_list_router)
 router.include_router(signup_staff_router)
 router.include_router(draft_router)
 router.include_router(draft_subs_router)
 router.include_router(discord_setup_router)
 router.include_router(discord_reports_router)
+router.include_router(clansocket_router)

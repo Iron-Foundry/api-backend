@@ -1,4 +1,4 @@
-"""Staff routes that change a frenzy event's settings and which event runs."""
+"""Staff routes that change a frenzy event's settings, choose which event runs, and delete one."""
 
 from __future__ import annotations
 
@@ -30,7 +30,7 @@ async def patch_event(
     valkey: Valkey = Depends(get_valkey),
     _perm: None = _PERM,
 ) -> dict[str, Any]:
-    """Update an event's schedule, settings, rules, or linked WOM competition."""
+    """Update an event's schedule, settings, rules, feed webhook, or WOM competition."""
     event = (
         await session.execute(select(FrenzyEvent).where(FrenzyEvent.id == event_id))
     ).scalar_one_or_none()
@@ -53,6 +53,8 @@ async def patch_event(
         event.ends_at = body.ends_at
     if body.rules is not None:
         event.rules = body.rules.strip() or None
+    if body.feed_webhook_url is not None:
+        event.feed_webhook_url = body.feed_webhook_url or None
     event.updated_at = datetime.now(UTC)
     await session.commit()
     if body.name is not None or body.rules is not None:
@@ -89,5 +91,20 @@ async def deactivate_event(
     if event is None:
         raise HTTPException(404, "Event not found.")
     event.is_active = False
+    await session.commit()
+    return {"ok": True}
+
+
+@router.delete("/events/{event_id}")
+async def delete_event(
+    event_id: int, session: AsyncSession = Depends(get_session), _perm: None = _PERM
+) -> dict[str, Any]:
+    """Delete an event along with its teams and submissions."""
+    event = (
+        await session.execute(select(FrenzyEvent).where(FrenzyEvent.id == event_id))
+    ).scalar_one_or_none()
+    if event is None:
+        raise HTTPException(404, "Event not found.")
+    await session.delete(event)
     await session.commit()
     return {"ok": True}

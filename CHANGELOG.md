@@ -15,13 +15,25 @@ work is about to be pushed - not per component.
 
 ### Changed
 
+- `POST /frenzy/events/{id}/submissions` refuses with 422 a payload that names no entry on the event's card: an unknown tier, source, item, activity or milestone, a quantity under 1, or a value under 0. The detail names the first problem.
+- The review and delete routes of frenzy submissions live in `submission_review.py`.
+- A frenzy rejection needs a note: `PATCH .../submissions/{id}` with `rejected` and no note answers 422.
+- `DELETE /frenzy/events/{id}` lives in `event_state.py`. The route stays the same.
+- api-backend refuses to start without `CLANSOCKET_DESTINATION_SECRET`.
+- The clan chat frame and line split live in `app/services/cc_chat_lines.py`, shared by `/ccdispatch`, the dispatch service and the Discord chat relay. The frames stay the same.
+- The app lifespan is `app/lifespan.py` and its background services are built in `app/service_registry.py`. `app/main.py` keeps the app, its middleware and its routers.
 - The staff submission list is `submission_list.py`, and the public and Discord standings share `_standings.py`. The routes and their answers stay the same.
 
 ### Added
 
+- A signed-up player submits for their own frenzy team with `POST /frenzy/events/{id}/my-submissions`, lists their own with `GET`, and withdraws a pending one with `DELETE .../my-submissions/{submission_id}`. The entry must be on the event's card, and each submission carries one to five proof images the player uploaded. Migration `0077` adds `frenzy_submissions.proof_urls`.
+- A frenzy event can hold a Discord webhook address (`feed_webhook_url`, set with `PATCH /frenzy/events/{id}`, Discord webhook addresses only). The webhook gets one line per sent, approved and rejected submission, from the site, from staff and from ClanSocket. Migration `0077` adds the column.
+- Frenzy game chat lines go out through the OSRSClans ClanSocket broadcast route (`osrsclans` 1.15.6), with the clan token `OSRSCLANS_CLAN_TOKEN` for the clan `OSRSCLANS_CLAN_SLUG`. api-backend refuses to start without either. An accepted submission (auto-approved, or approved by staff) is announced to the whole clan: "Frenzy: {rsn} - Submission for {item} from {source} auto accepted" or "... approved by staff". A ClanSocket drop or a player's site submission held for review, and a staff rejection, go to that player alone, by the account hash ClanSocket reported for the RSN: "Frenzy: Submission for {item} from {source} held for manual review by staff", or "... rejected by staff: {note}". A player with no known hash gets no line. Staff-entered submissions send no game line. A line stays within 200 characters: past that, its RSN, item, source and staff note are cut to fair shares, each cut part ending in `...`, and the fixed words stay whole. Migration `0077` indexes `clansocket_accounts` by lower-case RSN.
+- The staff submission list carries `proof_urls` on each submission and `status_counts` for the whole event.
 - A member's own frenzy signup (`my_signup` and the signup answer) carries `team_id`, null while the signup is unplaced.
 - Staff build, re-sync and tear down a frenzy event's Discord channels with `POST /frenzy/events/{id}/discord/{setup,sync,teardown}`, and read the state at `GET /frenzy/events/{id}/discord`. Each route publishes the full shape on Valkey `foundry:frenzy_discord`. discord-server reports the ids to `POST .../discord/result` with the service key. Migration `0075` stores the ids in `frenzy_discord_events` and `frenzy_discord_teams`.
 - The frenzy standings card: a submission added, reviewed or deleted, a team change, a draw, a reset and a WOM team sync publish a `standings` command with the ranked approved and pending points. The first bot report with a standings channel asks for the card. The bot reports the card's message id to `POST /frenzy/events/{id}/discord/standings` with the service key. Migration `0076` adds `frenzy_discord_events.standings_message_id`.
+- The frenzy ClanSocket intake is live: `POST /frenzy/clansocket/batches` takes a batch OSRSClans signs with `CLANSOCKET_DESTINATION_SECRET`, maps each account to its RSN from `identity` events, and stores each loot drop that matches a card item as an item submission for the player's team. A drop whose item and source match is approved when the event trusts `clansocket`, else it waits for staff review. A retried delivery adds nothing. Each event that gains a submission redraws its Discord standings card.
 - Each frenzy Discord command carries `claimed_ids`, the Discord ids recorded for other events, so a setup never claims another event's objects.
 - `GET /frenzy/discord/commands` (service key) lists a sync and a standings command for each frenzy event that has Discord channels. discord-server runs them on start.
 - A frenzy event holds its rules (`rules`, at most 3800 characters), set with `PATCH /frenzy/events/{id}`. The bot posts them in the rules channel.
@@ -29,6 +41,7 @@ work is about to be pushed - not per component.
 
 ### Fixed
 
+- A frenzy submission that staff moved from approved back to pending kept its points. Each status change now rescores the team.
 - Two frenzy draft picks sent at the same moment could both land on one pick number. Each change to a draft now locks its row, so the second pick gets 409.
 - A frenzy draft could be drawn with fewer than two captains after staff dropped a captain. The draw now answers 409.
 - Starting a frenzy draft with an empty pool left it in picking with nothing to pick. It now completes at once.

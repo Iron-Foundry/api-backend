@@ -4,7 +4,22 @@ from __future__ import annotations
 
 from typing import Any
 
+from sqlalchemy import func, select
+from sqlalchemy.ext.asyncio import AsyncSession
+
 from app.db.models import FrenzySubmission, User
+
+
+async def status_counts(session: AsyncSession, event_id: int) -> dict[str, int]:
+    """How many of the event's submissions hold each status, 0 for none."""
+    rows = await session.execute(
+        select(FrenzySubmission.status, func.count())
+        .where(FrenzySubmission.event_id == event_id)
+        .group_by(FrenzySubmission.status)
+    )
+    counts = {"pending": 0, "approved": 0, "rejected": 0}
+    counts.update(dict(rows.tuples().all()))
+    return counts
 
 
 def submission_to_dict(
@@ -19,6 +34,7 @@ def submission_to_dict(
         "source": sub.source,
         "submission_type": sub.submission_type,
         "payload": sub.payload,
+        "proof_urls": list(sub.proof_urls or []),
         "status": sub.status,
         "auto_approved": sub.auto_approved,
         "reviewed_by": {

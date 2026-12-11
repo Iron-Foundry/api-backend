@@ -29,41 +29,6 @@ class DiscordMessage(BaseModel):
     rank: str | None = None
 
 
-def _sanitize(text: str) -> str:
-    return text.replace("`", "")
-
-
-def wrap_message(sender: str, message: str, rank: str | None = None) -> str:
-    return json.dumps(
-        {
-            "message_type": "ToClanChat",
-            "message": {
-                "sender": _sanitize(sender),
-                "rank": _sanitize(rank) if rank else rank,
-                "message": _sanitize(message),
-            },
-        }
-    )
-
-
-def split_message(text: str, max_len: int = 78) -> list[str]:
-    if len(text) <= max_len:
-        return [text]
-    chunks: list[str] = []
-    remaining = text
-    content_max = max_len - 2
-    while len(remaining) > max_len:
-        split_at = content_max
-        if split_at < len(remaining) and remaining[split_at] not in (" ", "\t"):
-            boundary = remaining.rfind(" ", 0, split_at)
-            if boundary > 0:
-                split_at = boundary
-        chunks.append(remaining[:split_at].rstrip() + "->")
-        remaining = remaining[split_at:].lstrip(" \t")
-    chunks.append(remaining)
-    return chunks
-
-
 @router.websocket("/ccdispatch")
 async def clan_chat_dispatch(websocket: WebSocket) -> None:
     """Clan chat bridge for the RuneLite plugin.

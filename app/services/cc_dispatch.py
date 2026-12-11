@@ -99,7 +99,7 @@ async def deliver(
     Every worker runs this for every publish. When the payload names a
     connection only its owner delivers; the others find nothing and do nothing.
     """
-    from app.routers.ccdispatch import split_message, wrap_message
+    from app.services.cc_chat_lines import split_message, wrap_message
     from app.services.connection_manager import connection_manager
 
     target = manager if manager is not None else connection_manager

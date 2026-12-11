@@ -37,6 +37,9 @@ class FrenzySubmission(Base):
     payload: Mapped[dict[str, Any]] = mapped_column(
         JSONB, nullable=False, server_default="{}"
     )
+    proof_urls: Mapped[list[str]] = mapped_column(
+        JSONB, nullable=False, server_default="[]", default=list
+    )
     status: Mapped[str] = mapped_column(Text, nullable=False, server_default="pending")
     auto_approved: Mapped[bool] = mapped_column(
         Boolean, nullable=False, server_default="false"

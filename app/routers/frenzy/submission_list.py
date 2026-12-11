@@ -14,7 +14,7 @@ from app.dependencies import get_session
 from app.services.page_permissions import require_page_permission
 
 from ._constants import _VALID_SOURCES, _VALID_STATUSES, _VALID_SUBMISSION_TYPES
-from ._submission_shape import submission_to_dict
+from ._submission_shape import status_counts, submission_to_dict
 
 router = APIRouter()
 
@@ -38,7 +38,10 @@ async def list_submissions(
     session: AsyncSession = Depends(get_session),
     _perm: None = _PERM,
 ) -> dict[str, Any]:
-    """List an event's task submissions, filtered by team or review status."""
+    """List an event's task submissions, filtered by team or review status.
+
+    `status_counts` counts the whole event by status, whatever the filters.
+    """
     event = (
         await session.execute(select(FrenzyEvent).where(FrenzyEvent.id == event_id))
     ).scalar_one_or_none()
@@ -114,6 +117,7 @@ async def list_submissions(
 
     return {
         "total": total,
+        "status_counts": await status_counts(session, event_id),
         "limit": limit,
         "offset": offset,
         "submissions": [

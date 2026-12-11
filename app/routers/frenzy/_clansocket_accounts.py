@@ -5,7 +5,7 @@ from datetime import datetime, timedelta
 
 from osrsclans.models.clan_socket_event_frame import ClanSocketEventFrame
 from osrsclans.models.identity_event import IdentityEvent
-from sqlalchemy import delete, select
+from sqlalchemy import delete, func, select
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -55,6 +55,18 @@ async def note_identities(
             set_={"rsn": upsert.excluded.rsn, "seen_at": upsert.excluded.seen_at},
         )
     )
+
+
+async def hash_for_rsn(session: AsyncSession, rsn: str) -> str | None:
+    """The account hash an `identity` event named most lately for the RSN, any case."""
+    return (
+        await session.execute(
+            select(ClansocketAccount.account_hash)
+            .where(func.lower(ClansocketAccount.rsn) == rsn.lower())
+            .order_by(ClansocketAccount.seen_at.desc())
+            .limit(1)
+        )
+    ).scalar_one_or_none()
 
 
 async def rsns_by_hash(session: AsyncSession, hashes: set[str]) -> dict[str, str]:

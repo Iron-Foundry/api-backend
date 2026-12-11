@@ -9,10 +9,6 @@ from osrsclans.destinations import DELIVERY_HEADER, TIMESTAMP_HEADER
 
 from app.tests._clansocket_shapes import identity_frame, signed_request
 
-pytestmark = pytest.mark.skip(
-    reason="the ClanSocket batch route is unmounted until FRZ-4 resumes"
-)
-
 URL = "/frenzy/clansocket/batches"
 
 

@@ -558,6 +558,26 @@
         "title": "ClanStatsOut",
         "type": "object"
       },
+      "ClansocketBatchOut": {
+        "additionalProperties": false,
+        "description": "What one ClanSocket batch added.",
+        "properties": {
+          "duplicate": {
+            "title": "Duplicate",
+            "type": "boolean"
+          },
+          "submissions": {
+            "title": "Submissions",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "duplicate",
+          "submissions"
+        ],
+        "title": "ClansocketBatchOut",
+        "type": "object"
+      },
       "CollectionLogPage": {
         "description": "One collection log page and the count of drop sources that fill it.",
         "properties": {
@@ -3515,6 +3535,189 @@
           "team_id"
         ],
         "title": "MyFrenzySignup",
+        "type": "object"
+      },
+      "MySubmissionBody": {
+        "additionalProperties": false,
+        "description": "One card entry a player claims for their team, with at least one proof image.\n\nAn item names `tier`, `source_name` and `item_name`, with `quantity` and an\noptional `kc`. An activity or a milestone names `name` and `value`.",
+        "properties": {
+          "item_name": {
+            "anyOf": [
+              {
+                "maxLength": 100,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Item Name"
+          },
+          "kc": {
+            "anyOf": [
+              {
+                "maximum": 10000000.0,
+                "minimum": 0.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Kc"
+          },
+          "name": {
+            "anyOf": [
+              {
+                "maxLength": 100,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          },
+          "proof_asset_ids": {
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "maxItems": 5,
+            "minItems": 1,
+            "title": "Proof Asset Ids",
+            "type": "array"
+          },
+          "quantity": {
+            "default": 1,
+            "maximum": 10000.0,
+            "minimum": 1.0,
+            "title": "Quantity",
+            "type": "integer"
+          },
+          "source_name": {
+            "anyOf": [
+              {
+                "maxLength": 100,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source Name"
+          },
+          "submission_type": {
+            "enum": [
+              "item",
+              "activity",
+              "milestone"
+            ],
+            "title": "Submission Type",
+            "type": "string"
+          },
+          "tier": {
+            "anyOf": [
+              {
+                "maxLength": 100,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tier"
+          },
+          "value": {
+            "anyOf": [
+              {
+                "maximum": 1000000000.0,
+                "minimum": 0.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Value"
+          }
+        },
+        "required": [
+          "submission_type",
+          "proof_asset_ids"
+        ],
+        "title": "MySubmissionBody",
+        "type": "object"
+      },
+      "MySubmissionOut": {
+        "description": "One of the player's own submissions, as the team page shows it.",
+        "properties": {
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "payload": {
+            "additionalProperties": true,
+            "title": "Payload",
+            "type": "object"
+          },
+          "proof_urls": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Proof Urls",
+            "type": "array"
+          },
+          "review_notes": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Review Notes"
+          },
+          "source": {
+            "title": "Source",
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "pending",
+              "approved",
+              "rejected"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "submission_type": {
+            "title": "Submission Type",
+            "type": "string"
+          },
+          "submitted_at": {
+            "format": "date-time",
+            "title": "Submitted At",
+            "type": "string"
+          },
+          "team_id": {
+            "title": "Team Id",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "team_id",
+          "source",
+          "submission_type",
+          "payload",
+          "proof_urls",
+          "status",
+          "review_notes",
+          "submitted_at"
+        ],
+        "title": "MySubmissionOut",
         "type": "object"
       },
       "NameChangesSection": {
@@ -6956,6 +7159,20 @@
               }
             ],
             "title": "Ends At"
+          },
+          "feed_webhook_url": {
+            "anyOf": [
+              {
+                "maxLength": 300,
+                "pattern": "(?:^https://(?:ptb\\.|canary\\.)?discord(?:app)?\\.com/api/webhooks/\\d+/[\\w-]+$)|^$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "A Discord webhook address for the submission feed. Empty clears it.",
+            "title": "Feed Webhook Url"
           },
           "leaderboard_metrics": {
             "anyOf": [
@@ -14275,6 +14492,56 @@
         ]
       }
     },
+    "/frenzy/clansocket/batches": {
+      "post": {
+        "description": "Store each drop of a signed OSRSClans batch as a frenzy item submission.\n\nA drop whose item and source match a card is approved when the event trusts\n`clansocket`. A drop whose item matches a card under another source waits\nfor staff review. A retried delivery adds nothing. Each event that gains a\nsubmission redraws its Discord standings card and posts to its feed webhook.\nAn approved drop is announced to the clan in game, and a held one goes to\nthe player alone.",
+        "operationId": "take_clansocket_batch_frenzy_clansocket_batches_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "properties": {
+                  "events": {
+                    "items": {},
+                    "type": "array"
+                  }
+                },
+                "required": [
+                  "events"
+                ],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ClansocketBatchOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "description": "The batch has no `X-OSRSClans-Delivery` header."
+          },
+          "401": {
+            "description": "`X-OSRSClans-Signature` does not match the destination secret, or `X-OSRSClans-Timestamp` is more than five minutes old."
+          },
+          "422": {
+            "description": "The body is not a ClanSocket batch."
+          }
+        },
+        "summary": "Take a ClanSocket batch from OSRSClans",
+        "tags": [
+          "frenzy"
+        ]
+      }
+    },
     "/frenzy/discord/commands": {
       "get": {
         "description": "A sync and a standings command for each event that has Discord channels.\n\nThe bot runs them when it starts. The shapes are the `command` and\n`standings_command` of `fixtures/frenzy_discord.json`.",
@@ -14484,7 +14751,7 @@
         ]
       },
       "patch": {
-        "description": "Update an event's schedule, settings, rules, or linked WOM competition.",
+        "description": "Update an event's schedule, settings, rules, feed webhook, or WOM competition.",
         "operationId": "patch_event_frenzy_events__event_id__patch",
         "parameters": [
           {
@@ -15424,6 +15691,164 @@
         ]
       }
     },
+    "/frenzy/events/{event_id}/my-submissions": {
+      "get": {
+        "description": "The caller's own submissions for the event, newest first.",
+        "operationId": "list_my_submissions_frenzy_events__event_id__my_submissions_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "event_id",
+            "required": true,
+            "schema": {
+              "title": "Event Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/MySubmissionOut"
+                  },
+                  "title": "Response List My Submissions Frenzy Events  Event Id  My Submissions Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "DiscordJWT": []
+          }
+        ],
+        "summary": "List My Submissions",
+        "tags": [
+          "frenzy"
+        ]
+      },
+      "post": {
+        "description": "Submit a card entry for the caller's own team. It waits for review unless the event trusts `web`.",
+        "operationId": "create_my_submission_frenzy_events__event_id__my_submissions_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "event_id",
+            "required": true,
+            "schema": {
+              "title": "Event Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MySubmissionBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MySubmissionOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "DiscordJWT": []
+          }
+        ],
+        "summary": "Create My Submission",
+        "tags": [
+          "frenzy"
+        ]
+      }
+    },
+    "/frenzy/events/{event_id}/my-submissions/{submission_id}": {
+      "delete": {
+        "description": "Withdraw one of the caller's own submissions while it waits for review.",
+        "operationId": "withdraw_my_submission_frenzy_events__event_id__my_submissions__submission_id__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "event_id",
+            "required": true,
+            "schema": {
+              "title": "Event Id",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "path",
+            "name": "submission_id",
+            "required": true,
+            "schema": {
+              "title": "Submission Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "DiscordJWT": []
+          }
+        ],
+        "summary": "Withdraw My Submission",
+        "tags": [
+          "frenzy"
+        ]
+      }
+    },
     "/frenzy/events/{event_id}/signup": {
       "delete": {
         "description": "Withdraw the member's signup from the event.",
@@ -15811,7 +16236,7 @@
     },
     "/frenzy/events/{event_id}/submissions": {
       "get": {
-        "description": "List an event's task submissions, filtered by team or review status.",
+        "description": "List an event's task submissions, filtered by team or review status.\n\n`status_counts` counts the whole event by status, whatever the filters.",
         "operationId": "list_submissions_frenzy_events__event_id__submissions_get",
         "parameters": [
           {
@@ -16029,7 +16454,7 @@
         ]
       },
       "post": {
-        "description": "Submit a completed task with its proof for review.",
+        "description": "Add a submission for an entry on the event's card, for review or approved.",
         "operationId": "create_submission_frenzy_events__event_id__submissions_post",
         "parameters": [
           {
@@ -16146,7 +16571,7 @@
         ]
       },
       "patch": {
-        "description": "Approve, reject, or amend a submission. Rescores the team.",
+        "description": "Approve, reject, or reopen a submission. A rejection needs a note.\n\nA status change rescores the team. An approval is announced to the clan in\ngame, a rejection goes to the player alone, and both post to the feed webhook.",
         "operationId": "patch_submission_frenzy_events__event_id__submissions__submission_id__patch",
         "parameters": [
           {

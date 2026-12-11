@@ -1,4 +1,4 @@
-"""Staff routes that list, create, read and delete frenzy events."""
+"""Staff routes that list, create and read frenzy events."""
 
 from __future__ import annotations
 
@@ -120,6 +120,7 @@ async def get_event(
         "is_active": event.is_active,
         "signups_open": event.signups_open,
         "rules": event.rules,
+        "feed_webhook_url": event.feed_webhook_url,
         "created_at": event.created_at.isoformat(),
         "teams": [
             {
@@ -133,18 +134,3 @@ async def get_event(
             for t in teams
         ],
     }
-
-
-@router.delete("/events/{event_id}")
-async def delete_event(
-    event_id: int, session: AsyncSession = Depends(get_session), _perm: None = _PERM
-) -> dict[str, Any]:
-    """Delete an event along with its teams and submissions."""
-    event = (
-        await session.execute(select(FrenzyEvent).where(FrenzyEvent.id == event_id))
-    ).scalar_one_or_none()
-    if event is None:
-        raise HTTPException(404, "Event not found.")
-    await session.delete(event)
-    await session.commit()
-    return {"ok": True}

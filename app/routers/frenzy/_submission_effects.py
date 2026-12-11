@@ -1,0 +1,104 @@
+"""What follows a stored submission change: the feed line, the game chat line, the standings.
+
+An accepted submission is announced to the whole clan in game. One that waits for
+review, or a rejection, goes to the player alone, by the account hash ClanSocket
+reported for their RSN. A player with no known hash gets no line.
+"""
+
+from __future__ import annotations
+
+from collections.abc import Sequence
+
+from loguru import logger
+from sqlalchemy import select
+from sqlalchemy.ext.asyncio import AsyncSession
+from valkey.asyncio import Valkey
+
+from app.db.models import FrenzyEvent, FrenzySubmission, FrenzyTeam
+from app.services.osrsclans.clan_broadcast import broadcast_line
+from app.services.osrsclans.client import OsrsClansError
+
+from ._clansocket_accounts import hash_for_rsn
+from ._discord_standings import publish_standings
+from ._feed import feed_line, plain, post_feed
+from ._submission_notice import claim_parts, game_message
+
+FeedEntry = tuple[str, FrenzySubmission]
+
+
+async def _team_names(session: AsyncSession, team_ids: set[int]) -> dict[int, str]:
+    rows = await session.execute(
+        select(FrenzyTeam.id, FrenzyTeam.name).where(FrenzyTeam.id.in_(team_ids))
+    )
+    return dict(rows.tuples().all())
+
+
+def _bold_claim(sub: FrenzySubmission) -> str:
+    name, rest = claim_parts(sub.submission_type, sub.payload or {})
+    return f"**{plain(name)}**{plain(rest)}"
+
+
+async def _post_feed(
+    session: AsyncSession, event_id: int, entries: Sequence[FeedEntry]
+) -> None:
+    event = await session.get(FrenzyEvent, event_id)
+    if event is None or not event.feed_webhook_url:
+        return
+    names = await _team_names(session, {s.team_id for _, s in entries})
+    lines = [
+        feed_line(word, s.player_rsn, names.get(s.team_id, "no team"), _bold_claim(s))
+        for word, s in entries
+    ]
+    await post_feed(event.feed_webhook_url, lines)
+
+
+async def _send(message: str, account_hash: str | None) -> None:
+    try:
+        await broadcast_line(message, account_hash)
+    except OsrsClansError as exc:
+        # The submission is stored and counted. A lost game line must not undo it.
+        logger.warning("Frenzy game line did not go out: {}", exc)
+
+
+async def _tell_game(
+    session: AsyncSession, sub: FrenzySubmission, review: bool
+) -> None:
+    line = game_message(sub, review)
+    if sub.status == "approved":
+        await _send(line, None)
+        return
+    account_hash = await hash_for_rsn(session, sub.player_rsn)
+    if account_hash is None:
+        logger.info("No ClanSocket account hash for {}, no game line", sub.player_rsn)
+        return
+    await _send(line, account_hash)
+
+
+def _arrival_word(sub: FrenzySubmission) -> str:
+    return "Approved" if sub.status == "approved" else "Sent"
+
+
+async def announce_new(
+    session: AsyncSession,
+    valkey: Valkey,
+    subs: Sequence[FrenzySubmission],
+    in_game: bool,
+) -> None:
+    """Feed lines and a standings redraw per event. `in_game` adds the game chat line."""
+    for event_id in sorted({s.event_id for s in subs}):
+        group = [(_arrival_word(s), s) for s in subs if s.event_id == event_id]
+        await _post_feed(session, event_id, group)
+        await publish_standings(session, valkey, event_id)
+    if in_game:
+        for sub in subs:
+            await _tell_game(session, sub, review=False)
+
+
+async def announce_review(
+    session: AsyncSession, valkey: Valkey, sub: FrenzySubmission, decided: bool
+) -> None:
+    """The standings redraw, and for a new decision the game line and a feed line."""
+    if decided and sub.status in ("approved", "rejected"):
+        await _tell_game(session, sub, review=True)
+        await _post_feed(session, sub.event_id, [(sub.status.capitalize(), sub)])
+    await publish_standings(session, valkey, sub.event_id)

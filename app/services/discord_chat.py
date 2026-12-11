@@ -41,7 +41,7 @@ class DiscordChatService:
         from sqlalchemy.dialects.postgresql import insert as pg_insert
 
         from app.db.models import Metric
-        from app.routers.ccdispatch import split_message
+        from app.services.cc_chat_lines import chat_frame, split_message
         from app.services.connection_manager import connection_manager
 
         spacebar_counts: dict[int, int] = {}
@@ -72,16 +72,7 @@ class DiscordChatService:
                                 connection_manager.connection_count(guild_id),
                             )
                             for part in split_message(text):
-                                msg = json.dumps(
-                                    {
-                                        "message_type": "ToClanChat",
-                                        "message": {
-                                            "sender": data["sender"],
-                                            "rank": data.get("rank"),
-                                            "message": part,
-                                        },
-                                    }
-                                )
+                                msg = chat_frame(data["sender"], part, data.get("rank"))
                                 await connection_manager.broadcast(guild_id, msg)
                             if not text.strip():
                                 spacebar_counts[guild_id] = (
@@ -96,17 +87,7 @@ class DiscordChatService:
                                     sys_text = None
                                 if sys_text:
                                     await connection_manager.broadcast(
-                                        guild_id,
-                                        json.dumps(
-                                            {
-                                                "message_type": "ToClanChat",
-                                                "message": {
-                                                    "sender": "System",
-                                                    "rank": None,
-                                                    "message": sys_text,
-                                                },
-                                            }
-                                        ),
+                                        guild_id, chat_frame("System", sys_text)
                                     )
                                 if count >= 2:
                                     record_id = f"longest_spacebar_check_{guild_id}"
@@ -139,15 +120,9 @@ class DiscordChatService:
                                 if prev >= 2:
                                     await connection_manager.broadcast(
                                         guild_id,
-                                        json.dumps(
-                                            {
-                                                "message_type": "ToClanChat",
-                                                "message": {
-                                                    "sender": "System",
-                                                    "rank": None,
-                                                    "message": f"Spacebar check failed at {prev}!",
-                                                },
-                                            }
+                                        chat_frame(
+                                            "System",
+                                            f"Spacebar check failed at {prev}!",
                                         ),
                                     )
                         except Exception as exc:

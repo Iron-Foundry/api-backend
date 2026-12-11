@@ -65,6 +65,8 @@ os.environ.setdefault("JWT_SECRET", "api-test-secret-api-test-secret-01")
 os.environ.setdefault(
     "CLANSOCKET_DESTINATION_SECRET", "oscw_api-test-clansocket-secret"
 )
+os.environ.setdefault("OSRSCLANS_CLAN_TOKEN", "api-test-clan-token")
+os.environ.setdefault("OSRSCLANS_CLAN_SLUG", "test-clan")
 
 TEST_USER: dict[str, Any] = {
     "sub": "111222333444555666",

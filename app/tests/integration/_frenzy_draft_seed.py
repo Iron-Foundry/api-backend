@@ -16,6 +16,7 @@ from app.db.models import (
     PlayerRanking,
     WomClanRank,
 )
+from app.tests._frenzy_card import ACTIVITIES, MILESTONES, TIERS
 
 POOL = {"P1": 600, "P2": 500, "P3": 400, "P4": 300, "P5": 200, "P6": 100}
 
@@ -24,7 +25,14 @@ async def seed_event(engine: AsyncEngine) -> tuple[int, dict[str, int]]:
     """An event with two captains and six ranked signups; returns the signup ids by RSN."""
     now = datetime.now(UTC)
     async with AsyncSession(engine) as session:
-        template = FrenzyTemplate(name="Seeded", created_at=now, updated_at=now)
+        template = FrenzyTemplate(
+            name="Seeded",
+            tiers=TIERS,
+            activities=ACTIVITIES,
+            milestones=MILESTONES,
+            created_at=now,
+            updated_at=now,
+        )
         session.add(template)
         await session.flush()
         event = FrenzyEvent(

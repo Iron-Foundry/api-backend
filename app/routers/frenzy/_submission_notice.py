@@ -1,0 +1,88 @@
+"""The game chat lines that tell the clan or a player what became of a frenzy submission."""
+
+from __future__ import annotations
+
+from collections.abc import Callable, Mapping, Sequence
+from typing import Any
+
+from app.db.models import FrenzySubmission
+
+NOTICE_SENDER = "Frenzy"
+# The operator's limit for one game chat line. It sits far below ClanSocket's
+# 64 KiB message cap (400 `clansocket_message_too_long`).
+LINE_CHARS = 200
+_CUT = "..."
+
+
+def claim_parts(submission_type: str, payload: Mapping[str, Any]) -> tuple[str, str]:
+    """The claimed name, and the rest: ` from <source>` for an item, `: <value>` else."""
+    name, where = _claim_fields(submission_type, payload)
+    return name, (f" from {where}" if submission_type == "item" else f": {where}")
+
+
+def _claim_fields(submission_type: str, payload: Mapping[str, Any]) -> tuple[str, str]:
+    if submission_type == "item":
+        source = payload.get("loot_source") or payload.get("source_name") or "a drop"
+        return str(payload.get("item_name") or "an item"), str(source)
+    return str(payload.get("name") or "an entry"), str(payload.get("value", 0))
+
+
+def _cut(text: str, max_chars: int) -> str:
+    if len(text) <= max_chars:
+        return text
+    return text[: max(0, max_chars - len(_CUT))] + _CUT
+
+
+def _caps(sizes: Sequence[int], room: int) -> list[int]:
+    """Caps that keep each short part whole and share the rest among the long ones."""
+    caps = list(sizes)
+    left = sorted(range(len(sizes)), key=lambda i: sizes[i])
+    while left:
+        share = room // len(left)
+        if sizes[left[0]] > share:
+            for i in left:
+                caps[i] = share
+            break
+        room -= sizes[left.pop(0)]
+    return caps
+
+
+def fit_line(
+    build: Callable[[Sequence[str]], str], parts: Sequence[str], limit: int = LINE_CHARS
+) -> str:
+    """The line `build` makes from `parts`, the parts cut with `...` until it fits `limit`."""
+    line = build(parts)
+    if len(line) <= limit:
+        return line
+    room = limit - len(build([""] * len(parts)))
+    caps = _caps([len(p) for p in parts], max(0, room))
+    return build([_cut(p, cap) for p, cap in zip(parts, caps, strict=True)])
+
+
+def _outcome(sub: FrenzySubmission, review: bool) -> str:
+    if sub.status == "approved":
+        return "approved by staff" if review else "auto accepted"
+    if sub.status == "rejected":
+        return "rejected by staff: "
+    return "held for manual review by staff"
+
+
+def game_message(sub: FrenzySubmission, review: bool) -> str:
+    """The game line for a new submission (`review` false) or a staff decision.
+
+    An approved line names the player, because the whole clan sees it. A
+    rejection carries the staff note. The line fits the ClanSocket limit.
+    """
+    name, where = _claim_fields(sub.submission_type, sub.payload or {})
+    joiner = " from " if sub.submission_type == "item" else ": "
+    outcome = _outcome(sub, review)
+    named = sub.status == "approved"
+    note = (sub.review_notes or "") if sub.status == "rejected" else ""
+
+    def build(p: Sequence[str]) -> str:
+        who = f"{p[0]} - " if named else ""
+        return (
+            f"{NOTICE_SENDER}: {who}Submission for {p[1]}{joiner}{p[2]} {outcome}{p[3]}"
+        )
+
+    return fit_line(build, [sub.player_rsn if named else "", name, where, note])

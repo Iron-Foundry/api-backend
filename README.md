@@ -33,6 +33,8 @@ uv run uvicorn app.main:app --reload
 | `DATABASE_URL` | Yes | - | PostgreSQL connection URI (`postgresql+asyncpg://...`) |
 | `VALKEY_URI` | Yes | `redis://localhost:6379` | Valkey/Redis connection URI |
 | `JWT_SECRET` | Yes | `change-me` | HS256 signing secret for issued tokens |
+| `OSRSCLANS_CLAN_TOKEN` / `OSRSCLANS_CLAN_SLUG` | Yes | - | The clan's OSRSClans Clan Owner API token and slug, for frenzy game chat lines; the API refuses to start without them |
+| `CLANSOCKET_DESTINATION_SECRET` | Yes | - | Signing key of the OSRSClans destination that posts frenzy ClanSocket batches; the API refuses to start without it |
 | `DISCORD_CLIENT_ID` | Yes | - | Discord OAuth2 application ID |
 | `DISCORD_CLIENT_SECRET` | Yes | - | Discord OAuth2 application secret |
 | `DISCORD_TOKEN` | Yes | - | Bot token used for guild lookups |

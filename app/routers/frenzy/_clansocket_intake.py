@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from collections.abc import Sequence
+from dataclasses import dataclass
 from datetime import datetime
 
 from loguru import logger
@@ -89,12 +90,23 @@ async def _loot_submissions(
     return submissions
 
 
+@dataclass(frozen=True)
+class TakenBatch:
+    """The submissions one batch stored."""
+
+    submissions: tuple[FrenzySubmission, ...]
+
+    @property
+    def event_ids(self) -> frozenset[int]:
+        return frozenset(s.event_id for s in self.submissions)
+
+
 async def take_batch(
     session: AsyncSession,
     delivery_id: str,
     frames: Sequence[ClanSocketEventFrame],
     now: datetime,
-) -> int | None:
+) -> TakenBatch | None:
     """Store a batch's frenzy submissions; None when the delivery was taken before."""
     if not await claim_delivery(session, delivery_id, now):
         return None
@@ -104,4 +116,4 @@ async def take_batch(
     await _recompute_teams(
         session, {s.team_id for s in submissions if s.status == "approved"}
     )
-    return len(submissions)
+    return TakenBatch(tuple(submissions))
