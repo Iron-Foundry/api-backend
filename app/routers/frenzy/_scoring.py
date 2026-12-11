@@ -43,18 +43,34 @@ def _calc_tier_entry_points(entry: dict[str, Any], current_value: float) -> int:
     return round_half_up(base)
 
 
-def _is_multiplier_unlocked(
-    mult: dict[str, Any], item_progress: dict[str, Any]
-) -> bool:
-    return all(item_progress.get(r, 0) > 0 for r in mult.get("requirement", []))
+def item_counts_by_name(
+    tiers: dict[str, Any], item_progress: dict[str, Any]
+) -> dict[str, int]:
+    """How many of each item name a team holds, summed over all cards.
+
+    `item_progress` keys are `tier.source.item`; a multiplier names bare items.
+    """
+    counts: dict[str, int] = {}
+    for tier_name, tier_data in tiers.items():
+        for source in tier_data.get("sources", []):
+            for item in source.get("items", []):
+                name = item.get("name", "")
+                key = f"{tier_name}.{source.get('name', '')}.{name}"
+                counts[name] = counts.get(name, 0) + int(item_progress.get(key, 0))
+    return counts
+
+
+def _is_multiplier_unlocked(mult: dict[str, Any], counts: dict[str, int]) -> bool:
+    return all(counts.get(r, 0) > 0 for r in mult.get("requirement", []))
 
 
 def _unlocked_factors(
     template: FrenzyTemplate, item_progress: dict[str, Any]
 ) -> dict[str, float]:
+    counts = item_counts_by_name(template.tiers or {}, item_progress)
     factors: dict[str, float] = {}
     for m in template.multipliers or []:
-        if not _is_multiplier_unlocked(m, item_progress):
+        if not _is_multiplier_unlocked(m, counts):
             continue
         for src in m.get("affects", []):
             factors[src] = factors.get(src, 1.0) * m.get("factor", 1.0)
