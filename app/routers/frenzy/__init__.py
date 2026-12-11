@@ -1,6 +1,7 @@
 from fastapi import APIRouter
 
 from ._osrs_cache import warm_osrs_caches as warm_osrs_caches
+from .broadcasts import router as broadcasts_router
 from .clansocket import router as clansocket_router
 from .discord_reports import router as discord_reports_router
 from .discord_setup import router as discord_setup_router
@@ -50,6 +51,7 @@ router.include_router(submission_list_router)
 router.include_router(submissions_router)
 router.include_router(submission_review_router)
 router.include_router(my_submissions_router)
+router.include_router(broadcasts_router)
 router.include_router(signup_list_router)
 router.include_router(signup_staff_router)
 router.include_router(draft_router)

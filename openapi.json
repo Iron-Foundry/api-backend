@@ -416,6 +416,23 @@
         "title": "BonusPenaltyModifier",
         "type": "object"
       },
+      "BroadcastBody": {
+        "additionalProperties": false,
+        "description": "The words to show, as written.",
+        "properties": {
+          "message": {
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Message",
+            "type": "string"
+          }
+        },
+        "required": [
+          "message"
+        ],
+        "title": "BroadcastBody",
+        "type": "object"
+      },
       "BroadcastFeatureConfig": {
         "properties": {
           "role_id": {
@@ -425,6 +442,20 @@
           }
         },
         "title": "BroadcastFeatureConfig",
+        "type": "object"
+      },
+      "BroadcastOut": {
+        "description": "How many plugins showed the message. 0 means nobody was online with ClanSocket.",
+        "properties": {
+          "delivered": {
+            "title": "Delivered",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "delivered"
+        ],
+        "title": "BroadcastOut",
         "type": "object"
       },
       "ChannelEntry": {
@@ -14487,6 +14518,53 @@
           }
         },
         "summary": "Get Team History",
+        "tags": [
+          "frenzy"
+        ]
+      }
+    },
+    "/frenzy/broadcasts": {
+      "post": {
+        "description": "Show a message in the game chat of every clan member online with ClanSocket.\n\n502 when OSRSClans refuses the message or cannot be reached.",
+        "operationId": "send_broadcast_frenzy_broadcasts_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BroadcastBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BroadcastOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "DiscordJWT": []
+          }
+        ],
+        "summary": "Send Broadcast",
         "tags": [
           "frenzy"
         ]
