@@ -3,15 +3,26 @@
 from __future__ import annotations
 
 from datetime import UTC, datetime
+from typing import Any
 
 import pytest
 from httpx2 import AsyncClient
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession
 
-from app.db.models import FrenzyDiscordEvent, FrenzySubmission, FrenzyTeam
+from app.db.models import (
+    ClansocketHeldLoot,
+    FrenzyDiscordEvent,
+    FrenzySubmission,
+    FrenzyTeam,
+)
 from app.tests._clansocket_shapes import identity_frame, signed_request
-from app.tests.integration._frenzy_clansocket_seed import DROP, URL, seed_team
+from app.tests.integration._frenzy_clansocket_seed import (
+    DROP,
+    OFF_CARD,
+    URL,
+    seed_team,
+)
 from app.tests.integration._frenzy_discord_seed import listening, next_command
 
 pytestmark = pytest.mark.integration
@@ -61,6 +72,44 @@ async def test_retried_delivery_adds_nothing(
 
     assert resp.json() == {"duplicate": True, "submissions": 0}, resp.text
     assert len(await _statuses(seed_engine)) == 2
+
+
+async def _held_count(engine: AsyncEngine) -> int:
+    async with AsyncSession(engine) as session:
+        rows = await session.execute(select(func.count(ClansocketHeldLoot.id)))
+        return rows.scalar_one()
+
+
+@pytest.mark.parametrize(("frame", "held"), [(DROP, 1), (OFF_CARD, 0)])
+async def test_unnamed_card_loot_is_held(
+    anon_client: AsyncClient,
+    seed_engine: AsyncEngine,
+    frame: dict[str, Any],
+    held: int,
+) -> None:
+    await seed_team(seed_engine, ["clansocket"])
+    body, headers = signed_request([frame], "d-4")
+
+    resp = await anon_client.post(URL, content=body, headers=headers)
+
+    assert resp.json() == {"duplicate": False, "submissions": 0}, resp.text
+    assert await _held_count(seed_engine) == held
+
+
+async def test_held_loot_scores_on_identity(
+    anon_client: AsyncClient, seed_engine: AsyncEngine
+) -> None:
+    await seed_team(seed_engine, ["clansocket"])
+    body, headers = signed_request([DROP], "d-5")
+    assert (await anon_client.post(URL, content=body, headers=headers)).is_success
+    body, headers = signed_request([identity_frame("Iron Ada")], "d-6")
+
+    resp = await anon_client.post(URL, content=body, headers=headers)
+
+    assert resp.json() == {"duplicate": False, "submissions": 2}, resp.text
+    statuses = await _statuses(seed_engine)
+    assert statuses == {"Vorkath's head": "approved", "Tanzanite fang": "pending"}
+    assert await _held_count(seed_engine) == 0
 
 
 @pytest.mark.xdist_group("valkey_pubsub")

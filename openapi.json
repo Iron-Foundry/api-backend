@@ -14572,7 +14572,7 @@
     },
     "/frenzy/clansocket/batches": {
       "post": {
-        "description": "Store each drop of a signed OSRSClans batch as a frenzy item submission.\n\nA drop whose item and source match a card is approved when the event trusts\n`clansocket`. A drop whose item matches a card under another source waits\nfor staff review. A retried delivery adds nothing. Each event that gains a\nsubmission redraws its Discord standings card and posts to its feed webhook.\nAn approved drop is announced to the clan in game, and a held one goes to\nthe player alone.",
+        "description": "Store each drop of a signed OSRSClans batch as a frenzy item submission.\n\nA drop whose item and source match a card is approved when the event trusts\n`clansocket`. A drop whose item matches a card under another source waits\nfor staff review. A card drop from an account with no RSN yet waits until an\n`identity` event names that account. A retried delivery adds nothing. Each event that gains a\nsubmission redraws its Discord standings card and posts to its feed webhook.\nAn approved drop is announced to the clan in game, and a held one goes to\nthe player alone.",
         "operationId": "take_clansocket_batch_frenzy_clansocket_batches_post",
         "requestBody": {
           "content": {

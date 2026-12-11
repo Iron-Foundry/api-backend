@@ -19,6 +19,7 @@ from app.db.models import (
 )
 
 from ._clansocket_accounts import claim_delivery, note_identities, rsns_by_hash
+from ._clansocket_held import LootDrop, hold_unnamed, release_named
 from ._clansocket_submissions import TeamSignup, drop_submissions, is_in_event_window
 from ._progress import _recompute_team_progress
 
@@ -64,28 +65,32 @@ async def _recompute_teams(session: AsyncSession, team_ids: set[int]) -> None:
         await _recompute_team_progress(session, team)
 
 
-async def _loot_submissions(
-    session: AsyncSession, frames: Sequence[ClanSocketEventFrame], now: datetime
-) -> list[FrenzySubmission]:
-    loot = [
-        (f.account_hash, f.data, f)
+def _loot_drops(frames: Sequence[ClanSocketEventFrame]) -> list[LootDrop]:
+    return [
+        LootDrop(f.account_hash, f.data, f.id, f.received_at)
         for f in frames
         if isinstance(f.data, LootEvent) and f.account_hash
     ]
-    if not loot:
+
+
+async def _loot_submissions(
+    session: AsyncSession, drops: Sequence[LootDrop], now: datetime
+) -> list[FrenzySubmission]:
+    if not drops:
         return []
-    rsns = await rsns_by_hash(session, {account_hash for account_hash, _, _ in loot})
+    rsns = await rsns_by_hash(session, {d.account_hash for d in drops})
+    unnamed = [d for d in drops if d.account_hash not in rsns]
+    held = await hold_unnamed(session, unnamed, now)
+    if held:
+        logger.info("Held {} ClanSocket card drops until an identity names them", held)
     signups = await _team_signups(session, set(rsns.values()))
     submissions: list[FrenzySubmission] = []
-    for account_hash, drop, frame in loot:
-        rsn = rsns.get(account_hash)
-        if rsn is None:
-            logger.info("ClanSocket loot from account {} has no RSN yet", account_hash)
-            continue
-        for signup in signups.get(rsn.lower(), []):
-            if is_in_event_window(signup, frame.received_at):
+    for drop in drops:
+        rsn = rsns.get(drop.account_hash)
+        for signup in signups.get(rsn.lower(), []) if rsn else []:
+            if is_in_event_window(signup, drop.received_at):
                 submissions += drop_submissions(
-                    signup, drop, frame.id, frame.received_at, now
+                    signup, drop.loot, drop.frame_id, drop.received_at, now
                 )
     return submissions
 
@@ -111,7 +116,8 @@ async def take_batch(
     if not await claim_delivery(session, delivery_id, now):
         return None
     await note_identities(session, frames)
-    submissions = await _loot_submissions(session, frames, now)
+    drops = await release_named(session) + _loot_drops(frames)
+    submissions = await _loot_submissions(session, drops, now)
     session.add_all(submissions)
     await _recompute_teams(
         session, {s.team_id for s in submissions if s.status == "approved"}

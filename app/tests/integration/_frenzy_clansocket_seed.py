@@ -19,6 +19,7 @@ DROP = loot_frame(
         (21880, "Wrath rune", 60),
     ],
 )
+OFF_CARD = loot_frame("Goblin", [(526, "Bones", 1)])
 
 
 async def seed_team(

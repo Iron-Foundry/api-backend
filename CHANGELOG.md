@@ -15,6 +15,7 @@ work is about to be pushed - not per component.
 
 ### Fixed
 
+- A ClanSocket drop from an account with no `identity` event yet is no longer lost. A drop with an item on an active card waits in `clansocket_held_loot` (migration `0078`). The drop scores when an `identity` event names the account, if it is inside the event window. A held drop older than 30 days is removed.
 - A frenzy game line removes `<` and `>` from the RSN, the item, the drop source and the staff note. Text from a player cannot add colour or icon tags to a line the clan sees.
 - A frenzy multiplier never unlocked. Its requirement names bare items, but team progress is keyed `tier.source.item`, so the lookup always found 0. Scoring now sums each item name over all cards, and one of each required item unlocks the multiplier, whatever count the card asks for.
 

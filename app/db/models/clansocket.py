@@ -1,8 +1,10 @@
 from __future__ import annotations
 
 from datetime import datetime
+from typing import Any
 
-from sqlalchemy import TIMESTAMP, Index, Text, func, text
+from sqlalchemy import TIMESTAMP, Index, Integer, Text, func, text
+from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column
 
 from .base import Base
@@ -19,6 +21,23 @@ class ClansocketAccount(Base):
     account_hash: Mapped[str] = mapped_column(Text, primary_key=True)
     rsn: Mapped[str] = mapped_column(Text, nullable=False)
     seen_at: Mapped[datetime] = mapped_column(TIMESTAMP(timezone=True), nullable=False)
+
+
+class ClansocketHeldLoot(Base):
+    """A card-matching loot event from an account hash with no RSN yet.
+
+    It waits for that hash's `identity` event, then scores as if it came then.
+    """
+
+    __tablename__ = "clansocket_held_loot"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    account_hash: Mapped[str] = mapped_column(Text, nullable=False, index=True)
+    frame_id: Mapped[str | None] = mapped_column(Text, nullable=True)
+    loot: Mapped[dict[str, Any]] = mapped_column(JSONB, nullable=False)
+    received_at: Mapped[datetime] = mapped_column(
+        TIMESTAMP(timezone=True), nullable=False, index=True
+    )
 
 
 class ClansocketDelivery(Base):
