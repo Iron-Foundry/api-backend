@@ -8,24 +8,13 @@ from ._points import ordered_tiers, round_half_up
 
 
 def _calc_item_points(item: dict[str, Any], obtained: int) -> int:
-    pts = 0
     base_pts: int = round_half_up(item.get("points", 0))
     dup_pts: int = round_half_up(base_pts / 2)
     required: int = item.get("required", 1)
     dup_required: int = item.get("duplicate_required", 1)
-
-    if obtained >= required:
-        pts += base_pts
-    elif required == 2 and obtained == 1:
-        pts += round_half_up(base_pts / 2)
-
-    beyond = obtained - required
-    if beyond >= dup_required:
-        pts += dup_pts
-    elif dup_required == 2 and beyond == 1:
-        pts += round_half_up(dup_pts / 2)
-
-    return pts
+    base_copies = min(obtained, required)
+    dup_copies = min(max(0, obtained - required), max(0, dup_required))
+    return base_copies * base_pts + dup_copies * dup_pts
 
 
 _calc_item_pts = _calc_item_points

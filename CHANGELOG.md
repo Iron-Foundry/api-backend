@@ -20,6 +20,7 @@ work is about to be pushed - not per component.
 
 ### Changed
 
+- A frenzy item's `required` is the number of copies that score its points, and `duplicate_required` is the number of copies after those that score half. Each copy adds its points, so 1 of 6 scores once. A `duplicate_required` of 0 gives no duplicate points. The stored item points stay as they are.
 - `POST /frenzy/events/{id}/submissions` refuses with 422 a payload that names no entry on the event's card: an unknown tier, source, item, activity or milestone, a quantity under 1, or a value under 0. The detail names the first problem.
 - The review and delete routes of frenzy submissions live in `submission_review.py`.
 - A player's own frenzy submission answers 409 while the event is inactive or outside its start and end.

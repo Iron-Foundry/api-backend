@@ -75,7 +75,8 @@ def test_tiers_follow_their_order_not_their_keys() -> None:
     ]
 
 
-@pytest.mark.parametrize(("obtained", "expected"), [(1, 5), (2, 8)])
-def test_duplicate_half_rounds_up(obtained: int, expected: int) -> None:
-    item = {"points": 5, "required": 1, "duplicate_required": 1}
-    assert _calc_item_points(item, obtained) == expected
+@pytest.mark.skipif(not _FIXTURES.exists(), reason="root fixtures/ not present")
+def test_each_copy_scores_up_to_its_count() -> None:
+    fixture = json.loads((_FIXTURES / "frenzy_item_points.json").read_text())
+    for case in fixture["cases"]:
+        assert _calc_item_points(case["item"], case["obtained"]) == case["points"]
