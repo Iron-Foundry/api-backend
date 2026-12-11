@@ -25,6 +25,12 @@ TIERS: dict[str, Any] = {
             {"name": "Zulrah", "items": [{"name": "Tanzanite fang"}]},
             {"name": "Vorkath", "items": [{"name": "Vorkath's head"}]},
             {"name": "Barrows", "items": [{"name": "Dragon bones"}]},
+            {
+                "name": "Wilderness Bosses",
+                "game_sources": ["Artio", " Callisto "],
+                "items": [{"name": "Dragon pickaxe"}],
+            },
+            {"name": "Kalphite Queen", "items": [{"name": "Dragon pickaxe"}]},
         ],
     },
 }
@@ -35,10 +41,30 @@ TIERS: dict[str, Any] = {
     [
         ("Vorkath", "vorkath's head", ("Tier 1", "Vorkath", "Vorkath's head", True)),
         ("Vorkath", "Draconic visage", ("Tier 2", "Dragons", "Draconic visage", True)),
-        ("Zulrah", "Vorkath's head", ("Tier 1", "Vorkath", "Vorkath's head", False)),
-        (None, "Tanzanite fang", ("Tier 1", "Zulrah", "Tanzanite fang", False)),
+        ("Zulrah", "Vorkath's head", ("Tier 1", "Vorkath", "Vorkath's head", True)),
+        (None, "Tanzanite fang", ("Tier 1", "Zulrah", "Tanzanite fang", True)),
         ("Barrows", "Dragon bones", ("Tier 1", "Barrows", "Dragon bones", True)),
         ("Vorkath", "Dragon bones", ("Tier 1", "Barrows", "Dragon bones", False)),
+        (
+            "artio",
+            "Dragon pickaxe",
+            ("Tier 1", "Wilderness Bosses", "Dragon pickaxe", True),
+        ),
+        (
+            "Callisto",
+            "Dragon pickaxe",
+            ("Tier 1", "Wilderness Bosses", "Dragon pickaxe", True),
+        ),
+        (
+            "Kalphite Queen",
+            "Dragon pickaxe",
+            ("Tier 1", "Kalphite Queen", "Dragon pickaxe", True),
+        ),
+        (
+            "Venenatis",
+            "Dragon pickaxe",
+            ("Tier 1", "Wilderness Bosses", "Dragon pickaxe", False),
+        ),
         ("Vorkath", "Wrath rune", None),
     ],
 )

@@ -11,7 +11,7 @@ from .base import Base
 
 
 class ClansocketAccount(Base):
-    """The newest RSN a ClanSocket `identity` event names for one account hash."""
+    """The newest RSN a ClanSocket `identity` event or frame `member` names for one account hash."""
 
     __tablename__ = "clansocket_accounts"
     __table_args__ = (

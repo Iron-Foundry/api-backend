@@ -80,33 +80,24 @@ async def hold_unnamed(
 
 
 async def release_named(session: AsyncSession) -> list[LootDrop]:
-    """Remove and return the held drops whose account hash now has an RSN."""
-    rows = (
-        (
-            await session.execute(
-                select(ClansocketHeldLoot)
-                .join(
-                    ClansocketAccount,
-                    ClansocketAccount.account_hash == ClansocketHeldLoot.account_hash,
-                )
-                .order_by(ClansocketHeldLoot.received_at)
-            )
+    """Remove and return the held drops whose account hash now has an RSN.
+
+    One `DELETE ... RETURNING` claims the rows, so two workers never both
+    release the same drop.
+    """
+    named = select(ClansocketAccount.account_hash)
+    claimed = await session.execute(
+        delete(ClansocketHeldLoot)
+        .where(ClansocketHeldLoot.account_hash.in_(named))
+        .returning(
+            ClansocketHeldLoot.account_hash,
+            ClansocketHeldLoot.loot,
+            ClansocketHeldLoot.frame_id,
+            ClansocketHeldLoot.received_at,
         )
-        .scalars()
-        .all()
     )
-    if rows:
-        await session.execute(
-            delete(ClansocketHeldLoot).where(
-                ClansocketHeldLoot.id.in_([row.id for row in rows])
-            )
-        )
+    rows = sorted(claimed.tuples(), key=lambda row: row[3])
     return [
-        LootDrop(
-            row.account_hash,
-            LootEvent.from_dict(row.loot),
-            row.frame_id,
-            row.received_at,
-        )
-        for row in rows
+        LootDrop(account_hash, LootEvent.from_dict(loot), frame_id, received_at)
+        for account_hash, loot, frame_id, received_at in rows
     ]

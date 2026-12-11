@@ -3,7 +3,7 @@ from __future__ import annotations
 from datetime import datetime
 from typing import Any
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from ._feed import WEBHOOK_PATTERN
 
@@ -57,8 +57,34 @@ class SubmissionBody(BaseModel):
 
 
 class SubmissionPatch(BaseModel):
+    """A review decision. `tier`, `source_name` and `item_name` together move an
+    item submission to that card item; all three or none.
+    """
+
+    model_config = ConfigDict(extra="forbid")
+
     status: str
     review_notes: str | None = None
+    tier: str | None = Field(default=None, max_length=100)
+    source_name: str | None = Field(default=None, max_length=100)
+    item_name: str | None = Field(default=None, max_length=100)
+
+    @model_validator(mode="after")
+    def _all_or_no_entry_fields(self) -> SubmissionPatch:
+        named = [v is not None for v in (self.tier, self.source_name, self.item_name)]
+        if any(named) and not all(named):
+            raise ValueError("Name the tier, the source and the item together.")
+        return self
+
+    def entry(self) -> dict[str, str] | None:
+        """The card item the submission moves to, or None to keep its own."""
+        if self.tier is None or self.source_name is None or self.item_name is None:
+            return None
+        return {
+            "tier": self.tier,
+            "source_name": self.source_name,
+            "item_name": self.item_name,
+        }
 
 
 class TeamBody(BaseModel):

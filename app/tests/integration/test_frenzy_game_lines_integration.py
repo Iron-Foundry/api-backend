@@ -8,7 +8,12 @@ import pytest
 from httpx2 import AsyncClient
 from sqlalchemy.ext.asyncio import AsyncEngine
 
-from app.tests._clansocket_shapes import ACCOUNT_HASH, identity_frame, signed_request
+from app.tests._clansocket_shapes import (
+    ACCOUNT_HASH,
+    identity_frame,
+    loot_frame,
+    signed_request,
+)
 from app.tests.integration._frenzy_clansocket_seed import DROP, URL, seed_team
 from app.tests.integration._osrsclans_broadcast_capture import (
     capture_broadcasts,
@@ -21,6 +26,8 @@ BEARER = "Bearer api-test-clan-token"
 HEAD = {"tier": "Tier 1", "source_name": "Vorkath", "item_name": "Vorkath's head"}
 SENDER = "<col=c95f00>Frenzy:</col>"
 HELD = "<col=a86a00>held for manual review by staff</col>"
+ACCEPTED = "<col=2f8f37>auto accepted</col>"
+PICKAXE = loot_frame("Vorkath", [(11920, "Dragon pickaxe", 1)])
 
 
 def _line(message: str, account_hash: str | None = None) -> dict[str, Any]:
@@ -33,18 +40,21 @@ async def test_drop_lines_reach_clan_or_player(
 ) -> None:
     sent = capture_broadcasts(monkeypatch)
     await seed_team(seed_engine, ["clansocket"])
-    body, headers = signed_request([identity_frame("Iron Ada"), DROP], "d-lines")
+    frames = [identity_frame("Iron Ada"), DROP, PICKAXE]
+    body, headers = signed_request(frames, "d-lines")
 
     resp = await anon_client.post(URL, content=body, headers=headers)
 
     assert resp.is_success, resp.text
     assert sorted(sent, key=lambda s: s["message"]) == [
         _line(
-            f"{SENDER} Iron Ada - Submission for Vorkath's head from Vorkath "
-            "<col=2f8f37>auto accepted</col>"
+            f"{SENDER} Iron Ada - Submission for Tanzanite fang from Vorkath {ACCEPTED}"
         ),
         _line(
-            f"{SENDER} Submission for Tanzanite fang from Vorkath {HELD}", ACCOUNT_HASH
+            f"{SENDER} Iron Ada - Submission for Vorkath's head from Vorkath {ACCEPTED}"
+        ),
+        _line(
+            f"{SENDER} Submission for Dragon pickaxe from Vorkath {HELD}", ACCOUNT_HASH
         ),
     ]
 

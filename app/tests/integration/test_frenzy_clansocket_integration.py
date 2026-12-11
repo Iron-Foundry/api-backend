@@ -35,13 +35,13 @@ async def _statuses(engine: AsyncEngine) -> dict[str, str]:
 
 
 @pytest.mark.parametrize(
-    ("trusted", "head_status"), [(["clansocket"], "approved"), ([], "pending")]
+    ("trusted", "status"), [(["clansocket"], "approved"), ([], "pending")]
 )
 async def test_drop_lands_for_the_players_team(
     anon_client: AsyncClient,
     seed_engine: AsyncEngine,
     trusted: list[str],
-    head_status: str,
+    status: str,
 ) -> None:
     _, team_id = await seed_team(seed_engine, trusted)
     body, headers = signed_request([identity_frame("iron ada"), DROP], "d-1")
@@ -50,12 +50,15 @@ async def test_drop_lands_for_the_players_team(
 
     assert resp.json() == {"duplicate": False, "submissions": 2}, resp.text
     statuses = await _statuses(seed_engine)
-    assert statuses == {"Vorkath's head": head_status, "Tanzanite fang": "pending"}
+    assert statuses == {"Vorkath's head": status, "Tanzanite fang": status}
     async with AsyncSession(seed_engine) as session:
         team = await session.get(FrenzyTeam, team_id)
         assert team is not None
-        approved = {"Tier 1.Vorkath.Vorkath's head": 1} if trusted else {}
-        assert team.item_progress == approved
+        approved = {
+            "Tier 1.Vorkath.Vorkath's head": 1,
+            "Tier 1.Zulrah.Tanzanite fang": 1,
+        }
+        assert team.item_progress == (approved if trusted else {})
 
 
 async def test_retried_delivery_adds_nothing(
@@ -108,7 +111,7 @@ async def test_held_loot_scores_on_identity(
 
     assert resp.json() == {"duplicate": False, "submissions": 2}, resp.text
     statuses = await _statuses(seed_engine)
-    assert statuses == {"Vorkath's head": "approved", "Tanzanite fang": "pending"}
+    assert statuses == {"Vorkath's head": "approved", "Tanzanite fang": "approved"}
     assert await _held_count(seed_engine) == 0
 
 

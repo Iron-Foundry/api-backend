@@ -15,12 +15,19 @@ work is about to be pushed - not per component.
 
 ### Fixed
 
-- A ClanSocket drop from an account with no `identity` event yet is no longer lost. A drop with an item on an active card waits in `clansocket_held_loot` (migration `0078`). The drop scores when an `identity` event names the account, if it is inside the event window. A held drop older than 30 days is removed.
+- A ClanSocket drop from an account with no `identity` event yet is no longer lost. A drop with an item on an active card waits in `clansocket_held_loot` (migration `0078`). The drop scores when an `identity` event names the account, if it is inside the event window. A held drop older than 30 days is removed. One `DELETE ... RETURNING` claims the held drops, so two workers never score the same drop twice.
 - A frenzy game line removes `<` and `>` from the RSN, the item, the drop source and the staff note. Text from a player cannot add colour or icon tags to a line the clan sees.
 - A frenzy multiplier never unlocked. Its requirement names bare items, but team progress is keyed `tier.source.item`, so the lookup always found 0. Scoring now sums each item name over all cards, and one of each required item unlocks the multiplier, whatever count the card asks for.
 
+### Added
+
+- A ClanSocket frame's `member` object (OSRSClans 1.15.7) names its account, as an `identity` event does. A null `member` names nothing. A malformed one is logged and skipped. The client pin is `osrsclans>=1.15.7`, which carries `member` in `additional_properties` until a release declares it.
+- A frenzy card takes an optional `game_sources` list: more names the game sends for the card's drops, such as `Artio` on a Callisto card. A ClanSocket drop from one of them is sure.
+- `PATCH /frenzy/events/{id}/submissions/{sid}` takes `tier`, `source_name` and `item_name` together, and moves an item submission to that card item. Staff use it when the ClanSocket intake matched a drop to the wrong card. 422 when the card has no such item, or when only some of the three are named. A move rescores the team. The body now refuses unknown fields.
+
 ### Changed
 
+- A ClanSocket drop is sure, and approved where the event trusts ClanSocket, when its source matches the card name, one of the card's `game_sources` or the item's rate source. It is also sure when the item is on one card only. An item on several cards whose sources all disagree waits for staff review.
 - A frenzy item's `required` is the number of copies that score its points, and `duplicate_required` is the number of copies after those that score half. Each copy adds its points, so 1 of 6 scores once. A `duplicate_required` of 0 gives no duplicate points. The stored item points stay as they are.
 - `POST /frenzy/events/{id}/submissions` refuses with 422 a payload that names no entry on the event's card: an unknown tier, source, item, activity or milestone, a quantity under 1, or a value under 0. The detail names the first problem.
 - The review and delete routes of frenzy submissions live in `submission_review.py`.

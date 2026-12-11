@@ -44,9 +44,22 @@ def identity_frame(rsn: str) -> dict[str, Any]:
     }
 
 
-def loot_frame(source: str, items: list[tuple[int, str, int]]) -> dict[str, Any]:
-    """A `loot` event from `source`, with each item as (id, name, qty)."""
+def member(rsn: str) -> dict[str, Any]:
+    """The `member` object OSRSClans 1.15.7 puts beside `accountHash` on a frame."""
+    return {"rsn": rsn, "accountType": "IRONMAN", "world": 302}
+
+
+def loot_frame(
+    source: str,
+    items: list[tuple[int, str, int]],
+    named: dict[str, Any] | None = None,
+) -> dict[str, Any]:
+    """A `loot` event from `source`, with each item as (id, name, qty).
+
+    `named` is the frame's `member` object, null when the site knows no name.
+    """
     return {
+        "member": named,
         "event": "loot",
         "id": "evt-loot-1",
         "accountHash": ACCOUNT_HASH,

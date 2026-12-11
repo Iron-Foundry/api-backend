@@ -117,7 +117,7 @@ requires-dist = [
     { name = "gunicorn", specifier = ">=26.0.0" },
     { name = "httpx2", specifier = ">=2.18.1" },
     { name = "loguru", specifier = ">=0.7.3" },
-    { name = "osrsclans", specifier = ">=1.15.6" },
+    { name = "osrsclans", specifier = ">=1.15.7" },
     { name = "pillow", specifier = ">=12.3.0" },
     { name = "pydantic", specifier = ">=2.13.4" },
     { name = "pyjwt", specifier = ">=2.12" },
@@ -835,15 +835,15 @@ wheels = [
 
 [[package]]
 name = "osrsclans"
-version = "1.15.6"
+version = "1.15.7"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "attrs" },
     { name = "httpx2", extra = ["ws"] },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/07/28/353217cd3a73e2f25683e3d7f889b3d20d9202d5caa10b8d990f391a16ff/osrsclans-1.15.6.tar.gz", hash = "sha256:10c80acb2e6c0a6b95ec70699b03088a1ccfe3fcee4133558f1c7a02d80f93c3", size = 324947, upload-time = "2026-12-11T10:56:57.336Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/c2/57/a1382ca264236bf6c424c032f209c3f43b20a53e3e44ab8d967ca14cbf7c/osrsclans-1.15.7.tar.gz", hash = "sha256:4c41f0ae7b0769ab1f383b04b179ed1c993070fb4f9ebfbb63c192be2188d3cd", size = 324876, upload-time = "2026-12-11T16:10:34.863Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/00/d4/9749e3bd3b0eec103dd1f4b5cc5b4375529914cab16a4ccd97ae28a88720/osrsclans-1.15.6-py3-none-any.whl", hash = "sha256:535f6d1818102cef08fa24010badc59109e8bc69514e2196f372b9bb6d9f3ce8", size = 720755, upload-time = "2026-12-11T10:56:56.084Z" },
+    { url = "https://files.pythonhosted.org/packages/0c/cf/fd617d2e8d9be8bb95370bb2677da54c7ba408a32c56c5fff4f2b5bed609/osrsclans-1.15.7-py3-none-any.whl", hash = "sha256:e73b2d51a7942bcd52ded50bd37c477870aad23668c224e715acddcaa0175299", size = 720747, upload-time = "2026-12-11T16:10:33.794Z" },
 ]
 
 [[package]]

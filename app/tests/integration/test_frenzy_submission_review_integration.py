@@ -52,6 +52,34 @@ async def test_reopened_submission_loses_its_points(
     assert await _item_progress(seed_engine, team_id) == {}
 
 
+FANG = {"tier": "Tier 1", "source_name": "Zulrah", "item_name": "Tanzanite fang"}
+
+
+@pytest.mark.parametrize(
+    ("entry", "code", "progress"),
+    [
+        (FANG, 200, {"Tier 1.Zulrah.Tanzanite fang": 1}),
+        ({**FANG, "source_name": "Vorkath"}, 422, {}),
+    ],
+)
+async def test_review_moves_item_to_card_entry(
+    staff_client: AsyncClient,
+    seed_engine: AsyncEngine,
+    entry: dict[str, str],
+    code: int,
+    progress: dict[str, int],
+) -> None:
+    event_id, team_id = await seed_team(seed_engine, [])
+    base = f"/frenzy/events/{event_id}/submissions"
+    created = await staff_client.post(base, json=_item(team_id))
+    url = f"{base}/{created.json()['id']}"
+
+    resp = await staff_client.patch(url, json={"status": "approved", **entry})
+
+    assert resp.status_code == code, resp.text
+    assert await _item_progress(seed_engine, team_id) == progress
+
+
 async def test_off_card_submission_is_refused(
     staff_client: AsyncClient, seed_engine: AsyncEngine
 ) -> None:

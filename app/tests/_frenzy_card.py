@@ -1,4 +1,7 @@
-"""One frenzy card for the tests: a tier with two sources, an activity, a milestone."""
+"""One frenzy card for the tests: a tier of three sources, an activity, a milestone.
+
+Dragon pickaxe sits on two sources, so a drop of it from elsewhere is not sure.
+"""
 
 from __future__ import annotations
 
@@ -9,7 +12,11 @@ TIERS: dict[str, Any] = {
         "order": 0,
         "sources": [
             {"name": "Vorkath", "items": [{"name": "Vorkath's head"}]},
-            {"name": "Zulrah", "items": [{"name": "Tanzanite fang"}]},
+            {
+                "name": "Zulrah",
+                "items": [{"name": "Tanzanite fang"}, {"name": "Dragon pickaxe"}],
+            },
+            {"name": "Kalphite Queen", "items": [{"name": "Dragon pickaxe"}]},
         ],
     }
 }

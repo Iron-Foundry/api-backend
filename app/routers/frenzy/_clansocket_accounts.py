@@ -3,8 +3,10 @@ from __future__ import annotations
 from collections.abc import Sequence
 from datetime import datetime, timedelta
 
+from loguru import logger
 from osrsclans.models.clan_socket_event_frame import ClanSocketEventFrame
 from osrsclans.models.identity_event import IdentityEvent
+from pydantic import BaseModel, ConfigDict, Field, ValidationError
 from sqlalchemy import delete, func, select
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -34,18 +36,55 @@ async def claim_delivery(
     return claimed is not None
 
 
+class FrameMember(BaseModel):
+    """The `member` object OSRSClans 1.15.7 puts beside `accountHash` on a frame.
+
+    The 1.15.7 client does not declare it, so it arrives in the frame's
+    `additional_properties`. A null `member` means OSRSClans knows no name.
+    """
+
+    model_config = ConfigDict(extra="ignore")
+
+    rsn: str = Field(min_length=1, max_length=64)
+
+
+def _member_rsn(frame: ClanSocketEventFrame) -> str | None:
+    raw = frame.additional_properties.get("member")
+    if raw is None:
+        return None
+    try:
+        return FrameMember.model_validate(raw).rsn
+    except ValidationError as exc:
+        # A bad member must not drop the batch; the frame still scores by identity.
+        logger.warning("ClanSocket frame {} has a bad member: {}", frame.id, exc)
+        return None
+
+
+def _frame_rsns(
+    frames: Sequence[ClanSocketEventFrame],
+) -> dict[str, tuple[str, datetime]]:
+    named: dict[str, tuple[str, datetime]] = {}
+    for frame in frames:
+        rsn = _member_rsn(frame)
+        if rsn is not None and frame.account_hash:
+            named[frame.account_hash] = (rsn, frame.received_at)
+    for frame in frames:
+        if isinstance(frame.data, IdentityEvent):
+            named[frame.data.account_hash] = (frame.data.rsn, frame.received_at)
+    return named
+
+
 async def note_identities(
     session: AsyncSession, frames: Sequence[ClanSocketEventFrame]
 ) -> None:
-    """Store the newest RSN each `identity` event names for its account hash."""
-    newest: dict[str, dict[str, object]] = {}
-    for frame in frames:
-        if isinstance(frame.data, IdentityEvent):
-            newest[frame.data.account_hash] = {
-                "account_hash": frame.data.account_hash,
-                "rsn": frame.data.rsn,
-                "seen_at": frame.received_at,
-            }
+    """Store the RSN each frame names for its account hash.
+
+    An `identity` event wins over a frame's `member` in the same batch.
+    """
+    newest = {
+        account_hash: {"account_hash": account_hash, "rsn": rsn, "seen_at": seen_at}
+        for account_hash, (rsn, seen_at) in _frame_rsns(frames).items()
+    }
     if not newest:
         return
     upsert = insert(ClansocketAccount).values(list(newest.values()))
