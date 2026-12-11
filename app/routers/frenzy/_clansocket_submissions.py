@@ -10,6 +10,7 @@ from osrsclans.models.loot_event import LootEvent
 from app.db.models import FrenzySubmission
 
 from ._clansocket_match import CardMatch, card_match
+from ._event_window import is_in_window
 
 CLANSOCKET_SOURCE = "clansocket"
 
@@ -30,9 +31,7 @@ class TeamSignup:
 
 def is_in_event_window(signup: TeamSignup, at: datetime) -> bool:
     """True when `at` is inside the event's start and end, where they are set."""
-    if signup.starts_at is not None and at < signup.starts_at:
-        return False
-    return signup.ends_at is None or at <= signup.ends_at
+    return is_in_window(signup.starts_at, signup.ends_at, at)
 
 
 def _text_or_none(value: object) -> str | None:

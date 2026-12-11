@@ -14,6 +14,7 @@ from app.db.models import FrenzyEvent, FrenzySubmission, FrenzyTeam, FrenzyTempl
 from app.dependencies import get_current_user, get_session, get_valkey
 
 from ._discord_standings import publish_standings
+from ._event_window import is_in_window
 from ._my_submission_checks import own_proof_urls, placed_signup
 from ._progress import _recompute_team_progress
 from ._submission_card import card_problem
@@ -53,10 +54,17 @@ async def create_my_submission(
     valkey: Valkey = Depends(get_valkey),
     user: dict[str, Any] = Depends(get_current_user),
 ) -> FrenzySubmission:
-    """Submit a card entry for the caller's own team. It waits for review unless the event trusts `web`."""
+    """Submit a card entry for the caller's own team while the event runs.
+
+    409 when the event is inactive or outside its start and end. The submission
+    waits for review unless the event trusts `web`.
+    """
     event = await session.get(FrenzyEvent, event_id)
     if event is None:
         raise HTTPException(404, "Event not found.")
+    now = datetime.now(UTC)
+    if not event.is_active or not is_in_window(event.starts_at, event.ends_at, now):
+        raise HTTPException(409, "The event is not running.")
     signup = await placed_signup(session, event_id, user)
     template = await session.get(FrenzyTemplate, event.template_id)
     payload = body.payload()
@@ -69,7 +77,6 @@ async def create_my_submission(
         raise HTTPException(422, problem)
     proofs = await own_proof_urls(session, body.proof_asset_ids, signup.discord_user_id)
     trusted = WEB_SOURCE in (event.trusted_sources or [])
-    now = datetime.now(UTC)
     sub = FrenzySubmission(
         event_id=event_id,
         team_id=signup.team_id,

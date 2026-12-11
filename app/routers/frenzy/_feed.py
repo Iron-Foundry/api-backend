@@ -47,9 +47,15 @@ async def post_feed(url: str | None, lines: list[str]) -> None:
     async with httpx2.AsyncClient(transport=_transport, timeout=5.0) as client:
         for message in feed_messages(lines):
             body = {"content": message, "allowed_mentions": {"parse": []}}
+            # The submission is stored and counted. A lost feed line must not undo it.
+            # The error text holds the webhook address and its token, so it is not logged.
             try:
                 (await client.post(url, json=body)).raise_for_status()
+            except httpx2.HTTPStatusError as exc:
+                logger.warning(
+                    "Frenzy feed webhook answered {}", exc.response.status_code
+                )
+                return
             except httpx2.HTTPError as exc:
-                # The submission is stored and counted. A lost feed line must not undo it.
-                logger.warning("Frenzy feed post to the event webhook failed: {}", exc)
+                logger.warning("Frenzy feed webhook failed: {}", type(exc).__name__)
                 return

@@ -17,6 +17,8 @@ work is about to be pushed - not per component.
 
 - `POST /frenzy/events/{id}/submissions` refuses with 422 a payload that names no entry on the event's card: an unknown tier, source, item, activity or milestone, a quantity under 1, or a value under 0. The detail names the first problem.
 - The review and delete routes of frenzy submissions live in `submission_review.py`.
+- A player's own frenzy submission answers 409 while the event is inactive or outside its start and end.
+- A failed feed webhook post logs the status or the error kind only, never the webhook address or its token.
 - A frenzy rejection needs a note: `PATCH .../submissions/{id}` with `rejected` and no note answers 422.
 - `DELETE /frenzy/events/{id}` lives in `event_state.py`. The route stays the same.
 - api-backend refuses to start without `CLANSOCKET_DESTINATION_SECRET`.

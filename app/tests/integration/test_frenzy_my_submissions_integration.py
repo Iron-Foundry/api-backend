@@ -2,12 +2,14 @@
 
 from __future__ import annotations
 
+from datetime import UTC, datetime, timedelta
 from typing import Any
 
 import pytest
 from httpx2 import AsyncClient
-from sqlalchemy.ext.asyncio import AsyncEngine
+from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession
 
+from app.db.models import FrenzyEvent
 from app.tests.conftest import TEST_USER
 from app.tests.integration._frenzy_clansocket_seed import seed_team
 from app.tests.integration._frenzy_feed_capture import (
@@ -83,6 +85,32 @@ async def test_bad_submission_is_refused(
     assert resp.status_code == status, resp.text
     mine = await client.get(f"/frenzy/events/{event_id}/my-submissions")
     assert mine.json() == []
+
+
+@pytest.mark.parametrize(
+    ("active", "ends_in"), [(False, None), (True, timedelta(hours=-1))]
+)
+async def test_closed_event_refuses_submission(
+    client: AsyncClient,
+    seed_engine: AsyncEngine,
+    active: bool,
+    ends_in: timedelta | None,
+) -> None:
+    event_id, _ = await seed_team(seed_engine, [], PLAYER)
+    async with AsyncSession(seed_engine) as session:
+        event = await session.get(FrenzyEvent, event_id)
+        assert event is not None
+        event.is_active = active
+        event.ends_at = datetime.now(UTC) + ends_in if ends_in else None
+        await session.commit()
+    proof = await seed_proof(seed_engine, PLAYER)
+
+    resp = await client.post(
+        f"/frenzy/events/{event_id}/my-submissions", json=_head([proof])
+    )
+
+    assert resp.status_code == 409
+    assert resp.json()["detail"] == "The event is not running."
 
 
 @pytest.mark.parametrize(("trusted", "status"), [([], 204), (["web"], 409)])
