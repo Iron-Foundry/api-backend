@@ -11,6 +11,11 @@ from app.db.models import FrenzySubmission
 from app.routers.frenzy._submission_notice import LINE_CHARS, fit_line, game_message
 
 HEAD = {"item_name": "Vorkath's head", "source_name": "Vorkath"}
+SENDER = "<col=c95f00>Frenzy:</col>"
+ACCEPTED = "<col=2f8f37>auto accepted</col>"
+APPROVED = "<col=2f8f37>approved by staff</col>"
+HELD = "<col=a86a00>held for manual review by staff</col>"
+REJECTED = "<col=c81e1e>rejected by staff:</col>"
 
 
 def _sub(
@@ -31,27 +36,27 @@ def _sub(
         (
             _sub("approved", **HEAD, loot_source="Vorkath"),
             False,
-            "Frenzy: Iron Ada - Submission for Vorkath's head from Vorkath auto accepted",
+            f"{SENDER} Iron Ada - Submission for Vorkath's head from Vorkath {ACCEPTED}",
         ),
         (
             _sub("pending", **HEAD, loot_source=None),
             False,
-            "Frenzy: Submission for Vorkath's head from Vorkath held for manual review by staff",
+            f"{SENDER} Submission for Vorkath's head from Vorkath {HELD}",
         ),
         (
             _sub("pending", "activity", name="Wintertodt", value=85),
             False,
-            "Frenzy: Submission for Wintertodt: 85 held for manual review by staff",
+            f"{SENDER} Submission for Wintertodt: 85 {HELD}",
         ),
         (
             _sub("approved", **HEAD),
             True,
-            "Frenzy: Iron Ada - Submission for Vorkath's head from Vorkath approved by staff",
+            f"{SENDER} Iron Ada - Submission for Vorkath's head from Vorkath {APPROVED}",
         ),
         (
             _sub("rejected", note="No kill count.", **HEAD),
             True,
-            "Frenzy: Submission for Vorkath's head from Vorkath rejected by staff: No kill count.",
+            f"{SENDER} Submission for Vorkath's head from Vorkath {REJECTED} No kill count.",
         ),
     ],
 )
@@ -86,16 +91,16 @@ def test_long_note_fits_the_line_limit() -> None:
 
     assert len(line) == LINE_CHARS
     assert line.startswith(
-        "Frenzy: Submission for Vorkath's head from Vorkath rejected by staff: x"
+        f"{SENDER} Submission for Vorkath's head from Vorkath {REJECTED} x"
     )
     assert line.endswith("x...")
 
 
-def test_long_names_keep_the_outcome_words() -> None:
+def test_long_names_keep_tags_and_outcome_whole() -> None:
     sub = _sub("approved", item_name="Item " * 60, source_name="Source " * 60)
 
     line = game_message(sub, False)
 
     assert len(line) <= LINE_CHARS
-    assert line.startswith("Frenzy: Iron Ada - Submission for Item ")
-    assert line.endswith("... auto accepted")
+    assert line.startswith(f"{SENDER} Iron Ada - Submission for Item ")
+    assert line.endswith(f"... {ACCEPTED}")

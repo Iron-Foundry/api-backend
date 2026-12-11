@@ -19,6 +19,8 @@ pytestmark = pytest.mark.integration
 
 BEARER = "Bearer api-test-clan-token"
 HEAD = {"tier": "Tier 1", "source_name": "Vorkath", "item_name": "Vorkath's head"}
+SENDER = "<col=c95f00>Frenzy:</col>"
+HELD = "<col=a86a00>held for manual review by staff</col>"
 
 
 def _line(message: str, account_hash: str | None = None) -> dict[str, Any]:
@@ -38,11 +40,11 @@ async def test_drop_lines_reach_clan_or_player(
     assert resp.is_success, resp.text
     assert sorted(sent, key=lambda s: s["message"]) == [
         _line(
-            "Frenzy: Iron Ada - Submission for Vorkath's head from Vorkath auto accepted"
+            f"{SENDER} Iron Ada - Submission for Vorkath's head from Vorkath "
+            "<col=2f8f37>auto accepted</col>"
         ),
         _line(
-            "Frenzy: Submission for Tanzanite fang from Vorkath held for manual review by staff",
-            ACCOUNT_HASH,
+            f"{SENDER} Submission for Tanzanite fang from Vorkath {HELD}", ACCOUNT_HASH
         ),
     ]
 
@@ -70,7 +72,8 @@ async def _pending(staff: AsyncClient, event_id: int, team_id: int) -> str:
             False,
             [
                 _line(
-                    "Frenzy: Iron Ada - Submission for Vorkath's head from Vorkath approved by staff"
+                    f"{SENDER} Iron Ada - Submission for Vorkath's head from Vorkath "
+                    "<col=2f8f37>approved by staff</col>"
                 )
             ],
         ),
@@ -79,7 +82,8 @@ async def _pending(staff: AsyncClient, event_id: int, team_id: int) -> str:
             True,
             [
                 _line(
-                    "Frenzy: Submission for Vorkath's head from Vorkath rejected by staff: No kill count.",
+                    f"{SENDER} Submission for Vorkath's head from Vorkath "
+                    "<col=c81e1e>rejected by staff:</col> No kill count.",
                     "hash-ada",
                 )
             ],

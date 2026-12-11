@@ -12,6 +12,11 @@ NOTICE_SENDER = "Frenzy"
 # 64 KiB message cap (400 `clansocket_message_too_long`).
 LINE_CHARS = 200
 _CUT = "..."
+# The site's light-mode palette. These read on the parchment chat box and the dark one.
+ORANGE = "c95f00"
+GREEN = "2f8f37"
+AMBER = "a86a00"
+RED = "c81e1e"
 
 
 def claim_parts(submission_type: str, payload: Mapping[str, Any]) -> tuple[str, str]:
@@ -59,19 +64,25 @@ def fit_line(
     return build([_cut(p, cap) for p, cap in zip(parts, caps, strict=True)])
 
 
+def _coloured(text: str, colour: str) -> str:
+    """Text in a game colour tag, which the plugin shows as written."""
+    return f"<col={colour}>{text}</col>"
+
+
 def _outcome(sub: FrenzySubmission, review: bool) -> str:
     if sub.status == "approved":
-        return "approved by staff" if review else "auto accepted"
+        return _coloured("approved by staff" if review else "auto accepted", GREEN)
     if sub.status == "rejected":
-        return "rejected by staff: "
-    return "held for manual review by staff"
+        return _coloured("rejected by staff:", RED) + " "
+    return _coloured("held for manual review by staff", AMBER)
 
 
 def game_message(sub: FrenzySubmission, review: bool) -> str:
     """The game line for a new submission (`review` false) or a staff decision.
 
     An approved line names the player, because the whole clan sees it. A
-    rejection carries the staff note. The line fits the ClanSocket limit.
+    rejection carries the staff note. The sender and the outcome carry game
+    colour tags, and the whole line, tags counted, fits `LINE_CHARS`.
     """
     name, where = _claim_fields(sub.submission_type, sub.payload or {})
     joiner = " from " if sub.submission_type == "item" else ": "
@@ -81,8 +92,7 @@ def game_message(sub: FrenzySubmission, review: bool) -> str:
 
     def build(p: Sequence[str]) -> str:
         who = f"{p[0]} - " if named else ""
-        return (
-            f"{NOTICE_SENDER}: {who}Submission for {p[1]}{joiner}{p[2]} {outcome}{p[3]}"
-        )
+        sender = _coloured(f"{NOTICE_SENDER}:", ORANGE)
+        return f"{sender} {who}Submission for {p[1]}{joiner}{p[2]} {outcome}{p[3]}"
 
     return fit_line(build, [sub.player_rsn if named else "", name, where, note])
