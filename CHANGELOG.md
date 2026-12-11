@@ -15,6 +15,7 @@ work is about to be pushed - not per component.
 
 ### Fixed
 
+- A frenzy game line removes `<` and `>` from the RSN, the item, the drop source and the staff note. Text from a player cannot add colour or icon tags to a line the clan sees.
 - A frenzy multiplier never unlocked. Its requirement names bare items, but team progress is keyed `tier.source.item`, so the lookup always found 0. Scoring now sums each item name over all cards, and one of each required item unlocks the multiplier, whatever count the card asks for.
 
 ### Changed

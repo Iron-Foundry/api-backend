@@ -96,6 +96,20 @@ def test_long_note_fits_the_line_limit() -> None:
     assert line.endswith("x...")
 
 
+def test_player_text_carries_no_game_tags() -> None:
+    sub = _sub(
+        "rejected", note="<col=ff0000>x</col>", **HEAD, loot_source="<img=1>Vorkath"
+    )
+    sub.player_rsn = "<img=0>Iron Ada"
+
+    line = game_message(sub, True)
+
+    assert line == (
+        f"{SENDER} Submission for Vorkath's head from img=1Vorkath {REJECTED} "
+        "col=ff0000x/col"
+    )
+
+
 def test_long_names_keep_tags_and_outcome_whole() -> None:
     sub = _sub("approved", item_name="Item " * 60, source_name="Source " * 60)
 

@@ -32,6 +32,11 @@ def _claim_fields(submission_type: str, payload: Mapping[str, Any]) -> tuple[str
     return str(payload.get("name") or "an entry"), str(payload.get("value", 0))
 
 
+def _untagged(text: str) -> str:
+    """Text with `<` and `>` removed: the plugin draws any game tag it receives."""
+    return text.replace("<", "").replace(">", "")
+
+
 def _cut(text: str, max_chars: int) -> str:
     if len(text) <= max_chars:
         return text
@@ -95,4 +100,5 @@ def game_message(sub: FrenzySubmission, review: bool) -> str:
         sender = _coloured(f"{NOTICE_SENDER}:", ORANGE)
         return f"{sender} {who}Submission for {p[1]}{joiner}{p[2]} {outcome}{p[3]}"
 
-    return fit_line(build, [sub.player_rsn if named else "", name, where, note])
+    parts = [sub.player_rsn if named else "", name, where, note]
+    return fit_line(build, [_untagged(p) for p in parts])
