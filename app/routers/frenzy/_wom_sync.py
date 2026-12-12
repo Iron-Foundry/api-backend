@@ -34,9 +34,8 @@ def _held_metrics(details: dict[str, Any]) -> list[str]:
 
 def needed_metrics(event: FrenzyEvent, template: FrenzyTemplate) -> set[str]:
     """The metrics the tracked activities, milestones and leaderboards read."""
-    return set(tracked_entries(template).values()) | set(
-        event.leaderboard_metrics or []
-    )
+    tracked = {m for metrics in tracked_entries(template).values() for m in metrics}
+    return tracked | set(event.leaderboard_metrics or [])
 
 
 async def competition_details(

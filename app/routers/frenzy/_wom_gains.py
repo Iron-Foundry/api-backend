@@ -45,10 +45,13 @@ def team_metric_gains(
 
 
 def wom_progress(
-    tracked: Mapping[TrackedKey, str], gains: Mapping[str, int]
+    tracked: Mapping[TrackedKey, tuple[str, ...]], gains: Mapping[str, int]
 ) -> dict[str, dict[str, int]]:
-    """A team's tracked progress, `{"activity": {...}, "milestone": {...}}`, 0 when unseen."""
+    """A team's tracked progress, `{"activity": {...}, "milestone": {...}}`.
+
+    A grouped entry counts the sum of its metrics. An unseen metric counts 0.
+    """
     out: dict[str, dict[str, int]] = {"activity": {}, "milestone": {}}
-    for (kind, name), metric in tracked.items():
-        out[kind][name] = gains.get(metric, 0)
+    for (kind, name), metrics in tracked.items():
+        out[kind][name] = sum(gains.get(m, 0) for m in metrics)
     return out

@@ -21,8 +21,17 @@ def _entry(name: str) -> dict[str, Any]:
         ([_entry("Wintertodt"), _entry("wintertodt")], {}, False),
         ([], {"killcount": [_entry("Vorkath")], "other": [_entry("Vorkath")]}, False),
         ([_entry("Tempoross")], {"killcount": [_entry("Tempoross")]}, False),
+        ([], {"killcount": [_entry("Callisto / Artio"), _entry("Vorkath")]}, True),
+        ([], {"killcount": [_entry("Callisto / Artio"), _entry("artio")]}, False),
     ],
-    ids=["unique", "activity-twice", "two-categories", "activity-and-milestone"],
+    ids=[
+        "unique",
+        "activity-twice",
+        "two-categories",
+        "activity-and-milestone",
+        "group-unique",
+        "boss-alone-and-in-group",
+    ],
 )
 def test_template_refuses_a_repeated_name(
     activities: list[Any], milestones: dict[str, Any], unique: bool

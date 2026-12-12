@@ -12,7 +12,7 @@ from typing import Any
 
 from app.db.models import FrenzyTemplate
 
-from ._wom_metrics import metric_for
+from ._wom_metrics import metrics_for
 
 WOM_TRACKED = "Wise Old Man tracks this entry. It counts from the linked competition."
 
@@ -48,7 +48,7 @@ def _entry_problem(entries: list[Any], payload: Mapping[str, Any]) -> str | None
     name = payload.get("name")
     if _named(entries, name) is None:
         return "The name is not on the card."
-    if isinstance(name, str) and metric_for(name) is not None:
+    if isinstance(name, str) and metrics_for(name):
         return WOM_TRACKED
     if not _is_count(payload.get("value"), 0):
         return "The value must be a whole number of 0 or more."

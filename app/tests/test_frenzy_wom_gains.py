@@ -6,23 +6,25 @@ import pytest
 
 from app.routers.frenzy._progress import with_wom
 from app.routers.frenzy._wom_gains import team_metric_gains, wom_progress
-from app.routers.frenzy._wom_metrics import metric_for
+from app.routers.frenzy._wom_metrics import metrics_for
 
 
 @pytest.mark.parametrize(
-    ("name", "metric"),
+    ("name", "metrics"),
     [
-        ("Vorkath", "vorkath"),
-        ("Calvar'ion", "calvarion"),
-        ("Sailing", "sailing"),
-        ("Clue Scrolls (Hard)", "clue_scrolls_hard"),
-        ("Wintertodt", "wintertodt"),
-        ("Total level", None),
-        ("Barbarian Assault", None),
+        ("Vorkath", ("vorkath",)),
+        ("Calvar'ion", ("calvarion",)),
+        ("Sailing", ("sailing",)),
+        ("Clue Scrolls (Hard)", ("clue_scrolls_hard",)),
+        ("Wintertodt", ("wintertodt",)),
+        ("Callisto / Artio", ("callisto", "artio")),
+        ("Callisto / Total level", ()),
+        ("Total level", ()),
+        ("Barbarian Assault", ()),
     ],
 )
-def test_entry_name_maps_to_metric(name: str, metric: str | None) -> None:
-    assert metric_for(name) == metric
+def test_entry_name_maps_to_metrics(name: str, metrics: tuple[str, ...]) -> None:
+    assert metrics_for(name) == metrics
 
 
 def _player(name: str, deltas: dict[str, int], player_id: int = 0) -> dict[str, object]:
@@ -48,14 +50,18 @@ def test_team_gains_follow_ids_and_names() -> None:
 
 def test_wom_values_replace_submitted_ones() -> None:
     tracked = {
-        ("milestone", "Vorkath"): "vorkath",
-        ("activity", "Wintertodt"): "wintertodt",
+        ("milestone", "Vorkath"): ("vorkath",),
+        ("milestone", "Callisto / Artio"): ("callisto", "artio"),
+        ("activity", "Wintertodt"): ("wintertodt",),
     }
-    progress = wom_progress(tracked, {"vorkath": 20})
+    progress = wom_progress(tracked, {"vorkath": 20, "callisto": 3, "artio": 5})
 
     merged = with_wom(
         {"Vorkath": {7: 999}, "Total level": {7: 40}}, progress["milestone"]
     )
 
-    assert progress == {"activity": {"Wintertodt": 0}, "milestone": {"Vorkath": 20}}
-    assert merged == {"Total level": 40, "Vorkath": 20}
+    assert progress == {
+        "activity": {"Wintertodt": 0},
+        "milestone": {"Vorkath": 20, "Callisto / Artio": 8},
+    }
+    assert merged == {"Total level": 40, "Vorkath": 20, "Callisto / Artio": 8}

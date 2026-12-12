@@ -19,6 +19,8 @@ _BY_NAME = {
     for slug, (name, _) in {**_BOSS_METRICS, **_ACTIVITY_METRICS}.items()
 }
 
+GROUP_SEPARATOR = " / "
+
 TrackedKey = tuple[str, str]
 
 
@@ -28,11 +30,19 @@ def metric_for(name: str) -> str | None:
     return key if key in SKILLS else _BY_NAME.get(key)
 
 
-def tracked_entries(template: FrenzyTemplate) -> dict[TrackedKey, str]:
-    """Each activity and milestone WOM tracks, as (kind, name), with its metric."""
+def metrics_for(name: str) -> tuple[str, ...]:
+    """The WOM metrics an entry counts: one per boss of a group such as
+    `Callisto / Artio`, one for a single name, none when WOM lacks any part."""
+    metrics = [metric_for(part) for part in name.split(GROUP_SEPARATOR)]
+    found = tuple(m for m in metrics if m is not None)
+    return found if len(found) == len(metrics) else ()
+
+
+def tracked_entries(template: FrenzyTemplate) -> dict[TrackedKey, tuple[str, ...]]:
+    """Each activity and milestone WOM tracks, as (kind, name), with its metrics."""
     named = [("activity", a.get("name", "")) for a in template.activities or []] + [
         ("milestone", m.get("name", ""))
         for entries in (template.milestones or {}).values()
         for m in entries
     ]
-    return {(kind, name): m for kind, name in named if (m := metric_for(name))}
+    return {(kind, name): m for kind, name in named if (m := metrics_for(name))}

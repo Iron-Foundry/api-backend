@@ -13,6 +13,10 @@ work is about to be pushed - not per component.
 
 ## [Unreleased]
 
+### Added
+
+- A frenzy KC milestone can group bosses, such as `Callisto / Artio`. The WOM sync adds the kills of each boss of the group towards the one milestone, and the linked competition gets each boss's metric. A submitted entry for a group is refused as WOM-tracked. A template that names a boss both alone and in a group is refused, so no kill counts twice.
+
 ### Fixed
 
 - A scheduled competition run stored no WOM competition id. It read `id` from the top of WOM's create answer, which nests the competition under `competition`, so each run logged "created WOM comp None" and its results and token awards had no competition to read. The schedule service is split into its poll, run, results and listener steps.
