@@ -68,7 +68,7 @@ async def create_competition(
 ) -> dict[str, Any]:
     payload: dict[str, Any] = {
         "title": data.title,
-        "metric": data.metric,
+        "metrics": [data.metric],
         "startsAt": data.starts_at.isoformat(),
         "endsAt": data.ends_at.isoformat(),
     }
@@ -98,7 +98,7 @@ async def edit_competition(
     if data.title is not None:
         payload["title"] = data.title
     if data.metric is not None:
-        payload["metric"] = data.metric
+        payload["metrics"] = [data.metric]
     if data.starts_at is not None:
         payload["startsAt"] = data.starts_at.isoformat()
     if data.ends_at is not None:

@@ -8,6 +8,7 @@ from loguru import logger
 from valkey.asyncio import Valkey
 
 from app.services.http import WiseOldManHandler, WomPriority
+from app.services.http.wom_progress import ranked_values
 
 from ._constants import (
     _COMP_METRIC_STALE_TTL,
@@ -90,7 +91,7 @@ async def _build_metric_detail_cache(
 
         raw_parts: list[dict[str, Any]] = []
         for p in data.get("participations", []):
-            progress = p.get("progress") or {}
+            progress = ranked_values(p)
             raw_parts.append(
                 {
                     "player_name": p["player"]["displayName"],

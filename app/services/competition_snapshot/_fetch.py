@@ -13,6 +13,7 @@ from valkey.asyncio import Valkey
 
 from app.db.models import CompetitionSnapshot
 from app.services.http import WiseOldManHandler
+from app.services.http.wom_progress import ranked_gained
 
 _COMPS_FRESH_KEY = "clan:competitions_fresh"
 _COMPS_STALE_KEY = "clan:competitions_stale"
@@ -61,7 +62,7 @@ async def fetch_metric_standings(
         [
             {
                 "player_name": p["player"]["displayName"],
-                "gained": _safe_gained((p.get("progress") or {}).get("gained")),
+                "gained": _safe_gained(ranked_gained(p)),
             }
             for p in data.get("participations", [])
         ],
@@ -82,12 +83,16 @@ async def fetch_metric_standings(
 
 async def backfill_start_if_needed(
     session_factory: async_sessionmaker[AsyncSession],
-    wom: WiseOldManHandler,
     comp_id: int,
     metric: str,
     starts_at: datetime,
+    players: list[str],
 ) -> None:
-    """Insert a t=0 snapshot at competition start if our earliest row postdates it."""
+    """Insert a t=0 snapshot at competition start if our earliest row postdates it.
+
+    Every player starts at 0 gained, so the names from the poll's own fetch are all
+    it needs; it reads nothing from WOM.
+    """
     async with session_factory() as session:
         result = await session.execute(
             select(CompetitionSnapshot.captured_at)
@@ -110,23 +115,7 @@ async def backfill_start_if_needed(
         starts_at.isoformat(),
     )
 
-    try:
-        data = await wom.get_competition_details_at(
-            comp_id, metric=metric, date=starts_at
-        )
-    except Exception as exc:
-        logger.warning(
-            "CompetitionSnapshotService: backfill WOM fetch failed comp={} metric={} - {}",
-            comp_id,
-            metric,
-            exc,
-        )
-        return
-
-    standings = [
-        {"player_name": p["player"]["displayName"], "gained": 0.0}
-        for p in data.get("participations", [])
-    ][:10]
+    standings = [{"player_name": name, "gained": 0.0} for name in players[:10]]
 
     async with session_factory() as session:
         session.add(

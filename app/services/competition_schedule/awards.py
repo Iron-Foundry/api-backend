@@ -8,12 +8,13 @@ from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.db.models.users import User, UserAccount
+from app.services.http.wom_progress import ranked_gained
 
 from .ballot_tokens import award_tokens
 
 
 def _gained(participation: dict[str, Any]) -> int:
-    return (participation.get("progress") or {}).get("gained", 0) or 0
+    return int(ranked_gained(participation))
 
 
 async def resolve_rsns(session: AsyncSession, names: list[str]) -> dict[str, int]:

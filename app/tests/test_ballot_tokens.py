@@ -9,7 +9,10 @@ from app.services.competition_schedule.ballot_tokens import DEFAULT_TOKEN_CONFIG
 
 
 def _p(name: str, gained: int) -> dict[str, Any]:
-    return {"player": {"displayName": name}, "progress": {"gained": gained}}
+    return {
+        "player": {"displayName": name},
+        "deltas": [{"metric": "smithing", "values": {"gained": gained}}],
+    }
 
 
 # ── Balance endpoint ──────────────────────────────────────────────────────

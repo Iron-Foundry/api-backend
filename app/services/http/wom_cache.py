@@ -28,7 +28,7 @@ def _ttl_for(now: datetime, starts_at: datetime, ends_at: datetime) -> datetime 
     if now > ends_at:
         return None  # finished - cache forever
     if now >= starts_at:
-        return now + timedelta(minutes=5)  # ongoing - 5 min TTL
+        return now + timedelta(minutes=30)  # ongoing - read WOM at most every 30 min
     return None  # upcoming - no expiry
 
 

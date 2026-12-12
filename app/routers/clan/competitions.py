@@ -14,6 +14,8 @@ from valkey.asyncio import Valkey
 
 from app.db.models import CompetitionSnapshot, Config, User
 from app.dependencies import get_session, get_valkey
+from app.services.http.wom_competition import competition_metric
+from app.services.http.wom_progress import ranked_levels, ranked_values
 from app.services.page_permissions import require_page_permission
 
 from ._comp_cache import _build_competitions_cache, _build_metric_detail_cache
@@ -257,13 +259,13 @@ async def competition_details(
     else:
         status = "finished"
 
-    metric = data.get("metric", "")
+    metric = competition_metric(data)
     participations = [
         {
             "player_name": p["player"]["displayName"],
             "team_name": p.get("teamName"),
-            "progress": p.get("progress", {}),
-            "levels": p.get("levels", {}),
+            "progress": ranked_values(p),
+            "levels": ranked_levels(p),
         }
         for p in data.get("participations", [])
     ]

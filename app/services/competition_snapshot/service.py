@@ -119,7 +119,11 @@ class CompetitionSnapshotService:
                         )
                     )
                     await backfill_start_if_needed(
-                        self._session_factory, wom, comp_id, metric, starts_at
+                        self._session_factory,
+                        comp_id,
+                        metric,
+                        starts_at,
+                        [s["player_name"] for s in standings],
                     )
 
         if not snapshots:

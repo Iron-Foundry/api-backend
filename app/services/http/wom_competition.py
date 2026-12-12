@@ -1,7 +1,12 @@
-"""WOM competition-related API methods mixin."""
+"""WOM competition-related API methods mixin.
+
+WOM deprecates a competition's single `metric`, in a query, a body and an answer, for
+`metrics`. Nothing here sends or reads the single form.
+"""
 
 from __future__ import annotations
 
+from collections.abc import Mapping
 from datetime import UTC, datetime
 from typing import Any, ClassVar
 
@@ -9,6 +14,12 @@ from app.services.http.wom_queue import get_wom_queue
 
 from .wom_base import WomHandlerBase
 from .wom_cache import _CachedComp, _comp_status, _ttl_for, parse_dt
+
+
+def competition_metric(competition: Mapping[str, Any]) -> str:
+    """The competition's first metric, from `metrics`; empty when it lists none."""
+    metrics = [m for m in competition.get("metrics") or [] if isinstance(m, Mapping)]
+    return str(metrics[0].get("metric", "")) if metrics else ""
 
 
 class WomCompetitionMixin(WomHandlerBase):
@@ -34,31 +45,11 @@ class WomCompetitionMixin(WomHandlerBase):
         )
         resp.raise_for_status()
 
-    async def get_competition_top5_progress(
-        self, comp_id: int, metric: str
-    ) -> list[dict[str, Any]]:
-        resp = await self._get_with_rate_limit(
-            f"/competitions/{comp_id}/top5-progress", params={"metric": metric}
-        )
-        return resp.json() if resp.is_success else []
-
     async def get_competition_details(
         self, comp_id: int, *, metric: str | None = None
     ) -> dict[str, Any]:
-        params: dict[str, Any] | None = {"metric": metric} if metric else None
-        queue = get_wom_queue()
-        resp = await queue.submit(
-            lambda cid=comp_id, p=params: self.get(f"/competitions/{cid}", params=p),
-            self._priority,
-        )
-        resp.raise_for_status()
-        return resp.json()
-
-    async def get_competition_details_at(
-        self, comp_id: int, *, metric: str, date: datetime
-    ) -> dict[str, Any]:
-        """Fetch competition standings as of a specific UTC datetime."""
-        params = {"metric": metric, "date": date.strftime("%Y-%m-%dT%H:%M:%S.000Z")}
+        """The competition's details; `metric` views them in that one metric's terms."""
+        params: dict[str, Any] | None = {"metrics": metric} if metric else None
         queue = get_wom_queue()
         resp = await queue.submit(
             lambda cid=comp_id, p=params: self.get(f"/competitions/{cid}", params=p),

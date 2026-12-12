@@ -11,6 +11,7 @@ from app.services.http.wom_queue import get_wom_queue
 
 from .wom_base import WomHandlerBase
 from .wom_cache import parse_dt
+from .wom_competition import competition_metric
 
 
 class WomGroupMixin(WomHandlerBase):
@@ -134,10 +135,11 @@ class WomGroupMixin(WomHandlerBase):
                 else ("ongoing" if now <= ends_at else "finished")
             )
             comp_id = comp["id"]
-            metric = comp.get("metric", "")
+            metric = competition_metric(comp)
             result.append(
                 {
                     **comp,
+                    "metric": metric,
                     "status": status,
                     "competition_url": f"https://wiseoldman.net/competitions/{comp_id}",
                     "metric_url": f"https://wiseoldman.net/competitions/{comp_id}?metric={metric}",

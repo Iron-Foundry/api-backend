@@ -9,7 +9,7 @@ _NOW = datetime.now(UTC)
 _COMPETITION = {
     "id": 1,
     "title": "Test Competition",
-    "metric": "overall",
+    "metrics": [{"metric": "overall", "weight": 1}],
     "type": "classic",
     "startsAt": (_NOW - timedelta(days=1)).isoformat(),
     "endsAt": (_NOW + timedelta(days=1)).isoformat(),
@@ -18,8 +18,13 @@ _COMPETITION = {
         {
             "player": {"displayName": "Tester"},
             "teamName": None,
-            "progress": {"gained": 100},
-            "levels": {},
+            "deltas": [
+                {
+                    "metric": "overall",
+                    "values": {"start": 0, "end": 100, "gained": 100},
+                    "levels": {"start": 1, "end": 2, "gained": 1},
+                }
+            ],
         }
     ],
 }
@@ -109,6 +114,9 @@ async def test_competition_by_id(auth_client: AsyncClient) -> None:
     assert body["title"] == "Test Competition"
     assert body["status"] == "ongoing"
     assert body["participantCount"] == 1
+    assert body["metric"] == "overall"
+    part = body["participations"][0]
+    assert (part["progress"]["gained"], part["levels"]["gained"]) == (100, 1)
 
 
 async def test_competition_metric_detail(auth_client: AsyncClient) -> None:
