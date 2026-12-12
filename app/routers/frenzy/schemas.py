@@ -20,6 +20,18 @@ class TemplateBody(BaseModel):
     milestones: dict[str, Any] = {}
     multipliers: list[Any] = []
 
+    @model_validator(mode="after")
+    def names_are_unique(self) -> TemplateBody:
+        """Refuse an activity or milestone name that appears twice, case ignored."""
+        entries = [*self.activities, *(m for v in self.milestones.values() for m in v)]
+        seen: set[str] = set()
+        for entry in entries:
+            name = str(entry.get("name", "")).strip() if isinstance(entry, dict) else ""
+            if name and name.lower() in seen:
+                raise ValueError(f"The card names {name} more than once.")
+            seen.add(name.lower())
+        return self
+
 
 class EventBody(BaseModel):
     name: str
