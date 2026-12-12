@@ -14,6 +14,7 @@ from app.dependencies import get_session
 from app.services.page_permissions import require_page_permission
 
 from ._constants import _VALID_SOURCES, _VALID_STATUSES, _VALID_SUBMISSION_TYPES
+from ._likely_duplicates import is_likely_duplicate
 from ._submission_shape import status_counts, submission_to_dict
 
 router = APIRouter()
@@ -32,6 +33,7 @@ async def list_submissions(
     auto_approved: bool | None = Query(None),
     submitted_after: datetime | None = Query(None),
     submitted_before: datetime | None = Query(None),
+    likely_duplicate: bool = Query(False),
     q: str | None = Query(None, min_length=1),
     limit: int = Query(100, ge=1, le=500),
     offset: int = Query(0, ge=0),
@@ -41,6 +43,8 @@ async def list_submissions(
     """List an event's task submissions, filtered by team or review status.
 
     `status_counts` counts the whole event by status, whatever the filters.
+    `likely_duplicate` keeps the manual item submissions sent while ClanSocket
+    held the same drop for more than ten minutes.
     """
     event = (
         await session.execute(select(FrenzyEvent).where(FrenzyEvent.id == event_id))
@@ -75,6 +79,8 @@ async def list_submissions(
         stmt = stmt.where(FrenzySubmission.submitted_at >= submitted_after)
     if submitted_before is not None:
         stmt = stmt.where(FrenzySubmission.submitted_at <= submitted_before)
+    if likely_duplicate:
+        stmt = stmt.where(is_likely_duplicate())
     if q is not None:
         like = f"%{q}%"
         stmt = stmt.where(
