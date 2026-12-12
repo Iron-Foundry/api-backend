@@ -4583,6 +4583,30 @@
         "title": "PersonalBestsSection",
         "type": "object"
       },
+      "PlanSource": {
+        "additionalProperties": false,
+        "description": "A card source, by its tier and its name.",
+        "properties": {
+          "source_name": {
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Source Name",
+            "type": "string"
+          },
+          "tier": {
+            "maxLength": 100,
+            "minLength": 1,
+            "title": "Tier",
+            "type": "string"
+          }
+        },
+        "required": [
+          "tier",
+          "source_name"
+        ],
+        "title": "PlanSource",
+        "type": "object"
+      },
       "PlayerProfileSchema": {
         "properties": {
           "accounts": {
@@ -4876,6 +4900,62 @@
           "body"
         ],
         "title": "PostReplyBody",
+        "type": "object"
+      },
+      "PrioritiesIn": {
+        "additionalProperties": false,
+        "description": "The team's whole priority list, highest first.",
+        "properties": {
+          "entries": {
+            "items": {
+              "$ref": "#/components/schemas/PriorityEntry"
+            },
+            "maxItems": 100,
+            "title": "Entries",
+            "type": "array"
+          }
+        },
+        "required": [
+          "entries"
+        ],
+        "title": "PrioritiesIn",
+        "type": "object"
+      },
+      "PriorityEntry": {
+        "additionalProperties": false,
+        "description": "One priority: a whole card source, or one item on it when `item_name` is set.",
+        "properties": {
+          "item_name": {
+            "anyOf": [
+              {
+                "maxLength": 200,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Item Name"
+          },
+          "source_name": {
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Source Name",
+            "type": "string"
+          },
+          "tier": {
+            "maxLength": 100,
+            "minLength": 1,
+            "title": "Tier",
+            "type": "string"
+          }
+        },
+        "required": [
+          "tier",
+          "source_name"
+        ],
+        "title": "PriorityEntry",
         "type": "object"
       },
       "PrivacyUpdate": {
@@ -5679,6 +5759,46 @@
         "title": "SnakesLaddersModifier",
         "type": "object"
       },
+      "SourceFlagOut": {
+        "additionalProperties": false,
+        "description": "A member's flag on a source they need items from.",
+        "properties": {
+          "flagged_at": {
+            "format": "date-time",
+            "title": "Flagged At",
+            "type": "string"
+          },
+          "is_mine": {
+            "title": "Is Mine",
+            "type": "boolean"
+          },
+          "rsn": {
+            "title": "Rsn",
+            "type": "string"
+          },
+          "source_name": {
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Source Name",
+            "type": "string"
+          },
+          "tier": {
+            "maxLength": 100,
+            "minLength": 1,
+            "title": "Tier",
+            "type": "string"
+          }
+        },
+        "required": [
+          "tier",
+          "source_name",
+          "rsn",
+          "is_mine",
+          "flagged_at"
+        ],
+        "title": "SourceFlagOut",
+        "type": "object"
+      },
       "SpriteCategoryOut": {
         "properties": {
           "category": {
@@ -6126,6 +6246,36 @@
           "answers"
         ],
         "title": "SubmitResponseBody",
+        "type": "object"
+      },
+      "TeamPlanOut": {
+        "description": "A team's priority list and its members' source flags.",
+        "properties": {
+          "can_edit_priorities": {
+            "title": "Can Edit Priorities",
+            "type": "boolean"
+          },
+          "flags": {
+            "items": {
+              "$ref": "#/components/schemas/SourceFlagOut"
+            },
+            "title": "Flags",
+            "type": "array"
+          },
+          "priorities": {
+            "items": {
+              "$ref": "#/components/schemas/PriorityEntry"
+            },
+            "title": "Priorities",
+            "type": "array"
+          }
+        },
+        "required": [
+          "priorities",
+          "flags",
+          "can_edit_priorities"
+        ],
+        "title": "TeamPlanOut",
         "type": "object"
       },
       "TemplateFieldBody": {
@@ -15970,6 +16120,224 @@
         ]
       }
     },
+    "/frenzy/events/{event_id}/my-team/plan": {
+      "get": {
+        "description": "The caller's team priority list and its members' source flags.",
+        "operationId": "get_my_team_plan_frenzy_events__event_id__my_team_plan_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "event_id",
+            "required": true,
+            "schema": {
+              "title": "Event Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TeamPlanOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "DiscordJWT": []
+          }
+        ],
+        "summary": "Get My Team Plan",
+        "tags": [
+          "frenzy"
+        ]
+      }
+    },
+    "/frenzy/events/{event_id}/my-team/priorities": {
+      "put": {
+        "description": "Replace the team's priority list. Only the team captain can.\n\n403 for a member who is not the captain. 422 when an entry is not on the\ncard or appears twice.",
+        "operationId": "put_my_team_priorities_frenzy_events__event_id__my_team_priorities_put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "event_id",
+            "required": true,
+            "schema": {
+              "title": "Event Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PrioritiesIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TeamPlanOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "DiscordJWT": []
+          }
+        ],
+        "summary": "Put My Team Priorities",
+        "tags": [
+          "frenzy"
+        ]
+      }
+    },
+    "/frenzy/events/{event_id}/my-team/source-flags": {
+      "delete": {
+        "description": "Remove the caller's flag on a card source. 404 when they have none on it.",
+        "operationId": "unflag_source_frenzy_events__event_id__my_team_source_flags_delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "event_id",
+            "required": true,
+            "schema": {
+              "title": "Event Id",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "tier",
+            "required": true,
+            "schema": {
+              "maxLength": 100,
+              "minLength": 1,
+              "title": "Tier",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "source_name",
+            "required": true,
+            "schema": {
+              "maxLength": 200,
+              "minLength": 1,
+              "title": "Source Name",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "DiscordJWT": []
+          }
+        ],
+        "summary": "Unflag Source",
+        "tags": [
+          "frenzy"
+        ]
+      },
+      "post": {
+        "description": "Flag a card source the caller needs items from. Only their team sees it.",
+        "operationId": "flag_source_frenzy_events__event_id__my_team_source_flags_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "event_id",
+            "required": true,
+            "schema": {
+              "title": "Event Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PlanSource"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "DiscordJWT": []
+          }
+        ],
+        "summary": "Flag Source",
+        "tags": [
+          "frenzy"
+        ]
+      }
+    },
     "/frenzy/events/{event_id}/signup": {
       "delete": {
         "description": "Withdraw the member's signup from the event.",
@@ -17000,6 +17368,130 @@
           }
         ],
         "summary": "Patch Team",
+        "tags": [
+          "frenzy"
+        ]
+      }
+    },
+    "/frenzy/events/{event_id}/teams/{team_slug}/plan": {
+      "get": {
+        "description": "A team's priority list and its members' source flags.",
+        "operationId": "get_team_plan_frenzy_events__event_id__teams__team_slug__plan_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "event_id",
+            "required": true,
+            "schema": {
+              "title": "Event Id",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "path",
+            "name": "team_slug",
+            "required": true,
+            "schema": {
+              "title": "Team Slug",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TeamPlanOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "DiscordJWT": []
+          }
+        ],
+        "summary": "Get Team Plan",
+        "tags": [
+          "frenzy"
+        ]
+      }
+    },
+    "/frenzy/events/{event_id}/teams/{team_slug}/priorities": {
+      "put": {
+        "description": "Replace a team's priority list. 422 when an entry is not on the card or repeats.",
+        "operationId": "put_team_priorities_frenzy_events__event_id__teams__team_slug__priorities_put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "event_id",
+            "required": true,
+            "schema": {
+              "title": "Event Id",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "path",
+            "name": "team_slug",
+            "required": true,
+            "schema": {
+              "title": "Team Slug",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PrioritiesIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TeamPlanOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "DiscordJWT": []
+          }
+        ],
+        "summary": "Put Team Priorities",
         "tags": [
           "frenzy"
         ]

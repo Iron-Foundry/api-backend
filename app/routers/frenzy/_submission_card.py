@@ -47,6 +47,21 @@ def _entry_problem(entries: list[Any], payload: Mapping[str, Any]) -> str | None
     return None
 
 
+def plan_entry_problem(
+    template: FrenzyTemplate, tier_name: str, source_name: str, item_name: str | None
+) -> str | None:
+    """Why a card source, or an item on it, is not on the card; None when it is."""
+    tier = (template.tiers or {}).get(tier_name)
+    if not isinstance(tier, Mapping):
+        return "The tier is not on the card."
+    source = _named(tier.get("sources", []), source_name)
+    if source is None:
+        return "The source is not in that tier."
+    if item_name is not None and _named(source.get("items", []), item_name) is None:
+        return "The item is not on that source."
+    return None
+
+
 def card_problem(
     template: FrenzyTemplate, submission_type: str, payload: Mapping[str, Any]
 ) -> str | None:

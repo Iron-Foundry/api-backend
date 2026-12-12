@@ -24,6 +24,8 @@ from .signups import router as signups_router
 from .submission_list import router as submission_list_router
 from .submission_review import router as submission_review_router
 from .submissions import router as submissions_router
+from .team_plan import router as team_plan_router
+from .team_plan_staff import router as team_plan_staff_router
 from .teams import router as teams_router
 from .template_versions import router as template_versions_router
 from .templates import router as templates_router
@@ -51,6 +53,8 @@ router.include_router(submission_list_router)
 router.include_router(submissions_router)
 router.include_router(submission_review_router)
 router.include_router(my_submissions_router)
+router.include_router(team_plan_router)
+router.include_router(team_plan_staff_router)
 router.include_router(broadcasts_router)
 router.include_router(signup_list_router)
 router.include_router(signup_staff_router)

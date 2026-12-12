@@ -24,6 +24,7 @@ work is about to be pushed - not per component.
 
 ### Added
 
+- A frenzy team has a priority list and source flags (migration `0079`). `GET /frenzy/events/{id}/my-team/plan` returns both to a team member. `PUT .../my-team/priorities` replaces the ordered list, and only the team captain can use it. An entry names a card source, or one item on it, and the list holds at most 100 entries. `POST` and `DELETE .../my-team/source-flags` add and remove the caller's flag on a source they need items from. Only the team sees its flags. Staff read and replace any team's list at `.../teams/{slug}/plan` and `.../teams/{slug}/priorities`.
 - `GET /frenzy/events/{id}/my-submissions` and the `POST` answer carry `auto_approved`, so the site can tell an auto accepted submission from one staff approved.
 - `GET /frenzy/events/{id}/submissions` takes `likely_duplicate=true`. It keeps the manual item submissions sent while ClanSocket held the same drop: same event, team, player and item, a ClanSocket copy stored more than ten minutes after its drop, and the manual one sent between the drop and that store, ten minutes allowed on each side.
 - A ClanSocket drop from an account that no frame names now scores in the same batch when OSRSClans lists the account among the clan's proven members (`GET /clans/{slug}/clansocket/members`). One request runs only when a batch carries loot from an unnamed account hash. A drop OSRSClans cannot prove still waits in `clansocket_held_loot`.
