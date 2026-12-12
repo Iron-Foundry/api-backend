@@ -2,7 +2,8 @@
 
 An accepted submission is announced to the whole clan in game. One that waits for
 review, or a rejection, goes to the player alone, by the account hash ClanSocket
-reported for their RSN. A player with no known hash gets no line.
+reported for their RSN, or that OSRSClans proved for it. A player with neither
+gets no line.
 """
 
 from __future__ import annotations
@@ -19,6 +20,7 @@ from app.services.osrsclans.clan_broadcast import broadcast_line
 from app.services.osrsclans.client import OsrsClansError
 
 from ._clansocket_accounts import hash_for_rsn
+from ._clansocket_proven import proven_hash_for_rsn
 from ._discord_standings import publish_standings
 from ._feed import feed_line, plain, post_feed
 from ._submission_notice import claim_parts, game_message
@@ -67,7 +69,9 @@ async def _tell_game(
     if sub.status == "approved":
         await _send(line, None)
         return
-    account_hash = await hash_for_rsn(session, sub.player_rsn)
+    account_hash = await hash_for_rsn(
+        session, sub.player_rsn
+    ) or await proven_hash_for_rsn(sub.player_rsn)
     if account_hash is None:
         logger.info("No ClanSocket account hash for {}, no game line", sub.player_rsn)
         return

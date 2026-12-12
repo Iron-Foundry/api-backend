@@ -74,12 +74,24 @@ async def _pending(staff: AsyncClient, event_id: int, team_id: int) -> str:
     return f"/frenzy/events/{event_id}/submissions/{created.json()['id']}"
 
 
+REJECTED = {"status": "rejected", "review_notes": "No kill count."}
+
+
+def _rejected_line(account_hash: str) -> dict[str, Any]:
+    return _line(
+        f"{SENDER} Submission for Vorkath's head from Vorkath "
+        "<col=c81e1e>rejected by staff:</col> No kill count.",
+        account_hash,
+    )
+
+
 @pytest.mark.parametrize(
-    ("review", "hash_known", "lines"),
+    ("review", "hash_known", "proven", "lines"),
     [
         (
             {"status": "approved"},
             False,
+            {},
             [
                 _line(
                     f"{SENDER} Iron Ada - Submission for Vorkath's head from Vorkath "
@@ -87,18 +99,9 @@ async def _pending(staff: AsyncClient, event_id: int, team_id: int) -> str:
                 )
             ],
         ),
-        (
-            {"status": "rejected", "review_notes": "No kill count."},
-            True,
-            [
-                _line(
-                    f"{SENDER} Submission for Vorkath's head from Vorkath "
-                    "<col=c81e1e>rejected by staff:</col> No kill count.",
-                    "hash-ada",
-                )
-            ],
-        ),
-        ({"status": "rejected", "review_notes": "No kill count."}, False, []),
+        (REJECTED, True, {}, [_rejected_line("hash-ada")]),
+        (REJECTED, False, {"hash-proven": "IRON ADA"}, [_rejected_line("hash-proven")]),
+        (REJECTED, False, {}, []),
     ],
 )
 async def test_review_line_follows_the_decision(
@@ -107,9 +110,10 @@ async def test_review_line_follows_the_decision(
     monkeypatch: pytest.MonkeyPatch,
     review: dict[str, str],
     hash_known: bool,
+    proven: dict[str, str],
     lines: list[dict[str, Any]],
 ) -> None:
-    sent = capture_broadcasts(monkeypatch)
+    sent = capture_broadcasts(monkeypatch, proven)
     url = await _pending(staff_client, *await seed_team(seed_engine, []))
     if hash_known:
         await seed_account(seed_engine, "hash-ada", "iron ada")

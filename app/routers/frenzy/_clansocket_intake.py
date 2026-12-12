@@ -20,6 +20,7 @@ from app.db.models import (
 
 from ._clansocket_accounts import claim_delivery, note_identities, rsns_by_hash
 from ._clansocket_held import LootDrop, hold_unnamed, release_named
+from ._clansocket_proven import name_unknown_hashes
 from ._clansocket_submissions import TeamSignup, drop_submissions, is_in_event_window
 from ._progress import _recompute_team_progress
 
@@ -116,7 +117,9 @@ async def take_batch(
     if not await claim_delivery(session, delivery_id, now):
         return None
     await note_identities(session, frames)
-    drops = await release_named(session) + _loot_drops(frames)
+    loot = _loot_drops(frames)
+    await name_unknown_hashes(session, {d.account_hash for d in loot}, now)
+    drops = await release_named(session) + loot
     submissions = await _loot_submissions(session, drops, now)
     session.add_all(submissions)
     await _recompute_teams(

@@ -70,8 +70,9 @@ async def take_clansocket_batch(
 
     A drop whose item and source match a card is approved when the event trusts
     `clansocket`. A drop whose item matches a card under another source waits
-    for staff review. A frame's `member` or an `identity` event names the account.
-    A card drop from an account with no name yet waits until one names it. A
+    for staff review. A frame's `member`, an `identity` event, or the clan's
+    proven members on OSRSClans name the account. A card drop from an account
+    with no name yet waits until one names it. A
     retried delivery adds nothing. Each event that gains a
     submission redraws its Discord standings card and posts to its feed webhook.
     An approved drop is announced to the clan in game, and a held one goes to

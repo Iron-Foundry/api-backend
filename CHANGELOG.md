@@ -21,6 +21,8 @@ work is about to be pushed - not per component.
 
 ### Added
 
+- A ClanSocket drop from an account that no frame names now scores in the same batch when OSRSClans lists the account among the clan's proven members (`GET /clans/{slug}/clansocket/members`). One request runs only when a batch carries loot from an unnamed account hash. A drop OSRSClans cannot prove still waits in `clansocket_held_loot`.
+- A held or rejected frenzy submission sends its private game line to the account hash that OSRSClans proved for the RSN, when no ClanSocket frame stored one.
 - A ClanSocket frame's `member` object (OSRSClans 1.15.7) names its account, as an `identity` event does. A null `member` names nothing. A malformed one is logged and skipped. The client pin is `osrsclans>=1.15.7`, which carries `member` in `additional_properties` until a release declares it.
 - A frenzy card takes an optional `game_sources` list: more names the game sends for the card's drops, such as `Artio` on a Callisto card. A ClanSocket drop from one of them is sure.
 - `PATCH /frenzy/events/{id}/submissions/{sid}` takes `tier`, `source_name` and `item_name` together, and moves an item submission to that card item. Staff use it when the ClanSocket intake matched a drop to the wrong card. 422 when the card has no such item, or when only some of the three are named. A move rescores the team. The body now refuses unknown fields.

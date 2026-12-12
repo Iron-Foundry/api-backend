@@ -1,4 +1,4 @@
-"""A stand-in for the OSRSClans broadcast route that records each game line it gets."""
+"""A stand-in for the OSRSClans game chat routes: it records each line and lists proven members."""
 
 from __future__ import annotations
 
@@ -14,13 +14,22 @@ from app.db.models import ClansocketAccount
 from app.services.osrsclans import client as osrsclans_client
 
 BROADCAST_PATH = "/api/v1/clans/test-clan/clansocket/broadcasts"
+MEMBERS_PATH = "/api/v1/clans/test-clan/clansocket/members"
 
 
-def capture_broadcasts(monkeypatch: pytest.MonkeyPatch) -> list[dict[str, Any]]:
-    """The bodies sent to the broadcast route, each with its `authorization` header."""
+def capture_broadcasts(
+    monkeypatch: pytest.MonkeyPatch, proven: dict[str, str] | None = None
+) -> list[dict[str, Any]]:
+    """The bodies sent to the broadcast route, each with its `authorization` header.
+
+    The members route lists `proven`, account hash to RSN.
+    """
     sent: list[dict[str, Any]] = []
+    members = [{"accountHash": h, "rsn": rsn} for h, rsn in (proven or {}).items()]
 
     def answer(request: httpx2.Request) -> httpx2.Response:
+        if request.url.path == MEMBERS_PATH:
+            return httpx2.Response(200, json=members)
         if request.url.path != BROADCAST_PATH:
             return httpx2.Response(404, json={})
         body = json.loads(request.content)

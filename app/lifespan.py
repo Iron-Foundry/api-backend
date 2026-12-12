@@ -21,7 +21,7 @@ from app.services.ccingest_metrics import collector as ccingest_collector
 from app.services.connection_manager import connection_manager
 from app.services.endpoint_metrics import EndpointMetricsService
 from app.services.http.wom_queue import init_wom_queue
-from app.services.osrsclans.clan_broadcast import clan_slug, clan_token
+from app.services.osrsclans.clan_owner import clan_slug, clan_token
 from app.services.osrsclans.images import public_api_url
 from app.services.osrsclans.name_index_service import NameIndexService
 from app.services.outbound_metrics import _collector as _outbound_collector
