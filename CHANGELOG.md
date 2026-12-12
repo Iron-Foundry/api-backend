@@ -24,6 +24,8 @@ work is about to be pushed - not per component.
 
 ### Added
 
+- `GET /frenzy/events/{id}/my-submissions` and the `POST` answer carry `auto_approved`, so the site can tell an auto accepted submission from one staff approved.
+- `GET /frenzy/events/{id}/submissions` takes `likely_duplicate=true`. It keeps the manual item submissions sent while ClanSocket held the same drop: same event, team, player and item, a ClanSocket copy stored more than ten minutes after its drop, and the manual one sent between the drop and that store, ten minutes allowed on each side.
 - A ClanSocket drop from an account that no frame names now scores in the same batch when OSRSClans lists the account among the clan's proven members (`GET /clans/{slug}/clansocket/members`). One request runs only when a batch carries loot from an unnamed account hash. A drop OSRSClans cannot prove still waits in `clansocket_held_loot`.
 - A held or rejected frenzy submission sends its private game line to the account hash that OSRSClans proved for the RSN, when no ClanSocket frame stored one.
 - A ClanSocket frame's `member` object (OSRSClans 1.15.7) names its account, as an `identity` event does. A null `member` names nothing. A malformed one is logged and skipped. The client pin is `osrsclans>=1.15.7`, which carries `member` in `additional_properties` until a release declares it.

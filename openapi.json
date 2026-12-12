@@ -3683,6 +3683,10 @@
       "MySubmissionOut": {
         "description": "One of the player's own submissions, as the team page shows it.",
         "properties": {
+          "auto_approved": {
+            "title": "Auto Approved",
+            "type": "boolean"
+          },
           "id": {
             "title": "Id",
             "type": "integer"
@@ -3745,6 +3749,7 @@
           "payload",
           "proof_urls",
           "status",
+          "auto_approved",
           "review_notes",
           "submitted_at"
         ],
@@ -16352,7 +16357,7 @@
     },
     "/frenzy/events/{event_id}/submissions": {
       "get": {
-        "description": "List an event's task submissions, filtered by team or review status.\n\n`status_counts` counts the whole event by status, whatever the filters.",
+        "description": "List an event's task submissions, filtered by team or review status.\n\n`status_counts` counts the whole event by status, whatever the filters.\n`likely_duplicate` keeps the manual item submissions sent while ClanSocket\nheld the same drop for more than ten minutes.",
         "operationId": "list_submissions_frenzy_events__event_id__submissions_get",
         "parameters": [
           {
@@ -16492,6 +16497,16 @@
                 }
               ],
               "title": "Submitted Before"
+            }
+          },
+          {
+            "in": "query",
+            "name": "likely_duplicate",
+            "required": false,
+            "schema": {
+              "default": false,
+              "title": "Likely Duplicate",
+              "type": "boolean"
             }
           },
           {

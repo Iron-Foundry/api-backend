@@ -55,5 +55,6 @@ class MySubmissionOut(BaseModel):
     payload: dict[str, Any]
     proof_urls: list[str]
     status: Literal["pending", "approved", "rejected"]
+    auto_approved: bool
     review_notes: str | None
     submitted_at: datetime

@@ -47,11 +47,12 @@ async def test_player_submits_for_own_team(
 
     assert resp.status_code == 201, resp.text
     body = resp.json()
-    assert (body["team_id"], body["status"], body["source"]) == (
-        team_id,
-        "pending",
-        "web",
-    )
+    assert (
+        body["team_id"],
+        body["status"],
+        body["auto_approved"],
+        body["source"],
+    ) == (team_id, "pending", False, "web")
     assert body["proof_urls"][0].startswith("/assets/file/")
     assert [s["id"] for s in (await client.get(url)).json()] == [body["id"]]
     assert posted == [
