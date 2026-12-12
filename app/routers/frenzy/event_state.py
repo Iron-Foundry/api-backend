@@ -10,7 +10,7 @@ from sqlalchemy import select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 from valkey.asyncio import Valkey
 
-from app.db.models import FrenzyEvent
+from app.db.models import FrenzyEvent, FrenzyTeam
 from app.dependencies import get_session, get_valkey
 from app.services.page_permissions import require_page_permission
 
@@ -18,6 +18,22 @@ from ._discord_payload import sync_if_provisioned
 from .schemas import EventPatch
 
 router = APIRouter()
+
+
+async def relink_wom_competition(
+    session: AsyncSession, event: FrenzyEvent, comp_id: int | None
+) -> None:
+    """Link the event to `comp_id`, or to none, and drop the old competition's gains.
+
+    The next sync of the new competition writes the teams' gains again.
+    """
+    event.wom_comp_id = comp_id
+    await session.execute(
+        update(FrenzyTeam)
+        .where(FrenzyTeam.event_id == event.id)
+        .values(wom_progress={})
+    )
+
 
 _PERM = Depends(require_page_permission("frenzy.admin", "edit"))
 
@@ -41,8 +57,8 @@ async def patch_event(
         event.name = body.name
     if body.signups_open is not None:
         event.signups_open = body.signups_open
-    if body.wom_comp_id is not None:
-        event.wom_comp_id = body.wom_comp_id
+    if "wom_comp_id" in body.model_fields_set and body.wom_comp_id != event.wom_comp_id:
+        await relink_wom_competition(session, event, body.wom_comp_id)
     if body.leaderboard_metrics is not None:
         event.leaderboard_metrics = body.leaderboard_metrics
     if body.trusted_sources is not None:
