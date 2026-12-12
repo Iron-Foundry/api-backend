@@ -47,6 +47,9 @@ class FrenzyTeam(Base):
     milestone_progress: Mapped[dict[str, Any]] = mapped_column(
         JSONB, nullable=False, server_default="{}"
     )
+    wom_progress: Mapped[dict[str, Any]] = mapped_column(
+        JSONB, nullable=False, server_default="{}"
+    )
     updated_at: Mapped[datetime] = mapped_column(
         TIMESTAMP(timezone=True), nullable=False
     )
@@ -72,6 +75,7 @@ class FrenzySignup(Base):
         BigInteger, ForeignKey("user_accounts.id", ondelete="SET NULL")
     )
     rsn: Mapped[str] = mapped_column(Text, nullable=False)
+    wom_player_id: Mapped[int | None] = mapped_column(BigInteger, index=True)
     timezone: Mapped[str | None] = mapped_column(Text)
     wants_captain: Mapped[bool] = mapped_column(
         Boolean, nullable=False, server_default="false"

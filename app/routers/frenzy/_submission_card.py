@@ -2,6 +2,7 @@
 
 Scoring reads `tier`, `source_name` and `item_name` of an item, and `name` and
 `value` of an activity or a milestone. A payload without them cannot be scored.
+An activity or a milestone that Wise Old Man tracks takes no submission.
 """
 
 from __future__ import annotations
@@ -10,6 +11,10 @@ from collections.abc import Mapping
 from typing import Any
 
 from app.db.models import FrenzyTemplate
+
+from ._wom_metrics import metric_for
+
+WOM_TRACKED = "Wise Old Man tracks this entry. It counts from the linked competition."
 
 
 def _named(entries: list[Any], name: object) -> Mapping[str, Any] | None:
@@ -40,8 +45,11 @@ def _milestone_entries(milestones: Mapping[str, Any]) -> list[Any]:
 
 
 def _entry_problem(entries: list[Any], payload: Mapping[str, Any]) -> str | None:
-    if _named(entries, payload.get("name")) is None:
+    name = payload.get("name")
+    if _named(entries, name) is None:
         return "The name is not on the card."
+    if isinstance(name, str) and metric_for(name) is not None:
+        return WOM_TRACKED
     if not _is_count(payload.get("value"), 0):
         return "The value must be a whole number of 0 or more."
     return None

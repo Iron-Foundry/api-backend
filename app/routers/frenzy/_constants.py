@@ -5,6 +5,7 @@ import os
 _WOM_API_KEY = os.getenv("WOM_API_KEY")
 _WOM_DISCORD_CONTACT = os.getenv("WOM_DISCORD_CONTACT")
 _WOM_GROUP_ID = os.getenv("WOM_GROUP_ID", "9403")
+_WOM_GROUP_KEY = os.getenv("WOM_GROUP_KEY")
 
 _LB_FRESH_KEY = "frenzy:leaderboards:fresh"
 _LB_STALE_KEY = "frenzy:leaderboards:stale"

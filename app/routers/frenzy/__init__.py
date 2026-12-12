@@ -29,6 +29,7 @@ from .team_plan_staff import router as team_plan_staff_router
 from .teams import router as teams_router
 from .template_versions import router as template_versions_router
 from .templates import router as templates_router
+from .wom_competition import router as wom_competition_router
 
 router = APIRouter(prefix="/frenzy", tags=["frenzy"])
 
@@ -63,3 +64,4 @@ router.include_router(draft_subs_router)
 router.include_router(discord_setup_router)
 router.include_router(discord_reports_router)
 router.include_router(clansocket_router)
+router.include_router(wom_competition_router)

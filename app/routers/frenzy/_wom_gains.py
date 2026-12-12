@@ -1,0 +1,54 @@
+"""Team gains from one Wise Old Man competition details answer, by roster RSN."""
+
+from __future__ import annotations
+
+from collections.abc import Mapping
+from typing import Any
+
+from ._wom_metrics import TrackedKey
+
+Roster = Mapping[int, set[str]]
+
+
+def _keys(participation: Mapping[str, Any]) -> list[str]:
+    """The roster keys a participant can match: its player id, then its names."""
+    player = participation.get("player") or {}
+    keys = [f"id:{player['id']}"] if isinstance(player.get("id"), int) else []
+    names = (player.get("username"), player.get("displayName"))
+    return keys + [f"name:{str(n).lower()}" for n in names if n]
+
+
+def _gained(delta: Mapping[str, Any]) -> int:
+    value = (delta.get("values") or {}).get("gained", 0)
+    return max(0, int(value)) if isinstance(value, (int, float)) else 0
+
+
+def team_metric_gains(
+    details: Mapping[str, Any], roster: Roster
+) -> dict[int, dict[str, int]]:
+    """Each team's summed gain per metric, from the participants on its roster.
+
+    `roster` holds `roster_key` values: `id:<wom player id>` or `name:<lowercase rsn>`.
+    A participant on no team is skipped.
+    """
+    team_of = {key: team for team, keys in roster.items() for key in keys}
+    gains: dict[int, dict[str, int]] = {team: {} for team in roster}
+    for participation in details.get("participations", []):
+        team = next((team_of[k] for k in _keys(participation) if k in team_of), None)
+        if team is None:
+            continue
+        for delta in participation.get("deltas", []):
+            metric = delta.get("metric")
+            if isinstance(metric, str) and metric != "total":
+                gains[team][metric] = gains[team].get(metric, 0) + _gained(delta)
+    return gains
+
+
+def wom_progress(
+    tracked: Mapping[TrackedKey, str], gains: Mapping[str, int]
+) -> dict[str, dict[str, int]]:
+    """A team's tracked progress, `{"activity": {...}, "milestone": {...}}`, 0 when unseen."""
+    out: dict[str, dict[str, int]] = {"activity": {}, "milestone": {}}
+    for (kind, name), metric in tracked.items():
+        out[kind][name] = gains.get(metric, 0)
+    return out

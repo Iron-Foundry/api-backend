@@ -1,0 +1,102 @@
+"""Staff Sync reads tracked frenzy progress from the linked WOM competition."""
+
+from __future__ import annotations
+
+from typing import Any
+from unittest.mock import AsyncMock, patch
+
+import pytest
+from httpx2 import AsyncClient
+from sqlalchemy import update
+from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession
+
+from app.db.models import FrenzyEvent, FrenzyTeam, FrenzyTemplate
+from app.routers.frenzy import event_wom
+from app.services.http import WiseOldManHandler
+from app.tests.integration._frenzy_clansocket_seed import seed_team
+from app.tests.integration._wom_ids import fresh_comp_id
+
+pytestmark = pytest.mark.integration
+
+VORKATH = {"name": "Vorkath", "tier1": 10, "tier1_points": 5}
+BEFORE = {"metrics": [], "participations": []}
+AFTER = {
+    "metrics": [{"metric": "vorkath"}],
+    "participations": [
+        {
+            "player": {"displayName": "Iron Ada"},
+            "deltas": [{"metric": "vorkath", "values": {"gained": 12}}],
+        },
+        {
+            "player": {"displayName": "Stranger"},
+            "deltas": [{"metric": "vorkath", "values": {"gained": 50}}],
+        },
+    ],
+}
+
+
+async def _seed(engine: AsyncEngine, comp_id: int) -> tuple[int, int]:
+    event_id, team_id = await seed_team(engine, [])
+    async with AsyncSession(engine) as session:
+        event = await session.get(FrenzyEvent, event_id)
+        assert event is not None
+        event.wom_comp_id = comp_id
+        await session.execute(
+            update(FrenzyTemplate)
+            .where(FrenzyTemplate.id == event.template_id)
+            .values(milestones={"killcount": [VORKATH]})
+        )
+        await session.commit()
+    return event_id, team_id
+
+
+@pytest.mark.parametrize(("group_key", "status"), [("key", 200), (None, 409)])
+async def test_sync_adds_metric_then_scores(
+    staff_client: AsyncClient,
+    seed_engine: AsyncEngine,
+    monkeypatch: pytest.MonkeyPatch,
+    group_key: str | None,
+    status: int,
+) -> None:
+    monkeypatch.setattr(event_wom, "_WOM_GROUP_KEY", group_key)
+    comp_id = fresh_comp_id()
+    event_id, team_id = await _seed(seed_engine, comp_id)
+    details = AsyncMock(side_effect=[BEFORE, AFTER])
+    edit = AsyncMock(return_value={})
+
+    with (
+        patch.object(WiseOldManHandler, "get_competition_details", details),
+        patch.object(WiseOldManHandler, "edit_competition", edit),
+    ):
+        resp = await staff_client.post(f"/frenzy/events/{event_id}/sync-wom")
+
+    assert resp.status_code == status, resp.text
+    async with AsyncSession(seed_engine) as session:
+        team = await session.get(FrenzyTeam, team_id)
+        assert team is not None
+        progress: dict[str, Any] = team.milestone_progress
+    if status == 200:
+        edit.assert_awaited_once_with(
+            comp_id, {"metrics": ["vorkath"], "verificationCode": "key"}
+        )
+        assert progress == {"Vorkath": 12}
+    else:
+        assert progress == {}
+
+
+async def test_second_sync_waits_thirty_minutes(
+    staff_client: AsyncClient, seed_engine: AsyncEngine, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(event_wom, "_WOM_GROUP_KEY", "key")
+    event_id, _ = await _seed(seed_engine, fresh_comp_id())
+    details = AsyncMock(side_effect=[BEFORE, AFTER])
+
+    with (
+        patch.object(WiseOldManHandler, "get_competition_details", details),
+        patch.object(WiseOldManHandler, "edit_competition", AsyncMock()),
+    ):
+        first = await staff_client.post(f"/frenzy/events/{event_id}/sync-wom")
+        second = await staff_client.post(f"/frenzy/events/{event_id}/sync-wom")
+
+    assert (first.status_code, second.status_code) == (200, 429)
+    assert details.await_count == 2

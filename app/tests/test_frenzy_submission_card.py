@@ -7,7 +7,7 @@ from typing import Any
 import pytest
 
 from app.db.models import FrenzyTemplate
-from app.routers.frenzy._submission_card import card_problem
+from app.routers.frenzy._submission_card import WOM_TRACKED, card_problem
 from app.tests._frenzy_card import ACTIVITIES, MILESTONES, TIERS
 
 CARD = FrenzyTemplate(tiers=TIERS, activities=ACTIVITIES, milestones=MILESTONES)
@@ -28,11 +28,12 @@ HEAD = {"tier": "Tier 1", "source_name": "Vorkath", "item_name": "Vorkath's head
             "The quantity must be a whole number of 1 or more.",
         ),
         ("item", {"source_name": "Vorkath"}, "The tier is not on the card."),
-        ("activity", {"name": "Wintertodt", "value": 0}, None),
+        ("activity", {"name": "Barbarian Assault", "value": 0}, None),
         ("activity", {"name": "Tempoross", "value": 3}, "The name is not on the card."),
+        ("activity", {"name": "Wintertodt", "value": 3}, WOM_TRACKED),
         (
             "activity",
-            {"name": "Wintertodt"},
+            {"name": "Barbarian Assault"},
             "The value must be a whole number of 0 or more.",
         ),
         ("milestone", {"name": "Total level", "value": 1500}, None),

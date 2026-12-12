@@ -37,6 +37,7 @@ _ALL_SERVICE_KEYS: list[str] = [
     "party_expiry",
     "efficiency_rates",
     "frenzy_draft_live",
+    "frenzy_wom_sync",
 ]
 
 

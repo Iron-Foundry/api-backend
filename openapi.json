@@ -17152,7 +17152,7 @@
     },
     "/frenzy/events/{event_id}/sync-wom": {
       "post": {
-        "description": "Pull teams, participants, and dates from the linked WOM competition.",
+        "description": "Sync the linked competition: our metrics and teams to WOM, its dates and gains to us.\n\nAdds any metric the card's tracked activities and milestones or the leaderboards\nneed, and gives a team competition our teams and players when they differ. 409\nwhen WOM needs a change and no group key is set. 429 when the competition was\nread in the last 30 minutes, by this route or the background sync.",
         "operationId": "sync_event_from_wom_frenzy_events__event_id__sync_wom_post",
         "parameters": [
           {
@@ -17505,6 +17505,56 @@
           }
         ],
         "summary": "Put Team Priorities",
+        "tags": [
+          "frenzy"
+        ]
+      }
+    },
+    "/frenzy/events/{event_id}/wom-competition": {
+      "post": {
+        "description": "Create a WOM team competition for the event and link it.\n\nThe title is the event's name, the teams and players are ours, and the metrics\nare those the card tracks (overall when none). It starts now, or at the event's\nstart when that is later, and ends at the event's end. 409 when the event already\nhas a competition, no group key is set or no team has players. 422 without an end\nin the future. 502 when WOM refuses.",
+        "operationId": "create_wom_competition_frenzy_events__event_id__wom_competition_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "event_id",
+            "required": true,
+            "schema": {
+              "title": "Event Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Create Wom Competition Frenzy Events  Event Id  Wom Competition Post",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "DiscordJWT": []
+          }
+        ],
+        "summary": "Create Wom Competition",
         "tags": [
           "frenzy"
         ]

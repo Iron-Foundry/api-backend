@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import re
 from datetime import UTC, datetime
 from typing import Any
 
@@ -11,22 +10,32 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 from valkey.asyncio import Valkey
 
-from app.db.models import FrenzyEvent, FrenzyTeam
+from app.db.models import FrenzyEvent, FrenzyTemplate
 from app.dependencies import get_session, get_valkey
 from app.services.http import WiseOldManHandler
 from app.services.page_permissions import require_page_permission
 
-from ._constants import _LB_FRESH_KEY, _WOM_API_KEY, _WOM_DISCORD_CONTACT
+from ._constants import (
+    _LB_FRESH_KEY,
+    _WOM_API_KEY,
+    _WOM_DISCORD_CONTACT,
+    _WOM_GROUP_KEY,
+)
 from ._discord_standings import sync_and_redraw
 from ._osrs_cache import _build_lb_cache
+from ._wom_read_gap import claim_read, minutes_to_next_read
+from ._wom_roster import load_roster
+from ._wom_sync import (
+    WomKeyMissingError,
+    apply_wom_progress,
+    competition_details,
+    needed_metrics,
+    push_teams,
+)
 
 router = APIRouter()
 
 _PERM = Depends(require_page_permission("frenzy.admin", "edit"))
-
-
-def _slugify(name: str) -> str:
-    return re.sub(r"^-|-$", "", re.sub(r"[^a-z0-9]+", "-", name.lower()))
 
 
 @router.post("/events/{event_id}/sync-wom")
@@ -36,7 +45,13 @@ async def sync_event_from_wom(
     valkey: Valkey = Depends(get_valkey),
     _perm: None = _PERM,
 ) -> dict[str, Any]:
-    """Pull teams, participants, and dates from the linked WOM competition."""
+    """Sync the linked competition: our metrics and teams to WOM, its dates and gains to us.
+
+    Adds any metric the card's tracked activities and milestones or the leaderboards
+    need, and gives a team competition our teams and players when they differ. 409
+    when WOM needs a change and no group key is set. 429 when the competition was
+    read in the last 30 minutes, by this route or the background sync.
+    """
     event = (
         await session.execute(select(FrenzyEvent).where(FrenzyEvent.id == event_id))
     ).scalar_one_or_none()
@@ -44,72 +59,43 @@ async def sync_event_from_wom(
         raise HTTPException(404, "Event not found.")
     if not event.wom_comp_id:
         raise HTTPException(400, "Event has no WOM competition ID set.")
+    template = await session.get(FrenzyTemplate, event.template_id)
+    if template is None:
+        raise HTTPException(409, "The event has no card.")
+    if not await claim_read(valkey, event.wom_comp_id):
+        wait = await minutes_to_next_read(valkey, event.wom_comp_id)
+        raise HTTPException(
+            429, f"Synced in the last 30 minutes. Try again in {wait} min."
+        )
 
+    needed = needed_metrics(event, template)
     async with WiseOldManHandler(
         api_key=_WOM_API_KEY, discord_contact=_WOM_DISCORD_CONTACT, timeout=15.0
     ) as wom:
-        comp = await wom.get_competition_details(event.wom_comp_id)
+        try:
+            comp = await competition_details(
+                wom, event.wom_comp_id, needed, _WOM_GROUP_KEY
+            )
+            comp = await push_teams(session, event, wom, comp, _WOM_GROUP_KEY)
+        except WomKeyMissingError as exc:
+            raise HTTPException(409, str(exc)) from exc
 
-    now = datetime.now(UTC)
     if comp.get("startsAt"):
         event.starts_at = datetime.fromisoformat(
             comp["startsAt"].replace("Z", "+00:00")
         )
     if comp.get("endsAt"):
         event.ends_at = datetime.fromisoformat(comp["endsAt"].replace("Z", "+00:00"))
-    event.updated_at = now
+    event.updated_at = datetime.now(UTC)
 
-    synced_teams: list[dict[str, Any]] = []
-    if comp.get("type") == "team":
-        teams_map: dict[str, list[str]] = {}
-        for p in comp.get("participations", []):
-            t_name = p.get("teamName", "")
-            rsn = (p.get("player") or {}).get("displayName", "")
-            if t_name and rsn:
-                teams_map.setdefault(t_name, []).append(rsn)
-
-        existing = {
-            t.slug: t
-            for t in (
-                await session.execute(
-                    select(FrenzyTeam).where(FrenzyTeam.event_id == event_id)
-                )
-            )
-            .scalars()
-            .all()
-        }
-
-        for i, (team_name, participants) in enumerate(teams_map.items()):
-            slug = _slugify(team_name)
-            if slug in existing:
-                existing[slug].participants = participants
-                existing[slug].updated_at = now
-            else:
-                session.add(
-                    FrenzyTeam(
-                        event_id=event_id,
-                        name=team_name,
-                        slug=slug,
-                        icon_url=None,
-                        sort_order=i,
-                        participants=participants,
-                        item_progress={},
-                        activity_progress={},
-                        milestone_progress={},
-                        updated_at=now,
-                    )
-                )
-            synced_teams.append(
-                {"name": team_name, "slug": slug, "participants": participants}
-            )
-
+    await apply_wom_progress(session, event, template, comp)
+    teams = {team.name for _, team in await load_roster(session, event_id)}
     await session.commit()
     await sync_and_redraw(session, valkey, event_id)
     return {
         "starts_at": event.starts_at.isoformat() if event.starts_at else None,
         "ends_at": event.ends_at.isoformat() if event.ends_at else None,
-        "teams_synced": len(synced_teams),
-        "teams": synced_teams,
+        "teams_synced": len(teams),
     }
 
 

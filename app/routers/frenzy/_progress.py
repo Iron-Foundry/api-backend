@@ -85,8 +85,13 @@ async def _recompute_team_progress(session: AsyncSession, team: FrenzyTeam) -> N
     )
 
     team.item_progress = item_progress
-    team.activity_progress = {n: sum(v.values()) for n, v in activity_by_player.items()}
-    team.milestone_progress = {
-        n: sum(v.values()) for n, v in milestone_by_player.items()
-    }
+    wom = team.wom_progress or {}
+    team.activity_progress = with_wom(activity_by_player, wom.get("activity", {}))
+    team.milestone_progress = with_wom(milestone_by_player, wom.get("milestone", {}))
     team.updated_at = datetime.now(UTC)
+
+
+def with_wom(by_player: PlayerValues, wom: dict[str, int]) -> dict[str, int]:
+    """Submitted totals for entries WOM does not track, and WOM's gains for the rest."""
+    submitted = {n: sum(v.values()) for n, v in by_player.items() if n not in wom}
+    return {**submitted, **wom}
