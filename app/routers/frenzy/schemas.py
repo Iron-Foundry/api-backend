@@ -6,7 +6,7 @@ from typing import Any
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from ._feed import WEBHOOK_PATTERN
-from ._wom_metrics import GROUP_SEPARATOR
+from ._wom_metrics import GROUP_MAX, GROUP_SEPARATOR
 
 # Discord allows 4000 display characters in one Components V2 message.
 RULES_MAX_LENGTH = 3800
@@ -26,13 +26,16 @@ class TemplateBody(BaseModel):
         """Refuse an activity or milestone name that appears twice, case ignored.
 
         Each boss of a group such as `Callisto / Artio` counts as its own name, so a
-        boss cannot count both alone and in a group.
+        boss cannot count both alone and in a group. A group holds at most GROUP_MAX.
         """
         entries = [*self.activities, *(m for v in self.milestones.values() for m in v)]
         seen: set[str] = set()
         for entry in entries:
             name = str(entry.get("name", "")) if isinstance(entry, dict) else ""
-            for part in (p.strip() for p in name.split(GROUP_SEPARATOR)):
+            parts = [p.strip() for p in name.split(GROUP_SEPARATOR)]
+            if len(parts) > GROUP_MAX:
+                raise ValueError(f"A group holds at most {GROUP_MAX} bosses.")
+            for part in parts:
                 if part and part.lower() in seen:
                     raise ValueError(f"The card names {part} more than once.")
                 seen.add(part.lower())

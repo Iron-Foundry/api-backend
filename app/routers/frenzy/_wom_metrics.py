@@ -20,6 +20,7 @@ _BY_NAME = {
 }
 
 GROUP_SEPARATOR = " / "
+GROUP_MAX = 3
 
 TrackedKey = tuple[str, str]
 

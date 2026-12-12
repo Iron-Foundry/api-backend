@@ -15,7 +15,7 @@ work is about to be pushed - not per component.
 
 ### Added
 
-- A frenzy KC milestone can group bosses, such as `Callisto / Artio`. The WOM sync adds the kills of each boss of the group towards the one milestone, and the linked competition gets each boss's metric. A submitted entry for a group is refused as WOM-tracked. A template that names a boss both alone and in a group is refused, so no kill counts twice.
+- A frenzy KC milestone can group bosses, such as `Callisto / Artio`. The WOM sync adds the kills of each boss of the group towards the one milestone, and the linked competition gets each boss's metric. A submitted entry for a group is refused as WOM-tracked. A template that names a boss both alone and in a group is refused, so no kill counts twice. A group holds at most 3 bosses.
 
 ### Fixed
 

@@ -15,6 +15,23 @@ def _entry(name: str) -> dict[str, Any]:
 
 
 @pytest.mark.parametrize(
+    ("name", "allowed"),
+    [
+        ("Callisto / Artio / Vorkath", True),
+        ("Callisto / Artio / Vorkath / Zulrah", False),
+    ],
+    ids=["three", "four"],
+)
+def test_group_holds_at_most_three(name: str, allowed: bool) -> None:
+    body = {"name": "Card", "milestones": {"killcount": [_entry(name)]}}
+    if allowed:
+        TemplateBody.model_validate(body)
+    else:
+        with pytest.raises(ValidationError, match="at most 3"):
+            TemplateBody.model_validate(body)
+
+
+@pytest.mark.parametrize(
     ("activities", "milestones", "unique"),
     [
         ([_entry("Wintertodt")], {"killcount": [_entry("Vorkath")]}, True),
