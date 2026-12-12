@@ -20,14 +20,14 @@ def _calc_item_points(item: dict[str, Any], obtained: int) -> int:
 _calc_item_pts = _calc_item_points
 
 
+TIER_KEYS = ("tier1", "tier2", "tier3", "tier4")
+
+
 def _calc_tier_entry_points(entry: dict[str, Any], current_value: float) -> int:
-    tiers_done = sum(
-        1
-        for t in ["tier1", "tier2", "tier3", "tier4"]
-        if current_value >= entry.get(t, 0)
-    )
-    base = entry.get("point_step", 0) * tiers_done
-    if current_value >= entry.get("tier4", 0) and tiers_done == 4:
+    """The sum of each reached tier's own points; all four reached apply the multiplier."""
+    reached = [t for t in TIER_KEYS if current_value >= entry.get(t, 0)]
+    base = sum(entry.get(f"{t}_points", 0) for t in reached)
+    if len(reached) == len(TIER_KEYS):
         return round_half_up(base * entry.get("multiplier", 1))
     return round_half_up(base)
 

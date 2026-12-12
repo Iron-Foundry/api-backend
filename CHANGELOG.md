@@ -35,6 +35,7 @@ work is about to be pushed - not per component.
 
 ### Changed
 
+- A frenzy activity or milestone scores each reached tier's own points, `tier1_points` to `tier4_points`, in place of one `point_step` for all four tiers. All four tiers reached still apply the multiplier. Migration `0080` copies each `point_step` into the four tier points of every template and template version, so current scores do not move. A template carries `points_per_ehb`, the points per efficient hour that the editor fills the tier points from.
 - A ClanSocket drop is sure, and approved where the event trusts ClanSocket, when its source matches the card name, one of the card's `game_sources` or the item's rate source. It is also sure when the item is on one card only. An item on several cards whose sources all disagree waits for staff review.
 - A frenzy item's `required` is the number of copies that score its points, and `duplicate_required` is the number of copies after those that score half. Each copy adds its points, so 1 of 6 scores once. A `duplicate_required` of 0 gives no duplicate points. The stored item points stay as they are.
 - `POST /frenzy/events/{id}/submissions` refuses with 422 a payload that names no entry on the event's card: an unknown tier, source, item, activity or milestone, a quantity under 1, or a value under 0. The detail names the first problem.

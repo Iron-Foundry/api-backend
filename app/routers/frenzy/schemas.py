@@ -14,6 +14,7 @@ RULES_MAX_LENGTH = 3800
 class TemplateBody(BaseModel):
     name: str
     description: str | None = None
+    points_per_ehb: float | None = Field(default=None, gt=0, le=100_000)
     tiers: dict[str, Any] = {}
     activities: list[Any] = []
     milestones: dict[str, Any] = {}

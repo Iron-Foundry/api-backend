@@ -21,8 +21,16 @@ TIERS: dict[str, Any] = {
     }
 }
 ACTIVITIES: list[Any] = [
-    {"name": "Wintertodt", "point_step": 5, "tier1": 10, "tier2": 20, "tier3": 30}
+    {
+        "name": "Wintertodt",
+        "tier1": 10,
+        "tier2": 20,
+        "tier3": 30,
+        "tier1_points": 5,
+        "tier2_points": 5,
+        "tier3_points": 5,
+    }
 ]
 MILESTONES: dict[str, Any] = {
-    "Skilling": [{"name": "Total level", "point_step": 5, "tier1": 1500}]
+    "Skilling": [{"name": "Total level", "tier1": 1500, "tier1_points": 5}]
 }

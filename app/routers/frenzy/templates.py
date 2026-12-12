@@ -60,6 +60,7 @@ async def create_template(
     tmpl = FrenzyTemplate(
         name=body.name,
         description=body.description,
+        points_per_ehb=body.points_per_ehb,
         tiers=assign_item_points(body.tiers),
         activities=body.activities,
         milestones=body.milestones,
@@ -86,6 +87,7 @@ async def get_template(
         "id": tmpl.id,
         "name": tmpl.name,
         "description": tmpl.description,
+        "points_per_ehb": tmpl.points_per_ehb,
         "tiers": tmpl.tiers,
         "activities": tmpl.activities,
         "milestones": tmpl.milestones,
@@ -111,6 +113,7 @@ async def update_template(
     session.add(snapshot(tmpl, next_ver, int(current_user["sub"]), now))
     tmpl.name = body.name
     tmpl.description = body.description
+    tmpl.points_per_ehb = body.points_per_ehb
     tmpl.tiers = assign_item_points(body.tiers)
     tmpl.activities = body.activities
     tmpl.milestones = body.milestones
