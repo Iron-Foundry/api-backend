@@ -14610,7 +14610,7 @@
     },
     "/frenzy/clansocket/batches": {
       "post": {
-        "description": "Store each drop of a signed OSRSClans batch as a frenzy item submission.\n\nA drop whose item and source match a card is approved when the event trusts\n`clansocket`. A drop whose item matches a card under another source waits\nfor staff review. A frame's `member`, an `identity` event, or the clan's\nproven members on OSRSClans name the account. A card drop from an account\nwith no name yet waits until one names it. A\nretried delivery adds nothing. Each event that gains a\nsubmission redraws its Discord standings card and posts to its feed webhook.\nAn approved drop is announced to the clan in game, and a held one goes to\nthe player alone.",
+        "description": "Store each drop of a signed OSRSClans batch as a frenzy item submission.\n\nA drop whose item and source match a card is approved when the event trusts\n`clansocket`. A drop whose item matches a card under another source waits\nfor staff review. A frame's `member`, an `identity` event, or the clan's\nproven members on OSRSClans name the account. A card drop from an account\nwith no name yet waits until one names it. A frame the client models refuse\nis logged and skipped, and an `identity` frame among them still names its\naccount. A\nretried delivery adds nothing. Each event that gains a\nsubmission redraws its Discord standings card and posts to its feed webhook.\nAn approved drop is announced to the clan in game, and a held one goes to\nthe player alone.",
         "operationId": "take_clansocket_batch_frenzy_clansocket_batches_post",
         "requestBody": {
           "content": {
@@ -14649,7 +14649,7 @@
             "description": "`X-OSRSClans-Signature` does not match the destination secret, or `X-OSRSClans-Timestamp` is more than five minutes old."
           },
           "422": {
-            "description": "The body is not a ClanSocket batch."
+            "description": "The body has no `events` list."
           }
         },
         "summary": "Take a ClanSocket batch from OSRSClans",

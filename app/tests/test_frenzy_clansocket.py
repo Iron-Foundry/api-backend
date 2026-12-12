@@ -1,11 +1,17 @@
 from __future__ import annotations
 
+import os
 from collections.abc import Callable
 from unittest.mock import MagicMock
 
 import pytest
 from httpx2 import AsyncClient
-from osrsclans.destinations import DELIVERY_HEADER, TIMESTAMP_HEADER
+from osrsclans.destinations import (
+    DELIVERY_HEADER,
+    SIGNATURE_HEADER,
+    TIMESTAMP_HEADER,
+    batch_signature,
+)
 
 from app.tests._clansocket_shapes import identity_frame, signed_request
 
@@ -25,7 +31,10 @@ def _no_delivery(body: bytes, headers: dict[str, str]) -> tuple[bytes, dict[str,
 
 
 def _not_a_batch(body: bytes, headers: dict[str, str]) -> tuple[bytes, dict[str, str]]:
-    return signed_request([{"event": "loot"}], "d-1")
+    raw = b'{"frames":[]}'
+    secret = os.environ["CLANSOCKET_DESTINATION_SECRET"]
+    signature = batch_signature(secret, int(headers[TIMESTAMP_HEADER]), raw)
+    return raw, {**headers, SIGNATURE_HEADER: signature}
 
 
 @pytest.mark.parametrize(

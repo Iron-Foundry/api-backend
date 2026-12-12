@@ -23,4 +23,4 @@ EXPOSE 8000
 # the deployed code. The entrypoint runs once per container, before gunicorn
 # forks its workers, so migrations run a single time. exec keeps gunicorn as the
 # foreground process for correct signal handling.
-CMD ["sh", "-c", "uv run alembic upgrade head && exec uv run gunicorn app.main:app --workers 3 --worker-class uvicorn.workers.UvicornWorker --bind 0.0.0.0:8000"]
+CMD ["sh", "-c", "uv run alembic upgrade head && exec uv run gunicorn app.main:app --workers 3 --worker-class uvicorn.workers.UvicornWorker --bind 0.0.0.0:8000 --access-logfile -"]

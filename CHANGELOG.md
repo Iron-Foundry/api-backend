@@ -15,6 +15,9 @@ work is about to be pushed - not per component.
 
 ### Fixed
 
+- `POST /frenzy/clansocket/batches` refused a whole batch with 422 when one frame was outside the client's strict models: an `identity` without `sessionStart`, or an event type or account type the client does not know. OSRSClans then dropped all frames of that batch, loot included. The route now reads each frame alone, logs and skips a refused frame, and keeps the name of a refused `identity` frame. A 422 means only that the body has no `events` list.
+- Each refused ClanSocket batch now logs its reason, and gunicorn writes an access log line for each request.
+
 - A ClanSocket drop from an account with no `identity` event yet is no longer lost. A drop with an item on an active card waits in `clansocket_held_loot` (migration `0078`). The drop scores when an `identity` event names the account, if it is inside the event window. A held drop older than 30 days is removed. One `DELETE ... RETURNING` claims the held drops, so two workers never score the same drop twice.
 - A frenzy game line removes `<` and `>` from the RSN, the item, the drop source and the staff note. Text from a player cannot add colour or icon tags to a line the clan sees.
 - A frenzy multiplier never unlocked. Its requirement names bare items, but team progress is keyed `tier.source.item`, so the lookup always found 0. Scoring now sums each item name over all cards, and one of each required item unlocks the multiplier, whatever count the card asks for.

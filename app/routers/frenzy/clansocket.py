@@ -58,7 +58,7 @@ class ClansocketBatchOut(BaseModel):
                 f"or `{TIMESTAMP_HEADER}` is more than five minutes old."
             )
         },
-        422: {"description": "The body is not a ClanSocket batch."},
+        422: {"description": "The body has no `events` list."},
     },
 )
 async def take_clansocket_batch(
@@ -72,7 +72,9 @@ async def take_clansocket_batch(
     `clansocket`. A drop whose item matches a card under another source waits
     for staff review. A frame's `member`, an `identity` event, or the clan's
     proven members on OSRSClans name the account. A card drop from an account
-    with no name yet waits until one names it. A
+    with no name yet waits until one names it. A frame the client models refuse
+    is logged and skipped, and an `identity` frame among them still names its
+    account. A
     retried delivery adds nothing. Each event that gains a
     submission redraws its Discord standings card and posts to its feed webhook.
     An approved drop is announced to the clan in game, and a held one goes to
@@ -82,7 +84,7 @@ async def take_clansocket_batch(
     delivery_id = request.headers.get(DELIVERY_HEADER)
     if not delivery_id:
         raise HTTPException(400, f"The batch has no {DELIVERY_HEADER} header.")
-    taken = await take_batch(session, delivery_id, batch.events, datetime.now(UTC))
+    taken = await take_batch(session, delivery_id, batch, datetime.now(UTC))
     await session.commit()
     if taken is None:
         return ClansocketBatchOut(duplicate=True, submissions=0)

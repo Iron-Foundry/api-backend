@@ -1,6 +1,5 @@
 from __future__ import annotations
 
-from collections.abc import Sequence
 from datetime import datetime, timedelta
 
 from loguru import logger
@@ -12,6 +11,8 @@ from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.db.models import ClansocketAccount, ClansocketDelivery
+
+from ._clansocket_batch import ClansocketBatch
 
 # OSRSClans sends a failed batch again after 1, 5 and 30 minutes, then drops it.
 DELIVERY_KEEP = timedelta(days=1)
@@ -60,30 +61,29 @@ def _member_rsn(frame: ClanSocketEventFrame) -> str | None:
         return None
 
 
-def _frame_rsns(
-    frames: Sequence[ClanSocketEventFrame],
-) -> dict[str, tuple[str, datetime]]:
+def _frame_rsns(batch: ClansocketBatch) -> dict[str, tuple[str, datetime]]:
     named: dict[str, tuple[str, datetime]] = {}
-    for frame in frames:
+    for frame in batch.frames:
         rsn = _member_rsn(frame)
         if rsn is not None and frame.account_hash:
             named[frame.account_hash] = (rsn, frame.received_at)
-    for frame in frames:
+    for loose in batch.loose_identities:
+        named[loose.account_hash] = (loose.rsn, loose.received_at)
+    for frame in batch.frames:
         if isinstance(frame.data, IdentityEvent):
             named[frame.data.account_hash] = (frame.data.rsn, frame.received_at)
     return named
 
 
-async def note_identities(
-    session: AsyncSession, frames: Sequence[ClanSocketEventFrame]
-) -> None:
+async def note_identities(session: AsyncSession, batch: ClansocketBatch) -> None:
     """Store the RSN each frame names for its account hash.
 
-    An `identity` event wins over a frame's `member` in the same batch.
+    An `identity` event wins over a frame's `member` in the same batch, and so
+    does an `identity` frame the client models refused.
     """
     newest = {
         account_hash: {"account_hash": account_hash, "rsn": rsn, "seen_at": seen_at}
-        for account_hash, (rsn, seen_at) in _frame_rsns(frames).items()
+        for account_hash, (rsn, seen_at) in _frame_rsns(batch).items()
     }
     if not newest:
         return
