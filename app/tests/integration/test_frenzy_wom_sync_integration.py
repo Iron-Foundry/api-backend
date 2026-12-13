@@ -5,6 +5,7 @@ from __future__ import annotations
 from typing import Any
 from unittest.mock import AsyncMock, patch
 
+import httpx2
 import pytest
 from httpx2 import AsyncClient
 from sqlalchemy import update
@@ -82,6 +83,44 @@ async def test_sync_adds_metric_then_scores(
         assert progress == {"Vorkath": 12}
     else:
         assert progress == {}
+
+
+async def test_refused_metric_change_still_scores(
+    staff_client: AsyncClient, seed_engine: AsyncEngine, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(event_wom, "_WOM_GROUP_KEY", "key")
+    event_id, team_id = await _seed(seed_engine, fresh_comp_id())
+    async with AsyncSession(seed_engine) as session:
+        event = await session.get(FrenzyEvent, event_id)
+        assert event is not None
+        zulrah = {"name": "Zulrah", "tier1": 10, "tier1_points": 5}
+        await session.execute(
+            update(FrenzyTemplate)
+            .where(FrenzyTemplate.id == event.template_id)
+            .values(milestones={"killcount": [VORKATH, zulrah]})
+        )
+        await session.commit()
+    url = "https://api.wiseoldman.net/v2/competitions/1"
+    refusal = httpx2.Response(400, request=httpx2.Request("PUT", url))
+    edit = AsyncMock(
+        side_effect=httpx2.HTTPStatusError(
+            "400", request=refusal.request, response=refusal
+        )
+    )
+
+    with (
+        patch.object(
+            WiseOldManHandler, "get_competition_details", AsyncMock(return_value=AFTER)
+        ),
+        patch.object(WiseOldManHandler, "edit_competition", edit),
+    ):
+        resp = await staff_client.post(f"/frenzy/events/{event_id}/sync-wom")
+
+    assert resp.status_code == 200, resp.text
+    async with AsyncSession(seed_engine) as session:
+        team = await session.get(FrenzyTeam, team_id)
+        assert team is not None
+        assert team.milestone_progress == {"Vorkath": 12, "Zulrah": 0}
 
 
 async def test_second_sync_waits_thirty_minutes(

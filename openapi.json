@@ -2252,7 +2252,7 @@
         "type": "object"
       },
       "FrenzySignupOut": {
-        "description": "One signup in the staff list.",
+        "description": "One signup in the staff list. `team_id` is null while the signup is unplaced.",
         "properties": {
           "account_id": {
             "anyOf": [
@@ -2293,6 +2293,17 @@
             "title": "Signed Up At",
             "type": "string"
           },
+          "team_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Team Id"
+          },
           "wants_captain": {
             "title": "Wants Captain",
             "type": "boolean"
@@ -2300,6 +2311,7 @@
         },
         "required": [
           "id",
+          "team_id",
           "wants_captain",
           "discord_user_id",
           "discord_username",
@@ -6080,6 +6092,21 @@
           "leaf_keys"
         ],
         "title": "SubmissionCreateBody",
+        "type": "object"
+      },
+      "SubmissionCredit": {
+        "additionalProperties": false,
+        "description": "The signup a submission is credited to.",
+        "properties": {
+          "signup_id": {
+            "title": "Signup Id",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "signup_id"
+        ],
+        "title": "SubmissionCredit",
         "type": "object"
       },
       "SubmissionPatch": {
@@ -14595,7 +14622,7 @@
     },
     "/frenzy/active/history": {
       "get": {
-        "description": "All teams' cumulative points over time - used for rank-over-time chart.",
+        "description": "All teams' cumulative points over time, each step with the player it came from.",
         "operationId": "get_event_history_frenzy_active_history_get",
         "responses": {
           "200": {
@@ -17145,6 +17172,75 @@
           }
         ],
         "summary": "Patch Submission",
+        "tags": [
+          "frenzy"
+        ]
+      }
+    },
+    "/frenzy/events/{event_id}/submissions/{submission_id}/credit": {
+      "put": {
+        "description": "Credit a submission to another signup on the submission's team.\n\nThe submission takes the signup's Discord user and RSN. Its status, its card\nitem and the team's points stay the same. 422 when the signup is on another\nteam or in another event.",
+        "operationId": "put_submission_credit_frenzy_events__event_id__submissions__submission_id__credit_put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "event_id",
+            "required": true,
+            "schema": {
+              "title": "Event Id",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "path",
+            "name": "submission_id",
+            "required": true,
+            "schema": {
+              "title": "Submission Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SubmissionCredit"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Put Submission Credit Frenzy Events  Event Id  Submissions  Submission Id  Credit Put",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "DiscordJWT": []
+          }
+        ],
+        "summary": "Put Submission Credit",
         "tags": [
           "frenzy"
         ]

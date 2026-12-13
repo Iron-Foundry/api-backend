@@ -42,6 +42,7 @@ async def list_signups(
     items = [
         FrenzySignupOut(
             id=s.id,
+            team_id=s.team_id,
             wants_captain=s.wants_captain,
             discord_user_id=str(s.discord_user_id),
             discord_username=name,

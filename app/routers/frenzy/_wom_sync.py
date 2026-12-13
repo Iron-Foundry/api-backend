@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from typing import Any
 
+import httpx2
 from loguru import logger
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -13,7 +14,7 @@ from app.services.http import WiseOldManHandler
 
 from ._progress import _recompute_team_progress
 from ._wom_gains import team_metric_gains, wom_progress
-from ._wom_metrics import tracked_entries
+from ._wom_metrics import known_metrics, tracked_entries
 from ._wom_roster import (
     desired_teams,
     link_players,
@@ -33,9 +34,9 @@ def _held_metrics(details: dict[str, Any]) -> list[str]:
 
 
 def needed_metrics(event: FrenzyEvent, template: FrenzyTemplate) -> set[str]:
-    """The metrics the tracked activities, milestones and leaderboards read."""
+    """The WOM metrics the tracked activities, milestones and leaderboards read."""
     tracked = {m for metrics in tracked_entries(template).values() for m in metrics}
-    return tracked | set(event.leaderboard_metrics or [])
+    return tracked | known_metrics(event.leaderboard_metrics or [])
 
 
 async def competition_details(
@@ -53,10 +54,28 @@ async def competition_details(
     if not group_key:
         raise WomKeyMissingError(f"The competition lacks {', '.join(missing)}.")
     logger.info("frenzy wom sync: adding {} to competition {}", missing, comp_id)
-    await wom.edit_competition(
-        comp_id, {"metrics": held + missing, "verificationCode": group_key}
-    )
+    payload = {"metrics": held + missing, "verificationCode": group_key}
+    if not await _is_edited(wom, comp_id, payload):
+        return details
     return await wom.get_competition_details(comp_id)
+
+
+async def _is_edited(
+    wom: WiseOldManHandler, comp_id: int, payload: dict[str, Any]
+) -> bool:
+    # The progress read does not depend on the edit, so a refused edit is logged
+    # with WOM's reply and the sync goes on with what the competition holds.
+    try:
+        await wom.edit_competition(comp_id, payload)
+    except httpx2.HTTPStatusError as exc:
+        logger.warning(
+            "frenzy wom sync: WOM refused the edit of competition {} ({}): {}",
+            comp_id,
+            exc.response.status_code,
+            exc.response.text[:500],
+        )
+        return False
+    return True
 
 
 async def push_teams(
@@ -80,9 +99,9 @@ async def push_teams(
     if not group_key:
         raise WomKeyMissingError("The competition's teams differ and no key is set.")
     logger.info("frenzy wom sync: updating teams of competition {}", event.wom_comp_id)
-    await wom.edit_competition(
-        event.wom_comp_id, {"teams": desired, "verificationCode": group_key}
-    )
+    payload = {"teams": desired, "verificationCode": group_key}
+    if not await _is_edited(wom, event.wom_comp_id, payload):
+        return details
     details = await wom.get_competition_details(event.wom_comp_id)
     link_players([s for s, _ in pairs], details)
     return details

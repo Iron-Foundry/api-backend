@@ -60,9 +60,10 @@ class MyFrenzySignup(BaseModel):
 
 
 class FrenzySignupOut(BaseModel):
-    """One signup in the staff list."""
+    """One signup in the staff list. `team_id` is null while the signup is unplaced."""
 
     id: int
+    team_id: int | None
     wants_captain: bool
     discord_user_id: str
     discord_username: str | None

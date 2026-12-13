@@ -1,55 +1,19 @@
+"""Public route: one team's points history in the active frenzy event."""
+
 from __future__ import annotations
 
-import json
 from typing import Any
 
-from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
-from valkey.asyncio import Valkey
 
 from app.db.models import FrenzyEvent, FrenzySubmission, FrenzyTeam, FrenzyTemplate
-from app.dependencies import get_session, get_valkey
+from app.dependencies import get_session
 
-from ._constants import _LB_FRESH_KEY, _LB_STALE_KEY
-from ._osrs_cache import _build_lb_cache
 from ._scoring import _calc_item_pts, _compute_scores_from_progress
 
 router = APIRouter()
-
-
-@router.get("/leaderboards")
-async def get_leaderboards(
-    background_tasks: BackgroundTasks,
-    session: AsyncSession = Depends(get_session),
-    valkey: Valkey = Depends(get_valkey),
-) -> dict[str, Any]:
-    """Leaderboard data with Valkey stale-while-revalidate."""
-    event = (
-        await session.execute(
-            select(FrenzyEvent).where(FrenzyEvent.is_active.is_(True))
-        )
-    ).scalar_one_or_none()
-
-    metrics: list[str] = []
-    wom_comp_id: int | None = None
-    if event:
-        metrics = event.leaderboard_metrics or []
-        wom_comp_id = event.wom_comp_id
-
-    fresh = await valkey.get(_LB_FRESH_KEY)
-    if fresh:
-        return {"data": json.loads(fresh), "pending_metrics": []}
-
-    stale = await valkey.get(_LB_STALE_KEY)
-    if stale:
-        background_tasks.add_task(_build_lb_cache, valkey, wom_comp_id, metrics)
-        return {"data": json.loads(stale), "pending_metrics": [], "stale": True}
-
-    if metrics:
-        background_tasks.add_task(_build_lb_cache, valkey, wom_comp_id, metrics)
-
-    return {"data": [], "pending_metrics": metrics, "stale": False}
 
 
 @router.get("/active/teams/{team_slug}/history")
@@ -156,88 +120,4 @@ async def get_team_history(
         "team_slug": team_slug,
         "series": points_series,
         "player_contribution": player_contribution,
-    }
-
-
-@router.get("/active/history")
-async def get_event_history(
-    session: AsyncSession = Depends(get_session),
-) -> dict[str, Any]:
-    """All teams' cumulative points over time - used for rank-over-time chart."""
-    event = (
-        await session.execute(
-            select(FrenzyEvent).where(FrenzyEvent.is_active.is_(True))
-        )
-    ).scalar_one_or_none()
-    if event is None:
-        raise HTTPException(404, "No active frenzy event.")
-
-    teams = (
-        (
-            await session.execute(
-                select(FrenzyTeam).where(FrenzyTeam.event_id == event.id)
-            )
-        )
-        .scalars()
-        .all()
-    )
-    template = (
-        await session.execute(
-            select(FrenzyTemplate).where(FrenzyTemplate.id == event.template_id)
-        )
-    ).scalar_one()
-
-    all_subs = (
-        (
-            await session.execute(
-                select(FrenzySubmission)
-                .where(
-                    FrenzySubmission.event_id == event.id,
-                    FrenzySubmission.status == "approved",
-                )
-                .order_by(FrenzySubmission.submitted_at)
-            )
-        )
-        .scalars()
-        .all()
-    )
-
-    item_states: dict[int, dict[str, int]] = {t.id: {} for t in teams}
-    act_states: dict[int, dict[str, dict[int, int]]] = {t.id: {} for t in teams}
-    mil_states: dict[int, dict[str, dict[int, int]]] = {t.id: {} for t in teams}
-    team_series: dict[int, list[dict[str, Any]]] = {t.id: [] for t in teams}
-
-    for sub in all_subs:
-        tid = sub.team_id
-        p = sub.payload or {}
-        if sub.submission_type == "item":
-            key = f"{p['tier']}.{p['source_name']}.{p['item_name']}"
-            item_states[tid][key] = item_states[tid].get(key, 0) + p.get("quantity", 1)
-        elif sub.submission_type == "activity":
-            name = p["name"]
-            uid = sub.discord_user_id
-            act_states[tid].setdefault(name, {})
-            act_states[tid][name][uid] = max(
-                act_states[tid][name].get(uid, 0), p.get("value", 0)
-            )
-        elif sub.submission_type == "milestone":
-            name = p["name"]
-            uid = sub.discord_user_id
-            mil_states[tid].setdefault(name, {})
-            mil_states[tid][name][uid] = max(
-                mil_states[tid][name].get(uid, 0), p.get("value", 0)
-            )
-
-        act_p = {n: sum(v.values()) for n, v in act_states[tid].items()}
-        mil_p = {n: sum(v.values()) for n, v in mil_states[tid].items()}
-        scores = _compute_scores_from_progress(template, item_states[tid], act_p, mil_p)
-        team_series[tid].append(
-            {"timestamp": sub.submitted_at.isoformat(), "total_points": scores["total"]}
-        )
-
-    return {
-        "teams": [
-            {"id": t.id, "name": t.name, "slug": t.slug, "series": team_series[t.id]}
-            for t in teams
-        ]
     }

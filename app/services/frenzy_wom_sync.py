@@ -66,31 +66,39 @@ class FrenzyWomSyncService:
         if not self._session_factory:
             return
         async with self._session_factory() as session:
-            events = (
-                await session.execute(
-                    select(FrenzyEvent).where(
-                        FrenzyEvent.is_active.is_(True),
-                        FrenzyEvent.wom_comp_id.is_not(None),
-                    )
+            rows = await session.execute(
+                select(FrenzyEvent.id, FrenzyEvent.wom_comp_id)
+                .where(
+                    FrenzyEvent.is_active.is_(True),
+                    FrenzyEvent.wom_comp_id.is_not(None),
                 )
-            ).scalars()
+                .order_by(FrenzyEvent.id)
+            )
+            targets = [(event_id, comp_id) for event_id, comp_id in rows.tuples()]
             async with WiseOldManHandler(
                 api_key=os.getenv("WOM_API_KEY"),
                 discord_contact=os.getenv("WOM_DISCORD_CONTACT"),
                 priority=WomPriority.NORMAL,
             ) as wom:
-                for event in list(events):
-                    if event.wom_comp_id is None or not await claim_read(
-                        self._valkey, event.wom_comp_id
-                    ):
+                for event_id, comp_id in targets:
+                    if comp_id is None or not await claim_read(self._valkey, comp_id):
                         continue
-                    teams = await sync_event_progress(
-                        session, event, wom, self._group_key
-                    )
-                    await session.commit()
-                    await publish_standings(session, self._valkey, event.id)
-                    logger.info(
-                        "FrenzyWomSyncService: event {} synced, {} teams",
-                        event.id,
-                        teams,
-                    )
+                    try:
+                        await self._sync_event(session, event_id, wom)
+                    except Exception as exc:
+                        # Events share no state, so one failed event must not skip the rest.
+                        await session.rollback()
+                        logger.warning(
+                            "FrenzyWomSyncService: event {} failed - {}", event_id, exc
+                        )
+
+    async def _sync_event(
+        self, session: AsyncSession, event_id: int, wom: WiseOldManHandler
+    ) -> None:
+        event = await session.get(FrenzyEvent, event_id)
+        if event is None:
+            return
+        teams = await sync_event_progress(session, event, wom, self._group_key)
+        await session.commit()
+        await publish_standings(session, self._valkey, event_id)
+        logger.info("FrenzyWomSyncService: event {} synced, {} teams", event_id, teams)

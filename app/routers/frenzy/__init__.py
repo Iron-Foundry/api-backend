@@ -8,10 +8,12 @@ from .discord_setup import router as discord_setup_router
 from .draft import router as draft_router
 from .draft_picks import router as draft_picks_router
 from .draft_subs import router as draft_subs_router
+from .event_history import router as event_history_router
 from .event_state import router as event_state_router
 from .event_wom import router as event_wom_router
 from .events import router as events_router
 from .history import router as history_router
+from .leaderboards import router as leaderboards_router
 from .my_submissions import router as my_submissions_router
 from .osrs_ref import router as osrs_ref_router
 from .public import router as public_router
@@ -21,6 +23,7 @@ from .public_team import router as public_team_router
 from .signup_list import router as signup_list_router
 from .signup_staff import router as signup_staff_router
 from .signups import router as signups_router
+from .submission_credit import router as submission_credit_router
 from .submission_list import router as submission_list_router
 from .submission_review import router as submission_review_router
 from .submissions import router as submissions_router
@@ -38,7 +41,9 @@ router.include_router(public_router)
 router.include_router(public_board_router)
 router.include_router(public_signups_router)
 router.include_router(public_team_router)
+router.include_router(leaderboards_router)
 router.include_router(history_router)
+router.include_router(event_history_router)
 router.include_router(osrs_ref_router)
 router.include_router(signups_router)
 router.include_router(draft_picks_router)
@@ -53,6 +58,7 @@ router.include_router(teams_router)
 router.include_router(submission_list_router)
 router.include_router(submissions_router)
 router.include_router(submission_review_router)
+router.include_router(submission_credit_router)
 router.include_router(my_submissions_router)
 router.include_router(team_plan_router)
 router.include_router(team_plan_staff_router)

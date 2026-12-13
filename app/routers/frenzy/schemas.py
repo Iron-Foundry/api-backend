@@ -109,6 +109,14 @@ class SubmissionPatch(BaseModel):
         }
 
 
+class SubmissionCredit(BaseModel):
+    """The signup a submission is credited to."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    signup_id: int
+
+
 class TeamBody(BaseModel):
     name: str
     slug: str

@@ -11,6 +11,7 @@ from typing import Any
 from loguru import logger
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
+from wom import Metric
 
 from app.db.models import ClanStats
 from app.services.clan_rank_sync import sync_wom_ranks
@@ -23,10 +24,10 @@ _WOM_API_KEY = os.getenv("WOM_API_KEY")
 _WOM_DISCORD_CONTACT = os.getenv("WOM_DISCORD_CONTACT")
 
 RAID_METRICS: dict[str, tuple[str, ...]] = {
-    "cox_kc": ("chambers_of_xeric", "chambers_of_xeric_challenge_mode"),
-    "tob_kc": ("theatre_of_blood", "theatre_of_blood_hard_mode"),
-    "toa_kc": ("tombs_of_amascut", "tombs_of_amascut_expert_mode"),
-    "tfa_kc": ("the_fractured_archive",),
+    "cox_kc": (Metric.ChambersOfXeric.value, Metric.ChambersOfXericChallenge.value),
+    "tob_kc": (Metric.TheatreOfBlood.value, Metric.TheatreOfBloodHard.value),
+    "toa_kc": (Metric.TombsOfAmascut.value, Metric.TombsOfAmascutExpert.value),
+    "tfa_kc": (Metric.TheFracturedArchive.value,),
 }
 
 

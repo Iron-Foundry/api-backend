@@ -72,6 +72,7 @@ async def test_member_signs_up_switches_and_withdraws(
     assert listed["total"] == 1
     assert listed["items"][0] | {"signed_up_at": None, "id": None} == {
         "id": None,
+        "team_id": None,
         "wants_captain": False,
         "discord_user_id": str(_MEMBER),
         "discord_username": "Signup Tester",

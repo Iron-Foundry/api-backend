@@ -2,18 +2,15 @@
 
 from __future__ import annotations
 
+import wom
+from loguru import logger
+
 from app.db.models import FrenzyTemplate
 
 from ._constants import _ACTIVITY_METRICS, _BOSS_METRICS
 
-SKILLS = frozenset(
-    {
-        "overall", "attack", "defence", "strength", "hitpoints", "ranged", "prayer",
-        "magic", "cooking", "woodcutting", "fletching", "fishing", "firemaking",
-        "crafting", "smithing", "mining", "herblore", "agility", "thieving",
-        "slayer", "farming", "runecrafting", "hunter", "construction", "sailing",
-    }
-)  # fmt: skip
+SKILLS = frozenset(m.value for m in wom.Skills)
+WOM_METRICS = frozenset(m.value for m in wom.Metric)
 _BY_NAME = {
     name.lower(): slug
     for slug, (name, _) in {**_BOSS_METRICS, **_ACTIVITY_METRICS}.items()
@@ -37,6 +34,18 @@ def metrics_for(name: str) -> tuple[str, ...]:
     metrics = [metric_for(part) for part in name.split(GROUP_SEPARATOR)]
     found = tuple(m for m in metrics if m is not None)
     return found if len(found) == len(metrics) else ()
+
+
+def known_metrics(names: list[str]) -> set[str]:
+    """The names that are WOM metrics. Each other name is logged and left out.
+
+    WOM refuses a whole competition edit for one unknown metric, so a stored old
+    name must not reach it.
+    """
+    unknown = sorted(set(names) - WOM_METRICS)
+    if unknown:
+        logger.warning("frenzy wom metrics: not WOM metrics, left out: {}", unknown)
+    return set(names) & WOM_METRICS
 
 
 def tracked_entries(template: FrenzyTemplate) -> dict[TrackedKey, tuple[str, ...]]:
