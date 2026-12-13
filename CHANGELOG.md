@@ -13,6 +13,10 @@ work is about to be pushed - not per component.
 
 ## [Unreleased]
 
+### Added
+
+- A frenzy card can carry a points `multiplier`. A template save scales the card's item points by it, on top of the tier multiplier. The drop rates, the kill rates and the points of all other cards stay the same.
+
 ### Fixed
 
 - Staff can clear a frenzy event's WOM competition. The event update skipped a `null` WOM competition, so an emptied field kept the old id, and Create WOM Competition stayed refused. A cleared or swapped competition also drops the teams' gains from the old competition.

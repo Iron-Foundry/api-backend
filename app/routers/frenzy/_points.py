@@ -26,9 +26,9 @@ def hours_per_drop(item: dict[str, Any]) -> float | None:
     return denom / kph
 
 
-def tier_multiplier(tier: dict[str, Any]) -> float:
-    """Return the tier's point multiplier, 1 when unset."""
-    value = tier.get("multiplier")
+def points_multiplier(entry: dict[str, Any]) -> float:
+    """Return the point multiplier of a tier or a card, 1 when unset."""
+    value = entry.get("multiplier")
     return float(value) if value else 1.0
 
 
@@ -50,7 +50,7 @@ def ordered_tiers(tiers: dict[str, Any]) -> list[tuple[str, dict[str, Any]]]:
 
 def _all_items(tiers: dict[str, Any]) -> list[tuple[dict[str, Any], float]]:
     return [
-        (item, tier_multiplier(tier))
+        (item, points_multiplier(tier) * points_multiplier(source))
         for tier in tiers.values()
         for source in tier.get("sources", [])
         for item in source.get("items", [])
@@ -71,8 +71,9 @@ def assign_item_points(tiers: dict[str, Any]) -> dict[str, Any]:
 
     An item's share follows its hours per drop. Full completion counts the
     duplicate, which scores half the base points, so the base points of all items
-    sum to the cap divided by 1.5. A tier's `multiplier` then scales its items'
-    points above that base. Event multipliers are outside the cap. An item with no
+    sum to the cap divided by 1.5. The `multiplier` of a tier and of a card then
+    scale their items' points above that base, and leave the shares of all other
+    items as they are. Event multipliers are outside the cap. An item with no
     drop rate or no kill rate scores 0. Each tier's `order` is set to its place.
     Budget and lock keys are dropped.
     """
