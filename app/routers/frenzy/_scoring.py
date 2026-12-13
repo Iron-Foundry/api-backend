@@ -66,6 +66,29 @@ def _unlocked_factors(
     return factors
 
 
+FRENZY_FACTOR = 1.25
+
+
+def _obtained(
+    tier_name: str,
+    source: dict[str, Any],
+    item: dict[str, Any],
+    progress: dict[str, Any],
+) -> int:
+    key = f"{tier_name}.{source.get('name', '')}.{item.get('name', '')}"
+    return int(progress.get(key, 0))
+
+
+def is_frenzy_card(
+    tier_name: str, source: dict[str, Any], item_progress: dict[str, Any]
+) -> bool:
+    """True when each item on the card has one copy, whatever its required count."""
+    items = source.get("items", [])
+    return bool(items) and all(
+        _obtained(tier_name, source, item, item_progress) >= 1 for item in items
+    )
+
+
 def _tier_points(
     template: FrenzyTemplate, item_progress: dict[str, Any]
 ) -> dict[str, int]:
@@ -74,17 +97,14 @@ def _tier_points(
     for tier_name, tier_data in ordered_tiers(template.tiers or {}):
         t_pts = 0
         for source in tier_data.get("sources", []):
-            src_name: str = source.get("name", "")
             src_pts = sum(
-                _calc_item_pts(
-                    item,
-                    item_progress.get(
-                        f"{tier_name}.{src_name}.{item.get('name', '')}", 0
-                    ),
-                )
+                _calc_item_pts(item, _obtained(tier_name, source, item, item_progress))
                 for item in source.get("items", [])
             )
-            t_pts += round_half_up(src_pts * factors.get(src_name, 1.0))
+            factor = factors.get(source.get("name", ""), 1.0)
+            if is_frenzy_card(tier_name, source, item_progress):
+                factor *= FRENZY_FACTOR
+            t_pts += round_half_up(src_pts * factor)
         tier_pts[tier_name] = t_pts
     return tier_pts
 

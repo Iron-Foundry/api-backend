@@ -15,6 +15,7 @@ work is about to be pushed - not per component.
 
 ### Added
 
+- All frenzy cards have a Frenzy multiplier of 1.25. A card scores 1.25 times its points once each of its items has one copy, on top of the other unlocked multipliers. An item that needs several copies counts after its first one, and duplicates do not count. The standings, the team scores and the history apply it.
 - A frenzy card can carry a points `multiplier`. A template save scales the card's item points by it, on top of the tier multiplier. The drop rates, the kill rates and the points of all other cards stay the same.
 
 ### Fixed
