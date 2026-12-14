@@ -10,9 +10,11 @@ import pytest
 from httpx2 import AsyncClient
 from sqlalchemy import update
 from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession
+from valkey.asyncio import Valkey
 
 from app.db.models import FrenzyEvent, FrenzyTeam, FrenzyTemplate
 from app.routers.frenzy import event_wom
+from app.routers.frenzy._wom_read_gap import claim_read
 from app.services.http import WiseOldManHandler
 from app.tests.integration._frenzy_clansocket_seed import seed_team
 from app.tests.integration._wom_ids import fresh_comp_id
@@ -123,19 +125,28 @@ async def test_refused_metric_change_still_scores(
         assert team.milestone_progress == {"Vorkath": 12, "Zulrah": 0}
 
 
-async def test_second_sync_waits_thirty_minutes(
-    staff_client: AsyncClient, seed_engine: AsyncEngine, monkeypatch: pytest.MonkeyPatch
+async def test_manual_sync_overrides_the_read_gap(
+    staff_client: AsyncClient,
+    seed_engine: AsyncEngine,
+    monkeypatch: pytest.MonkeyPatch,
+    _env: dict[str, str],
 ) -> None:
     monkeypatch.setattr(event_wom, "_WOM_GROUP_KEY", "key")
-    event_id, _ = await _seed(seed_engine, fresh_comp_id())
+    comp_id = fresh_comp_id()
+    event_id, _ = await _seed(seed_engine, comp_id)
+    valkey = Valkey.from_url(_env["valkey_uri"])
     details = AsyncMock(side_effect=[BEFORE, AFTER])
 
-    with (
-        patch.object(WiseOldManHandler, "get_competition_details", details),
-        patch.object(WiseOldManHandler, "edit_competition", AsyncMock()),
-    ):
-        first = await staff_client.post(f"/frenzy/events/{event_id}/sync-wom")
-        second = await staff_client.post(f"/frenzy/events/{event_id}/sync-wom")
+    try:
+        background_first = await claim_read(valkey, comp_id)
+        with (
+            patch.object(WiseOldManHandler, "get_competition_details", details),
+            patch.object(WiseOldManHandler, "edit_competition", AsyncMock()),
+        ):
+            manual = await staff_client.post(f"/frenzy/events/{event_id}/sync-wom")
+        background_after = await claim_read(valkey, comp_id)
+    finally:
+        await valkey.aclose()
 
-    assert (first.status_code, second.status_code) == (200, 429)
-    assert details.await_count == 2
+    assert manual.status_code == 200, manual.text
+    assert (background_first, background_after) == (True, False)

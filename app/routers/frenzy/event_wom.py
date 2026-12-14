@@ -23,7 +23,7 @@ from ._constants import (
 )
 from ._discord_standings import sync_and_redraw
 from ._osrs_cache import _build_lb_cache
-from ._wom_read_gap import claim_read, minutes_to_next_read
+from ._wom_read_gap import restart_read_gap
 from ._wom_roster import load_roster
 from ._wom_sync import (
     WomKeyMissingError,
@@ -49,8 +49,8 @@ async def sync_event_from_wom(
 
     Adds any metric the card's tracked activities and milestones or the leaderboards
     need, and gives a team competition our teams and players when they differ. 409
-    when WOM needs a change and no group key is set. 429 when the competition was
-    read in the last 30 minutes, by this route or the background sync.
+    when WOM needs a change and no group key is set. It reads WOM even inside the
+    background sync's 30 minutes, and restarts them.
     """
     event = (
         await session.execute(select(FrenzyEvent).where(FrenzyEvent.id == event_id))
@@ -62,11 +62,7 @@ async def sync_event_from_wom(
     template = await session.get(FrenzyTemplate, event.template_id)
     if template is None:
         raise HTTPException(409, "The event has no card.")
-    if not await claim_read(valkey, event.wom_comp_id):
-        wait = await minutes_to_next_read(valkey, event.wom_comp_id)
-        raise HTTPException(
-            429, f"Synced in the last 30 minutes. Try again in {wait} min."
-        )
+    await restart_read_gap(valkey, event.wom_comp_id)
 
     needed = needed_metrics(event, template)
     async with WiseOldManHandler(

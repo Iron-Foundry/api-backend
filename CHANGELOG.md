@@ -13,6 +13,10 @@ work is about to be pushed - not per component.
 
 ## [Unreleased]
 
+### Changed
+
+- The frenzy Sync button always reads the linked WOM competition, even when the background sync read it in the last 30 minutes. It restarts the 30 minutes, so the background sync waits 30 minutes from the manual read. The button no longer answers 429.
+
 ### Fixed
 
 - A frenzy milestone for Theatre of Blood: HM counts from the linked WOM competition. The boss and activity tables both hold that metric, and the activity name hid the boss name, so the sync skipped the milestone and it stayed at 0.

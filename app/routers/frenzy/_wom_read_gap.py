@@ -1,4 +1,5 @@
-"""One WOM read of a live competition per 30 minutes, shared by every worker and the Sync button."""
+"""The background sync reads a live competition at most once per 30 minutes, across
+every worker. The Sync button always reads and restarts the 30 minutes."""
 
 from __future__ import annotations
 
@@ -16,7 +17,6 @@ async def claim_read(valkey: Valkey, comp_id: int) -> bool:
     return bool(await valkey.set(_key(comp_id), "1", ex=READ_GAP_SECONDS, nx=True))
 
 
-async def minutes_to_next_read(valkey: Valkey, comp_id: int) -> int:
-    """Whole minutes until the competition may be read again, at least 1."""
-    seconds = await valkey.ttl(_key(comp_id))
-    return max(1, -(-int(seconds) // 60)) if seconds and seconds > 0 else 1
+async def restart_read_gap(valkey: Valkey, comp_id: int) -> None:
+    """Record a read now, so the background sync waits 30 minutes from it."""
+    await valkey.set(_key(comp_id), "1", ex=READ_GAP_SECONDS)

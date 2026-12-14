@@ -17248,7 +17248,7 @@
     },
     "/frenzy/events/{event_id}/sync-wom": {
       "post": {
-        "description": "Sync the linked competition: our metrics and teams to WOM, its dates and gains to us.\n\nAdds any metric the card's tracked activities and milestones or the leaderboards\nneed, and gives a team competition our teams and players when they differ. 409\nwhen WOM needs a change and no group key is set. 429 when the competition was\nread in the last 30 minutes, by this route or the background sync.",
+        "description": "Sync the linked competition: our metrics and teams to WOM, its dates and gains to us.\n\nAdds any metric the card's tracked activities and milestones or the leaderboards\nneed, and gives a team competition our teams and players when they differ. 409\nwhen WOM needs a change and no group key is set. It reads WOM even inside the\nbackground sync's 30 minutes, and restarts them.",
         "operationId": "sync_event_from_wom_frenzy_events__event_id__sync_wom_post",
         "parameters": [
           {
