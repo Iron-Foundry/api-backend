@@ -13,6 +13,10 @@ work is about to be pushed - not per component.
 
 ## [Unreleased]
 
+### Added
+
+- `GET /frenzy/active` returns `submission_stats`: the event's total, rejected, auto-accepted and staff-accepted submission counts, from one grouped query. The total includes pending submissions.
+
 ### Changed
 
 - The frenzy Sync button always reads the linked WOM competition, even when the background sync read it in the last 30 minutes. It restarts the 30 minutes, so the background sync waits 30 minutes from the manual read. The button no longer answers 429.

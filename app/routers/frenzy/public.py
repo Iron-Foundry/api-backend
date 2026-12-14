@@ -12,6 +12,7 @@ from app.db.models import FrenzyEvent, FrenzyTemplate
 from app.dependencies import get_optional_user, get_session
 
 from ._standings import ranked_teams
+from ._submission_stats import load_submission_stats
 from .signup_schemas import MyFrenzySignup
 from .signups import find_signup
 
@@ -38,7 +39,8 @@ async def get_active_event(
 ) -> dict[str, Any]:
     """Return the active event with all teams ranked by total points.
 
-    A signed-in caller also gets their own signup as `my_signup`.
+    A signed-in caller also gets their own signup as `my_signup`. `submission_stats`
+    holds the event's total, rejected, auto-accepted and staff-accepted submissions.
     """
     event = (
         await session.execute(
@@ -70,4 +72,5 @@ async def get_active_event(
         "signups_open": event.signups_open,
         "my_signup": await _my_signup(session, event.id, viewer),
         "teams": teams_out,
+        "submission_stats": await load_submission_stats(session, event.id),
     }

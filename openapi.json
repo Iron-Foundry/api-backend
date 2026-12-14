@@ -14569,7 +14569,7 @@
     },
     "/frenzy/active": {
       "get": {
-        "description": "Return the active event with all teams ranked by total points.\n\nA signed-in caller also gets their own signup as `my_signup`.",
+        "description": "Return the active event with all teams ranked by total points.\n\nA signed-in caller also gets their own signup as `my_signup`. `submission_stats`\nholds the event's total, rejected, auto-accepted and staff-accepted submissions.",
         "operationId": "get_active_event_frenzy_active_get",
         "responses": {
           "200": {
