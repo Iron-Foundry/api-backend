@@ -110,6 +110,15 @@ _BOSS_METRICS: dict[str, tuple[str, str]] = {
     Metric.Yama.value: ("Yama", "Yama"),
     Metric.Zalcano.value: ("Zalcano", "Zalcano"),
     Metric.Zulrah.value: ("Zulrah", "Zulrah"),
+    Metric.Brutus.value: ("Brutus", "Brutus"),
+    Metric.DoomOfMokhaiotl.value: ("Doom of Mokhaiotl", "Doom_of_Mokhaiotl"),
+    Metric.MadAngel.value: ("Mad Angel", "Mad_Angel"),
+    Metric.MaggotKing.value: ("Maggot King", "Maggot_King"),
+    Metric.ShellbaneGryphon.value: ("Shellbane Gryphon", "Shellbane_gryphon"),
+    Metric.TheFracturedArchive.value: (
+        "The Fractured Archive",
+        "The_Fractured_Archive_logo",
+    ),
 }
 
 _ACTIVITY_METRICS: dict[str, tuple[str, str]] = {

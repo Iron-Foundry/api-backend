@@ -13,6 +13,11 @@ work is about to be pushed - not per component.
 
 ## [Unreleased]
 
+### Fixed
+
+- A frenzy milestone for Theatre of Blood: HM counts from the linked WOM competition. The boss and activity tables both hold that metric, and the activity name hid the boss name, so the sync skipped the milestone and it stayed at 0.
+- The frenzy boss list holds all WOM bosses. Brutus, Doom of Mokhaiotl, Mad Angel, Maggot King, Shellbane Gryphon and The Fractured Archive were missing, so no milestone could track them.
+
 ### Added
 
 - All frenzy cards have a Frenzy multiplier of 1.25. A card scores 1.25 times its points once each of its items has one copy, on top of the other unlocked multipliers. An item that needs several copies counts after its first one, and duplicates do not count. The standings, the team scores and the history apply it.

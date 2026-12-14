@@ -3,7 +3,9 @@
 from __future__ import annotations
 
 import pytest
+import wom
 
+from app.routers.frenzy._constants import _ACTIVITY_METRICS, _BOSS_METRICS
 from app.routers.frenzy._progress import with_wom
 from app.routers.frenzy._wom_gains import team_metric_gains, wom_progress
 from app.routers.frenzy._wom_metrics import metrics_for
@@ -25,6 +27,22 @@ from app.routers.frenzy._wom_metrics import metrics_for
 )
 def test_entry_name_maps_to_metrics(name: str, metrics: tuple[str, ...]) -> None:
     assert metrics_for(name) == metrics
+
+
+def test_every_picker_name_maps_to_its_metric() -> None:
+    names = [
+        (name, slug)
+        for table in (_BOSS_METRICS, _ACTIVITY_METRICS)
+        for slug, (name, _) in table.items()
+    ]
+
+    unmapped = [(n, s) for n, s in names if metrics_for(n) != (s,)]
+
+    assert unmapped == []
+
+
+def test_every_wom_boss_has_a_picker_name() -> None:
+    assert sorted(b.value for b in wom.Bosses if b.value not in _BOSS_METRICS) == []
 
 
 def _player(name: str, deltas: dict[str, int], player_id: int = 0) -> dict[str, object]:

@@ -13,7 +13,8 @@ SKILLS = frozenset(m.value for m in wom.Skills)
 WOM_METRICS = frozenset(m.value for m in wom.Metric)
 _BY_NAME = {
     name.lower(): slug
-    for slug, (name, _) in {**_BOSS_METRICS, **_ACTIVITY_METRICS}.items()
+    for table in (_BOSS_METRICS, _ACTIVITY_METRICS)
+    for slug, (name, _) in table.items()
 }
 
 GROUP_SEPARATOR = " / "
