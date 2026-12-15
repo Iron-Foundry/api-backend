@@ -12,7 +12,13 @@ from app.dependencies import get_current_user, get_session
 from app.services.page_permissions import require_page_permission
 
 from ._points import assign_item_points
-from ._template_store import editor_out, load_template, next_version_number, snapshot
+from ._template_store import (
+    carry_card_renames,
+    editor_out,
+    load_template,
+    next_version_number,
+    snapshot,
+)
 
 router = APIRouter()
 
@@ -104,7 +110,9 @@ async def revert_template_to_version(
     now = datetime.now(UTC)
     next_ver = await next_version_number(session, template_id)
     session.add(snapshot(tmpl, next_ver, int(current_user["sub"]), now))
-    tmpl.tiers = assign_item_points(ver.tiers)
+    tiers = assign_item_points(ver.tiers)
+    await carry_card_renames(session, tmpl, tiers)
+    tmpl.tiers = tiers
     tmpl.activities = ver.activities
     tmpl.milestones = ver.milestones
     tmpl.multipliers = ver.multipliers

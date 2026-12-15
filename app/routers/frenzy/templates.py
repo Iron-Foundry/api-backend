@@ -12,7 +12,12 @@ from app.dependencies import get_current_user, get_session
 from app.services.page_permissions import require_page_permission
 
 from ._points import assign_item_points
-from ._template_store import load_template, next_version_number, snapshot
+from ._template_store import (
+    carry_card_renames,
+    load_template,
+    next_version_number,
+    snapshot,
+)
 from .schemas import TemplateBody
 
 router = APIRouter()
@@ -25,14 +30,8 @@ async def list_templates(
     session: AsyncSession = Depends(get_session), _perm: None = _PERM
 ) -> list[dict[str, Any]]:
     """List every frenzy template with its tier and scoring summary."""
-    rows = (
-        (
-            await session.execute(
-                select(FrenzyTemplate).order_by(FrenzyTemplate.updated_at.desc())
-            )
-        )
-        .scalars()
-        .all()
+    rows = await session.scalars(
+        select(FrenzyTemplate).order_by(FrenzyTemplate.updated_at.desc())
     )
     return [
         {
@@ -111,10 +110,12 @@ async def update_template(
     now = datetime.now(UTC)
     next_ver = await next_version_number(session, template_id)
     session.add(snapshot(tmpl, next_ver, int(current_user["sub"]), now))
+    tiers = assign_item_points(body.tiers)
+    await carry_card_renames(session, tmpl, tiers)
     tmpl.name = body.name
     tmpl.description = body.description
     tmpl.points_per_ehb = body.points_per_ehb
-    tmpl.tiers = assign_item_points(body.tiers)
+    tmpl.tiers = tiers
     tmpl.activities = body.activities
     tmpl.milestones = body.milestones
     tmpl.multipliers = body.multipliers

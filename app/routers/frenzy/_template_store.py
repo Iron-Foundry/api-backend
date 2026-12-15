@@ -7,7 +7,16 @@ from fastapi import HTTPException
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.db.models import FrenzyTemplate, FrenzyTemplateVersion, User
+from app.db.models import (
+    FrenzyEvent,
+    FrenzySubmission,
+    FrenzyTeam,
+    FrenzyTemplate,
+    FrenzyTemplateVersion,
+    User,
+)
+
+from ._template_renames import card_renames, renamed_payload, renamed_progress
 
 
 async def load_template(session: AsyncSession, template_id: int) -> FrenzyTemplate:
@@ -48,6 +57,36 @@ def snapshot(
         edited_by=uid,
         created_at=now,
     )
+
+
+async def carry_card_renames(
+    session: AsyncSession, tmpl: FrenzyTemplate, new_tiers: dict[str, Any]
+) -> None:
+    """Move the drops of each card that `new_tiers` renames to the card's new name.
+
+    It covers the submissions and the team progress of all events on the template.
+    Call it before `tmpl.tiers` takes `new_tiers`.
+    """
+    renames = card_renames(tmpl.tiers or {}, new_tiers)
+    if not renames:
+        return
+    event_ids = select(FrenzyEvent.id).where(FrenzyEvent.template_id == tmpl.id)
+    subs = await session.scalars(
+        select(FrenzySubmission).where(
+            FrenzySubmission.event_id.in_(event_ids),
+            FrenzySubmission.submission_type == "item",
+            FrenzySubmission.payload["tier"].astext.in_({t for t, _ in renames}),
+        )
+    )
+    for sub in subs:
+        payload = renamed_payload(sub.payload or {}, renames)
+        if payload is not None:
+            sub.payload = payload
+    teams = await session.scalars(
+        select(FrenzyTeam).where(FrenzyTeam.event_id.in_(event_ids))
+    )
+    for team in teams:
+        team.item_progress = renamed_progress(team.item_progress or {}, renames)
 
 
 def editor_out(u: User | None) -> dict[str, Any] | None:
