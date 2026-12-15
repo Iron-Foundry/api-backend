@@ -15,6 +15,7 @@ from app.services.page_permissions import require_page_permission
 
 from ._constants import _VALID_STATUSES
 from ._discord_standings import publish_standings
+from ._game_lines import broadcast_progress
 from ._progress import _recompute_team_progress
 from ._submission_card import card_problem
 from ._submission_effects import announce_review
@@ -119,4 +120,5 @@ async def delete_submission(
         await _rescore(session, team_id)
     await session.commit()
     await publish_standings(session, valkey, event_id)
+    await broadcast_progress(session, event_id)
     return {"ok": True}

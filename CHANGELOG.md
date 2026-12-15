@@ -16,6 +16,7 @@ work is about to be pushed - not per component.
 ### Added
 
 - `GET /frenzy/active` returns `submission_stats`: the event's total, rejected, auto-accepted and staff-accepted submission counts, from one grouped query. The total includes pending submissions.
+- The clan sees a game line when a frenzy team finishes a multiplier, finishes Frenzy on a card, or passes another team in the standings. A climb line names the teams passed and the new rank, such as `Anvil passed Bellows and are now #1`. Migration 0084 adds `frenzy_events.announced_progress`, the team state at the last line pass. An event from before the migration sends no line on its first pass.
 
 ### Changed
 

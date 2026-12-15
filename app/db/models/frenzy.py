@@ -98,6 +98,10 @@ class FrenzyEvent(Base):
     )
     rules: Mapped[str | None] = mapped_column(Text)
     feed_webhook_url: Mapped[str | None] = mapped_column(Text)
+    # Null on an event from before the column: its first clan-line pass sends nothing.
+    announced_progress: Mapped[dict[str, Any] | None] = mapped_column(
+        JSONB, server_default="{}"
+    )
     created_by: Mapped[int | None] = mapped_column(BigInteger)
     created_at: Mapped[datetime] = mapped_column(
         TIMESTAMP(timezone=True), nullable=False

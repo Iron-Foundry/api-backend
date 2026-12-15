@@ -28,6 +28,7 @@ SENDER = "<col=c95f00>Frenzy:</col>"
 HELD = "<col=a86a00>held for manual review by staff</col>"
 ACCEPTED = "<col=2f8f37>auto accepted</col>"
 PICKAXE = loot_frame("Vorkath", [(11920, "Dragon pickaxe", 1)])
+VORKATH_FRENZY = f"{SENDER} Anvil finished Frenzy on Vorkath (Tier 1)"
 
 
 def _line(message: str, account_hash: str | None = None) -> dict[str, Any]:
@@ -47,6 +48,7 @@ async def test_drop_lines_reach_clan_or_player(
 
     assert resp.is_success, resp.text
     assert sorted(sent, key=lambda s: s["message"]) == [
+        _line(VORKATH_FRENZY),
         _line(
             f"{SENDER} Iron Ada - Submission for Tanzanite fang from Vorkath {ACCEPTED}"
         ),
@@ -96,7 +98,8 @@ def _rejected_line(account_hash: str) -> dict[str, Any]:
                 _line(
                     f"{SENDER} Iron Ada - Submission for Vorkath's head from Vorkath "
                     "<col=2f8f37>approved by staff</col>"
-                )
+                ),
+                _line(VORKATH_FRENZY),
             ],
         ),
         (REJECTED, True, {}, [_rejected_line("hash-ada")]),

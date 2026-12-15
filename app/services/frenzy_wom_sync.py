@@ -13,6 +13,7 @@ from valkey.asyncio import Valkey
 
 from app.db.models import FrenzyEvent
 from app.routers.frenzy._discord_standings import publish_standings
+from app.routers.frenzy._game_lines import broadcast_progress
 from app.routers.frenzy._wom_read_gap import claim_read
 from app.routers.frenzy._wom_sync import sync_event_progress
 from app.services.http import WiseOldManHandler, WomPriority
@@ -101,4 +102,5 @@ class FrenzyWomSyncService:
         teams = await sync_event_progress(session, event, wom, self._group_key)
         await session.commit()
         await publish_standings(session, self._valkey, event_id)
+        await broadcast_progress(session, event_id)
         logger.info("FrenzyWomSyncService: event {} synced, {} teams", event_id, teams)

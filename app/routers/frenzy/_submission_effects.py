@@ -16,14 +16,13 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from valkey.asyncio import Valkey
 
 from app.db.models import FrenzyEvent, FrenzySubmission, FrenzyTeam
-from app.services.osrsclans.clan_broadcast import broadcast_line
-from app.services.osrsclans.client import OsrsClansError
 
 from ._clansocket_accounts import hash_for_rsn
 from ._clansocket_proven import proven_hash_for_rsn
 from ._discord_standings import publish_standings
 from ._discord_team_feed import publish_team_feeds
 from ._feed import feed_line, plain, post_feed
+from ._game_lines import broadcast_progress, send_game_line
 from ._submission_notice import claim_parts, game_message
 
 FeedEntry = tuple[str, FrenzySubmission]
@@ -61,20 +60,12 @@ async def _post_feed(
         await post_feed(event.feed_webhook_url, lines)
 
 
-async def _send(message: str, account_hash: str | None) -> None:
-    try:
-        await broadcast_line(message, account_hash)
-    except OsrsClansError as exc:
-        # The submission is stored and counted. A lost game line must not undo it.
-        logger.warning("Frenzy game line did not go out: {}", exc)
-
-
 async def _tell_game(
     session: AsyncSession, sub: FrenzySubmission, review: bool
 ) -> None:
     line = game_message(sub, review)
     if sub.status == "approved":
-        await _send(line, None)
+        await send_game_line(line)
         return
     account_hash = await hash_for_rsn(
         session, sub.player_rsn
@@ -82,7 +73,7 @@ async def _tell_game(
     if account_hash is None:
         logger.info("No ClanSocket account hash for {}, no game line", sub.player_rsn)
         return
-    await _send(line, account_hash)
+    await send_game_line(line, account_hash)
 
 
 def _arrival_word(sub: FrenzySubmission) -> str:
@@ -95,23 +86,33 @@ async def announce_new(
     subs: Sequence[FrenzySubmission],
     in_game: bool,
 ) -> None:
-    """Feed lines and a standings redraw per event. `in_game` adds the game chat line."""
-    for event_id in sorted({s.event_id for s in subs}):
+    """Feed lines and a standings redraw per event. `in_game` adds the game chat line.
+
+    The clan lines for finished multipliers, Frenzy cards and climbs come last.
+    """
+    event_ids = sorted({s.event_id for s in subs})
+    for event_id in event_ids:
         group = [(_arrival_word(s), s) for s in subs if s.event_id == event_id]
         await _post_feed(session, valkey, event_id, group)
         await publish_standings(session, valkey, event_id)
     if in_game:
         for sub in subs:
             await _tell_game(session, sub, review=False)
+    for event_id in event_ids:
+        await broadcast_progress(session, event_id)
 
 
 async def announce_review(
     session: AsyncSession, valkey: Valkey, sub: FrenzySubmission, decided: bool
 ) -> None:
-    """The standings redraw, and for a new decision the game line and a feed line."""
+    """The standings redraw and the clan progress lines.
+
+    A new decision also sends the game line and a feed line.
+    """
     if decided and sub.status in ("approved", "rejected"):
         await _tell_game(session, sub, review=True)
         await _post_feed(
             session, valkey, sub.event_id, [(sub.status.capitalize(), sub)]
         )
     await publish_standings(session, valkey, sub.event_id)
+    await broadcast_progress(session, sub.event_id)
