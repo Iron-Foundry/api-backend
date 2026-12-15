@@ -22,6 +22,7 @@ from app.services.osrsclans.client import OsrsClansError
 from ._clansocket_accounts import hash_for_rsn
 from ._clansocket_proven import proven_hash_for_rsn
 from ._discord_standings import publish_standings
+from ._discord_team_feed import publish_team_feeds
 from ._feed import feed_line, plain, post_feed
 from ._submission_notice import claim_parts, game_message
 
@@ -41,17 +42,23 @@ def _bold_claim(sub: FrenzySubmission) -> str:
 
 
 async def _post_feed(
-    session: AsyncSession, event_id: int, entries: Sequence[FeedEntry]
+    session: AsyncSession,
+    valkey: Valkey,
+    event_id: int,
+    entries: Sequence[FeedEntry],
 ) -> None:
-    event = await session.get(FrenzyEvent, event_id)
-    if event is None or not event.feed_webhook_url:
-        return
     names = await _team_names(session, {s.team_id for _, s in entries})
-    lines = [
-        feed_line(word, s.player_rsn, names.get(s.team_id, "no team"), _bold_claim(s))
-        for word, s in entries
-    ]
-    await post_feed(event.feed_webhook_url, lines)
+    lines: list[str] = []
+    by_team: dict[int, list[str]] = {}
+    for word, s in entries:
+        team = names.get(s.team_id, "no team")
+        line = feed_line(word, s.player_rsn, team, _bold_claim(s))
+        lines.append(line)
+        by_team.setdefault(s.team_id, []).append(line)
+    await publish_team_feeds(session, valkey, event_id, by_team)
+    event = await session.get(FrenzyEvent, event_id)
+    if event is not None:
+        await post_feed(event.feed_webhook_url, lines)
 
 
 async def _send(message: str, account_hash: str | None) -> None:
@@ -91,7 +98,7 @@ async def announce_new(
     """Feed lines and a standings redraw per event. `in_game` adds the game chat line."""
     for event_id in sorted({s.event_id for s in subs}):
         group = [(_arrival_word(s), s) for s in subs if s.event_id == event_id]
-        await _post_feed(session, event_id, group)
+        await _post_feed(session, valkey, event_id, group)
         await publish_standings(session, valkey, event_id)
     if in_game:
         for sub in subs:
@@ -104,5 +111,7 @@ async def announce_review(
     """The standings redraw, and for a new decision the game line and a feed line."""
     if decided and sub.status in ("approved", "rejected"):
         await _tell_game(session, sub, review=True)
-        await _post_feed(session, sub.event_id, [(sub.status.capitalize(), sub)])
+        await _post_feed(
+            session, valkey, sub.event_id, [(sub.status.capitalize(), sub)]
+        )
     await publish_standings(session, valkey, sub.event_id)

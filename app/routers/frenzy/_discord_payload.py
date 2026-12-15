@@ -52,6 +52,7 @@ def team_ids_payload(team_id: int, link: FrenzyDiscordTeam | None) -> dict[str, 
         "category_id": _opt(link.category_id) if link else None,
         "general_channel_id": _opt(link.general_channel_id) if link else None,
         "planning_channel_id": _opt(link.planning_channel_id) if link else None,
+        "drops_channel_id": _opt(link.drops_channel_id) if link else None,
         "voice_channel_ids": [str(v) for v in link.voice_channel_ids] if link else [],
     }
 

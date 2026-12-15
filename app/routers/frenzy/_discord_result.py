@@ -49,5 +49,6 @@ async def record_result(
         link.category_id = team.category_id
         link.general_channel_id = team.general_channel_id
         link.planning_channel_id = team.planning_channel_id
+        link.drops_channel_id = team.drops_channel_id
         link.voice_channel_ids = team.voice_channel_ids
         link.updated_at = now

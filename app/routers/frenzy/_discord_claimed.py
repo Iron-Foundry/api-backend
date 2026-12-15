@@ -35,6 +35,7 @@ async def claimed_ids(session: AsyncSession, event_id: int) -> list[str]:
                 link.category_id,
                 link.general_channel_id,
                 link.planning_channel_id,
+                link.drops_channel_id,
                 *link.voice_channel_ids,
             )
         )

@@ -15,6 +15,7 @@ class FrenzyDiscordTeamResult(BaseModel):
     category_id: int | None = None
     general_channel_id: int | None = None
     planning_channel_id: int | None = None
+    drops_channel_id: int | None = None
     voice_channel_ids: list[int] = Field(
         default_factory=list, max_length=VOICE_CHANNELS_PER_TEAM
     )

@@ -62,7 +62,7 @@ async def test_submission_redraws_the_stored_standings_card(
             f"/frenzy/events/{event_id}/submissions", json=_item(teams[0]["id"])
         )
         assert resp.status_code == 201, resp.text
-        command = await next_command(pubsub)
+        command = await next_command(pubsub, "standings")
 
     expected = fixture()["standings_command"]
     assert set(command) == set(expected)

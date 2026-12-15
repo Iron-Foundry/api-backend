@@ -46,6 +46,7 @@ class FrenzyDiscordTeam(Base):
     category_id: Mapped[int | None] = mapped_column(BigInteger)
     general_channel_id: Mapped[int | None] = mapped_column(BigInteger)
     planning_channel_id: Mapped[int | None] = mapped_column(BigInteger)
+    drops_channel_id: Mapped[int | None] = mapped_column(BigInteger)
     voice_channel_ids: Mapped[list[int]] = mapped_column(
         JSONB, nullable=False, server_default="[]"
     )

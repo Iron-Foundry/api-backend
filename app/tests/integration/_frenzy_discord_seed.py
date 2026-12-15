@@ -38,12 +38,15 @@ async def listening() -> AsyncGenerator[Any]:
         await valkey.aclose()
 
 
-async def next_command(pubsub: Any) -> dict[str, Any]:
+async def next_command(pubsub: Any, action: str | None = None) -> dict[str, Any]:
+    """The next command published, or the next one of `action` when it is set."""
     async with asyncio.timeout(10):
         while True:
             message = await pubsub.get_message(timeout=1)
             if message and message["type"] == "message":
-                return json.loads(message["data"])
+                command = json.loads(message["data"])
+                if action is None or command.get("action") == action:
+                    return command
 
 
 async def drawn_event(

@@ -2112,6 +2112,17 @@
             ],
             "title": "Category Id"
           },
+          "drops_channel_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Drops Channel Id"
+          },
           "general_channel_id": {
             "anyOf": [
               {

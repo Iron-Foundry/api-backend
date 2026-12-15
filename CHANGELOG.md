@@ -31,6 +31,7 @@ work is about to be pushed - not per component.
 - All frenzy cards have a Frenzy multiplier of 1.25. A card scores 1.25 times its points once each of its items has one copy, on top of the other unlocked multipliers. An item that needs several copies counts after its first one, and duplicates do not count. The standings, the team scores and the history apply it.
 - Each step of the frenzy event history (`GET /frenzy/active/history`) carries `player_rsn`, the player whose approved submission made the step.
 - Staff move the credit of a frenzy submission to another signup on its team (`PUT /frenzy/events/{event_id}/submissions/{submission_id}/credit`). The submission takes the signup's Discord user and RSN, and its status and points stay the same. The staff signup list carries each signup's `team_id`.
+- Each frenzy team gets a drops channel in Discord. The bot reports its id as `drops_channel_id` in the team result, and migration 0083 stores it. Each feed line of a team's submission (Sent, Approved or Rejected) also goes to the bot as a `feed` command for that channel. The event feed webhook still gets all lines.
 - A frenzy card can carry a points `multiplier`. A template save scales the card's item points by it, on top of the tier multiplier. The drop rates, the kill rates and the points of all other cards stay the same.
 
 ### Fixed
@@ -38,6 +39,7 @@ work is about to be pushed - not per component.
 - The frenzy WOM sync sends WOM's own metric names. Kree'arra, Royal Titans, Tombs of Amascut: Expert and PvP Arena had names WOM does not know, so WOM refused each competition edit that added one, and no WOM progress reached the scores. Nightmare Zone, Rifts Closed, GOTR Runes Crafted and Combat Achievement Points have no WOM metric, so the sync no longer tracks them. The metric tables take their names from `wom.py`'s `Metric` enum, which api-backend now depends on for its names only. A stored leaderboard metric that is not a WOM metric is logged and left out.
 - A refused WOM edit no longer stops the frenzy sync. The sync logs WOM's reply and scores the metrics and teams the competition holds. In the background sync, one failed event no longer skips the events after it.
 - The clan Kree'arra KC board and the Tombs of Amascut raid total read WOM's metric names, so Kree'arra kills and Expert Mode kills count.
+- A frenzy template save or version restore that renames a card or a tier keeps the card's drops. Drops are keyed by tier and card name, so a rename left the submissions and team progress under the old name, and the drops scored 0. The save now moves them to the new name in all events on the template. A card counts as renamed when its old name is gone and it shares the most items with exactly one new card.
 - Staff can clear a frenzy event's WOM competition. The event update skipped a `null` WOM competition, so an emptied field kept the old id, and Create WOM Competition stayed refused. A cleared or swapped competition also drops the teams' gains from the old competition.
 
 ### Added
