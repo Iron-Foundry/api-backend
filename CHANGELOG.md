@@ -20,6 +20,7 @@ work is about to be pushed - not per component.
 
 ### Changed
 
+- The game line for an accepted or approved frenzy submission names the player's team in green after the RSN, such as `Iron Ada (Anvil) - Submission for Vorkath's head from Vorkath auto accepted`.
 - The frenzy Sync button always reads the linked WOM competition, even when the background sync read it in the last 30 minutes. It restarts the 30 minutes, so the background sync waits 30 minutes from the manual read. The button no longer answers 429.
 
 ### Fixed

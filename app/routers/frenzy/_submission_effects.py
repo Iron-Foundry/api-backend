@@ -63,7 +63,8 @@ async def _post_feed(
 async def _tell_game(
     session: AsyncSession, sub: FrenzySubmission, review: bool
 ) -> None:
-    line = game_message(sub, review)
+    team = await session.get(FrenzyTeam, sub.team_id)
+    line = game_message(sub, review, team.name if team else "no team")
     if sub.status == "approved":
         await send_game_line(line)
         return

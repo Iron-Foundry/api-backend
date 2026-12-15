@@ -16,6 +16,7 @@ ACCEPTED = "<col=2f8f37>auto accepted</col>"
 APPROVED = "<col=2f8f37>approved by staff</col>"
 HELD = "<col=a86a00>held for manual review by staff</col>"
 REJECTED = "<col=c81e1e>rejected by staff:</col>"
+WHO = "Iron Ada (<col=2f8f37>Anvil</col>) -"
 
 
 def _sub(
@@ -36,7 +37,7 @@ def _sub(
         (
             _sub("approved", **HEAD, loot_source="Vorkath"),
             False,
-            f"{SENDER} Iron Ada - Submission for Vorkath's head from Vorkath {ACCEPTED}",
+            f"{SENDER} {WHO} Submission for Vorkath's head from Vorkath {ACCEPTED}",
         ),
         (
             _sub("pending", **HEAD, loot_source=None),
@@ -51,7 +52,7 @@ def _sub(
         (
             _sub("approved", **HEAD),
             True,
-            f"{SENDER} Iron Ada - Submission for Vorkath's head from Vorkath {APPROVED}",
+            f"{SENDER} {WHO} Submission for Vorkath's head from Vorkath {APPROVED}",
         ),
         (
             _sub("rejected", note="No kill count.", **HEAD),
@@ -63,7 +64,7 @@ def _sub(
 def test_line_names_claim_and_outcome(
     sub: FrenzySubmission, review: bool, line: str
 ) -> None:
-    assert game_message(sub, review) == line
+    assert game_message(sub, review, "Anvil") == line
 
 
 def _pair(p: Sequence[str]) -> str:
@@ -87,7 +88,7 @@ def test_long_parts_are_cut_to_fit(parts: list[str], limit: int, line: str) -> N
 
 
 def test_long_note_fits_the_line_limit() -> None:
-    line = game_message(_sub("rejected", note="x" * 1000, **HEAD), True)
+    line = game_message(_sub("rejected", note="x" * 1000, **HEAD), True, "Anvil")
 
     assert len(line) == LINE_CHARS
     assert line.startswith(
@@ -102,7 +103,7 @@ def test_player_text_carries_no_game_tags() -> None:
     )
     sub.player_rsn = "<img=0>Iron Ada"
 
-    line = game_message(sub, True)
+    line = game_message(sub, True, "Anvil")
 
     assert line == (
         f"{SENDER} Submission for Vorkath's head from img=1Vorkath {REJECTED} "
@@ -113,8 +114,8 @@ def test_player_text_carries_no_game_tags() -> None:
 def test_long_names_keep_tags_and_outcome_whole() -> None:
     sub = _sub("approved", item_name="Item " * 60, source_name="Source " * 60)
 
-    line = game_message(sub, False)
+    line = game_message(sub, False, "Anvil")
 
     assert len(line) <= LINE_CHARS
-    assert line.startswith(f"{SENDER} Iron Ada - Submission for Item ")
+    assert line.startswith(f"{SENDER} {WHO} Submission for Item ")
     assert line.endswith(f"... {ACCEPTED}")

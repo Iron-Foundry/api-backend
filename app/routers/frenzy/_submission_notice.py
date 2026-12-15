@@ -85,11 +85,11 @@ def _outcome(sub: FrenzySubmission, review: bool) -> str:
     return _coloured("held for manual review by staff", AMBER)
 
 
-def game_message(sub: FrenzySubmission, review: bool) -> str:
+def game_message(sub: FrenzySubmission, review: bool, team: str) -> str:
     """The game line for a new submission (`review` false) or a staff decision.
 
-    An approved line names the player, because the whole clan sees it. A
-    rejection carries the staff note. The sender and the outcome carry game
+    An approved line names the player and the team, in green, because the whole
+    clan sees it. A rejection carries the staff note. The sender and the outcome carry game
     colour tags, and the whole line, tags counted, fits `LINE_CHARS`.
     """
     name, where = _claim_fields(sub.submission_type, sub.payload or {})
@@ -99,8 +99,8 @@ def game_message(sub: FrenzySubmission, review: bool) -> str:
     note = (sub.review_notes or "") if sub.status == "rejected" else ""
 
     def build(p: Sequence[str]) -> str:
-        who = f"{p[0]} - " if named else ""
+        who = f"{p[0]} ({_coloured(p[4], GREEN)}) - " if named else ""
         return f"{SENDER} {who}Submission for {p[1]}{joiner}{p[2]} {outcome}{p[3]}"
 
-    parts = [sub.player_rsn if named else "", name, where, note]
+    parts = [sub.player_rsn if named else "", name, where, note, team if named else ""]
     return fit_line(build, [untagged(p) for p in parts])
