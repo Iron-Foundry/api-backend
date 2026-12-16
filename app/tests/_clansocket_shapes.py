@@ -79,6 +79,26 @@ def loot_frame(
     }
 
 
+def pet_frame(pet_name: str | None, source_name: str) -> dict[str, Any]:
+    """A `pet_drop` event for `ACCOUNT_HASH`; a None `pet_name` leaves the name out."""
+    data: dict[str, Any] = {
+        "type": "pet_drop",
+        "message": "You have a funny feeling like you're being followed.",
+        "trigger": "FOLLOWING",
+        "sourceName": source_name,
+    }
+    if pet_name is not None:
+        data["petName"] = pet_name
+    return {
+        "member": None,
+        "event": "pet_drop",
+        "id": "evt-pet-1",
+        "accountHash": ACCOUNT_HASH,
+        "receivedAt": RECEIVED_AT,
+        "data": data,
+    }
+
+
 def signed_request(
     frames: list[dict[str, Any]], delivery_id: str, *, signing_key: str | None = None
 ) -> tuple[bytes, dict[str, str]]:

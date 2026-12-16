@@ -10,6 +10,7 @@ from osrsclans.models.loot_event import LootEvent
 from app.db.models import FrenzySubmission
 
 from ._clansocket_match import CardMatch, card_match
+from ._clansocket_pets import PET_SOURCE_TYPE
 from ._event_window import is_in_window
 
 CLANSOCKET_SOURCE = "clansocket"
@@ -96,6 +97,7 @@ def drop_submissions(
                     "kc": _int_or_none(loot.kc),
                     "source_checked": match.source_checked,
                     "clansocket_event_id": clansocket_event_id,
+                    "pet": loot.source_type == PET_SOURCE_TYPE,
                 },
                 status="approved" if approved else "pending",
                 auto_approved=approved,
