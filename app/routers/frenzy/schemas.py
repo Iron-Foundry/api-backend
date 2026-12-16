@@ -6,6 +6,7 @@ from typing import Any
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from ._feed import WEBHOOK_PATTERN
+from ._template_cards import card_item_problem
 from ._wom_metrics import GROUP_MAX, GROUP_SEPARATOR
 
 # Discord allows 4000 display characters in one Components V2 message.
@@ -39,6 +40,13 @@ class TemplateBody(BaseModel):
                 if part and part.lower() in seen:
                     raise ValueError(f"The card names {part} more than once.")
                 seen.add(part.lower())
+        return self
+
+    @model_validator(mode="after")
+    def card_items_are_named_once(self) -> TemplateBody:
+        """Refuse a card item with no name, or one item twice on a card."""
+        if problem := card_item_problem(self.tiers):
+            raise ValueError(problem)
         return self
 
 

@@ -15,18 +15,20 @@ work is about to be pushed - not per component.
 
 ### Added
 
+- The ClanSocket intake scores a `pet_drop` frame as one item named by the pet, from the pet's source. A pet such as Tumeken's guardian is not in the loot frame of its raid, so a pet on a frenzy card did not auto-submit. A pet frame with no pet name logs a warning and scores nothing. When a loot frame and a pet frame both report one pet drop, it scores once: each frame pairs with one earlier unpaired frame of the other kind from the same player, so a second drop of the same pet still scores. A transaction lock keeps two workers from pairing at the same time.
 - `GET /frenzy/active` returns `submission_stats`: the event's total, rejected, auto-accepted and staff-accepted submission counts, from one grouped query. The total includes pending submissions.
 - The clan sees a game line when a frenzy team finishes a multiplier, finishes Frenzy on a card, or passes another team in the standings. A climb line names the teams passed and the new rank, such as `Anvil passed Bellows and are now #1`. Migration 0084 adds `frenzy_events.announced_progress`, the team state at the last line pass. An event from before the migration sends no line on its first pass.
 
 ### Changed
 
-- The game line for an approved frenzy item ends with the points the team gains, such as `(+1,250 points)`. The gain is the team total with the item minus the total without it, so it counts a Frenzy bonus or a multiplier that the item completes. The gain is white below 100, light blue below 1,000, orange below 5,000 and dark red from 5,000.
+- The game line for an approved frenzy item ends with the points the team gains, such as `(+1,250 points)`. The gain is the team total with the item minus the total without it, so it counts a Frenzy bonus or a multiplier that the item completes. A gain below 100 has no colour tag, so it shows in the chat's own text colour. The gain is light blue below 1,000, orange below 5,000 and dark red from 5,000.
 - The ClanSocket intake logs one INFO line for each loot frame from a frenzy team member: the frame id, the RSN, the source, the items and the number of submissions, or `outside the window`. A drop that scores nothing shows the source and item names that did not match a card. A missing line shows that the frame did not arrive.
 - The game line for an accepted or approved frenzy submission names the player's team in green after the RSN, such as `Iron Ada (Anvil) - Submission for Vorkath's head from Vorkath auto accepted`.
 - The frenzy Sync button always reads the linked WOM competition, even when the background sync read it in the last 30 minutes. It restarts the 30 minutes, so the background sync waits 30 minutes from the manual read. The button no longer answers 429.
 
 ### Fixed
 
+- A frenzy template save refuses a card item with no name, and an item listed twice on one card, with a message that names the card and the tier. A blank item kept its card from ever becoming a Frenzy card, and a repeated item scored each copy twice. One item on two cards is still allowed. A stored template stays as it is until its next save.
 - A frenzy milestone for Theatre of Blood: HM counts from the linked WOM competition. The boss and activity tables both hold that metric, and the activity name hid the boss name, so the sync skipped the milestone and it stayed at 0.
 - The frenzy boss list holds all WOM bosses. Brutus, Doom of Mokhaiotl, Mad Angel, Maggot King, Shellbane Gryphon and The Fractured Archive were missing, so no milestone could track them.
 - A player who changes their RSN keeps their frenzy drops. The ClanSocket intake matches a drop to a signup by RSN, and the signup kept the old RSN, so the intake stored no submission for the player. A ClanSocket frame that names a known account hash with a new RSN now renames that player's signups and team rosters in active frenzy events before the drops are matched. The WOM name change cascade also renames them. A signup keeps its RSN when another signup of its event holds the new RSN, or takes it earlier in the same rename, because two signups under one name both score each drop.
