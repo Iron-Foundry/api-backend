@@ -67,6 +67,27 @@ def test_line_names_claim_and_outcome(
     assert game_message(sub, review, "Anvil") == line
 
 
+@pytest.mark.parametrize(
+    ("points", "gain"),
+    [
+        (99, "<col=ffffff>+99 points</col>"),
+        (100, "<col=5dade2>+100 points</col>"),
+        (999, "<col=5dade2>+999 points</col>"),
+        (1000, "<col=c95f00>+1,000 points</col>"),
+        (4999, "<col=c95f00>+4,999 points</col>"),
+        (5000, "<col=8b0000>+5,000 points</col>"),
+    ],
+)
+def test_point_gain_coloured_by_size(points: int, gain: str) -> None:
+    sub = _sub("approved", **HEAD, loot_source="Vorkath")
+
+    line = game_message(sub, False, "Anvil", points=points)
+
+    assert line == (
+        f"{SENDER} {WHO} Submission for Vorkath's head from Vorkath {ACCEPTED} ({gain})"
+    )
+
+
 def _pair(p: Sequence[str]) -> str:
     return f"[{p[0]}|{p[1]}]"
 

@@ -17,6 +17,10 @@ ORANGE = "c95f00"
 GREEN = "2f8f37"
 AMBER = "a86a00"
 RED = "c81e1e"
+WHITE = "ffffff"
+LIGHT_BLUE = "5dade2"
+DARK_RED = "8b0000"
+POINT_COLOURS = ((5000, DARK_RED), (1000, ORANGE), (100, LIGHT_BLUE), (0, WHITE))
 
 
 def claim_parts(submission_type: str, payload: Mapping[str, Any]) -> tuple[str, str]:
@@ -77,6 +81,11 @@ def _coloured(text: str, colour: str) -> str:
 SENDER = _coloured(f"{NOTICE_SENDER}:", ORANGE)
 
 
+def _point_gain(points: int) -> str:
+    colour = next((c for floor, c in POINT_COLOURS if points >= floor), WHITE)
+    return f" ({_coloured(f'+{points:,} points', colour)})"
+
+
 def _outcome(sub: FrenzySubmission, review: bool) -> str:
     if sub.status == "approved":
         return _coloured("approved by staff" if review else "auto accepted", GREEN)
@@ -85,22 +94,28 @@ def _outcome(sub: FrenzySubmission, review: bool) -> str:
     return _coloured("held for manual review by staff", AMBER)
 
 
-def game_message(sub: FrenzySubmission, review: bool, team: str) -> str:
+def game_message(
+    sub: FrenzySubmission, review: bool, team: str, points: int | None = None
+) -> str:
     """The game line for a new submission (`review` false) or a staff decision.
 
     An approved line names the player and the team, in green, because the whole
-    clan sees it. A rejection carries the staff note. The sender and the outcome carry game
-    colour tags, and the whole line, tags counted, fits `LINE_CHARS`.
+    clan sees it, and `points`, the team's gain, when given. A rejection carries
+    the staff note. The sender and the outcome carry game colour tags, and the
+    whole line, tags counted, fits `LINE_CHARS`.
     """
     name, where = _claim_fields(sub.submission_type, sub.payload or {})
     joiner = " from " if sub.submission_type == "item" else ": "
     outcome = _outcome(sub, review)
     named = sub.status == "approved"
+    gain = _point_gain(points) if named and points is not None else ""
     note = (sub.review_notes or "") if sub.status == "rejected" else ""
 
     def build(p: Sequence[str]) -> str:
         who = f"{p[0]} ({_coloured(p[4], GREEN)}) - " if named else ""
-        return f"{SENDER} {who}Submission for {p[1]}{joiner}{p[2]} {outcome}{p[3]}"
+        return (
+            f"{SENDER} {who}Submission for {p[1]}{joiner}{p[2]} {outcome}{gain}{p[3]}"
+        )
 
     parts = [sub.player_rsn if named else "", name, where, note, team if named else ""]
     return fit_line(build, [untagged(p) for p in parts])

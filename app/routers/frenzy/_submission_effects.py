@@ -15,7 +15,7 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 from valkey.asyncio import Valkey
 
-from app.db.models import FrenzyEvent, FrenzySubmission, FrenzyTeam
+from app.db.models import FrenzyEvent, FrenzySubmission, FrenzyTeam, FrenzyTemplate
 
 from ._clansocket_accounts import hash_for_rsn
 from ._clansocket_proven import proven_hash_for_rsn
@@ -23,6 +23,7 @@ from ._discord_standings import publish_standings
 from ._discord_team_feed import publish_team_feeds
 from ._feed import feed_line, plain, post_feed
 from ._game_lines import broadcast_progress, send_game_line
+from ._item_gain import item_gain
 from ._submission_notice import claim_parts, game_message
 
 FeedEntry = tuple[str, FrenzySubmission]
@@ -60,11 +61,24 @@ async def _post_feed(
         await post_feed(event.feed_webhook_url, lines)
 
 
+async def _item_points(
+    session: AsyncSession, sub: FrenzySubmission, team: FrenzyTeam | None
+) -> int | None:
+    if team is None or sub.status != "approved" or sub.submission_type != "item":
+        return None
+    event = await session.get(FrenzyEvent, sub.event_id)
+    if event is None:
+        return None
+    template = await session.get(FrenzyTemplate, event.template_id)
+    return item_gain(template, team, sub.payload or {}) if template else None
+
+
 async def _tell_game(
     session: AsyncSession, sub: FrenzySubmission, review: bool
 ) -> None:
     team = await session.get(FrenzyTeam, sub.team_id)
-    line = game_message(sub, review, team.name if team else "no team")
+    points = await _item_points(session, sub, team)
+    line = game_message(sub, review, team.name if team else "no team", points)
     if sub.status == "approved":
         await send_game_line(line)
         return

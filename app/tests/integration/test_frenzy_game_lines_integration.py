@@ -27,6 +27,7 @@ HEAD = {"tier": "Tier 1", "source_name": "Vorkath", "item_name": "Vorkath's head
 SENDER = "<col=c95f00>Frenzy:</col>"
 HELD = "<col=a86a00>held for manual review by staff</col>"
 ACCEPTED = "<col=2f8f37>auto accepted</col>"
+NO_POINTS = "(<col=ffffff>+0 points</col>)"
 PICKAXE = loot_frame("Vorkath", [(11920, "Dragon pickaxe", 1)])
 VORKATH_FRENZY = f"{SENDER} Anvil finished Frenzy on Vorkath (Tier 1)"
 WHO = "Iron Ada (<col=2f8f37>Anvil</col>) -"
@@ -50,8 +51,14 @@ async def test_drop_lines_reach_clan_or_player(
     assert resp.is_success, resp.text
     assert sorted(sent, key=lambda s: s["message"]) == [
         _line(VORKATH_FRENZY),
-        _line(f"{SENDER} {WHO} Submission for Tanzanite fang from Vorkath {ACCEPTED}"),
-        _line(f"{SENDER} {WHO} Submission for Vorkath's head from Vorkath {ACCEPTED}"),
+        _line(
+            f"{SENDER} {WHO} Submission for Tanzanite fang from Vorkath "
+            f"{ACCEPTED} {NO_POINTS}"
+        ),
+        _line(
+            f"{SENDER} {WHO} Submission for Vorkath's head from Vorkath "
+            f"{ACCEPTED} {NO_POINTS}"
+        ),
         _line(
             f"{SENDER} Submission for Dragon pickaxe from Vorkath {HELD}", ACCOUNT_HASH
         ),
@@ -94,7 +101,7 @@ def _rejected_line(account_hash: str) -> dict[str, Any]:
             [
                 _line(
                     f"{SENDER} {WHO} Submission for Vorkath's head from Vorkath "
-                    "<col=2f8f37>approved by staff</col>"
+                    f"<col=2f8f37>approved by staff</col> {NO_POINTS}"
                 ),
                 _line(VORKATH_FRENZY),
             ],
