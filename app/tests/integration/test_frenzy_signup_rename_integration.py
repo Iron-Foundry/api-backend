@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from collections.abc import Awaitable, Callable
 from datetime import UTC, datetime
 
 import pytest
@@ -9,7 +10,8 @@ from httpx2 import AsyncClient
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession
 
-from app.db.models import ClansocketAccount, FrenzySignup, FrenzyTeam
+from app.db.models import ClansocketAccount, FrenzyEvent, FrenzySignup, FrenzyTeam
+from app.routers.frenzy._signup_renames import rename_signups
 from app.services.rsn_cascade import cascade_rsn_change
 from app.tests._clansocket_shapes import (
     ACCOUNT_HASH,
@@ -66,3 +68,43 @@ async def test_wom_rename_moves_signup(seed_engine: AsyncEngine) -> None:
         await cascade_rsn_change(session, "Iron Ada", NEW_RSN)
 
     assert await _roster(seed_engine, team_id) == (NEW_RSN, [NEW_RSN])
+
+
+async def _take_new_name(session: AsyncSession, event_id: int) -> None:
+    session.add(
+        FrenzySignup(
+            event_id=event_id,
+            discord_user_id=900_002,
+            rsn=NEW_RSN.upper(),
+            signed_up_at=datetime.now(UTC),
+        )
+    )
+
+
+async def _end_event(session: AsyncSession, event_id: int) -> None:
+    event = await session.get(FrenzyEvent, event_id)
+    assert event is not None
+    event.is_active = False
+
+
+@pytest.mark.parametrize(
+    "block", [_take_new_name, _end_event], ids=["name-taken", "event-ended"]
+)
+async def test_rename_skips_taken_or_ended(
+    seed_engine: AsyncEngine,
+    block: Callable[[AsyncSession, int], Awaitable[None]],
+) -> None:
+    event_id, _ = await seed_team(seed_engine, ["clansocket"])
+    async with AsyncSession(seed_engine) as session:
+        await block(session, event_id)
+        await session.commit()
+
+    async with AsyncSession(seed_engine) as session:
+        await rename_signups(session, {"Iron Ada": NEW_RSN})
+        await session.commit()
+
+    async with AsyncSession(seed_engine) as session:
+        kept = await session.execute(
+            select(FrenzySignup.rsn).where(FrenzySignup.discord_user_id == 900_001)
+        )
+        assert kept.scalar_one() == "Iron Ada"
