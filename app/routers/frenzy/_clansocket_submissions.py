@@ -42,6 +42,23 @@ def _int_or_none(value: object) -> int | None:
     return value if isinstance(value, int) else None
 
 
+def loot_line(
+    signup: TeamSignup,
+    loot: LootEvent,
+    frame_id: str | None,
+    made: int,
+    in_window: bool,
+) -> str:
+    """The log line for a team member's loot frame and the submissions it made."""
+    source = _text_or_none(loot.source) or "no source"
+    items = ", ".join(f"{item.name} x{item.qty}" for item in loot.items)
+    outcome = f"submissions: {made}" if in_window else "outside the window"
+    return (
+        f"ClanSocket loot {frame_id} from {signup.rsn} at {source}"
+        f" in event {signup.event_id}: {items} -> {outcome}"
+    )
+
+
 def _is_auto_approved(signup: TeamSignup, match: CardMatch) -> bool:
     return match.source_checked and CLANSOCKET_SOURCE in signup.trusted_sources
 

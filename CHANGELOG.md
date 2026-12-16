@@ -20,6 +20,7 @@ work is about to be pushed - not per component.
 
 ### Changed
 
+- The ClanSocket intake logs one INFO line for each loot frame from a frenzy team member: the frame id, the RSN, the source, the items and the number of submissions, or `outside the window`. A drop that scores nothing shows the source and item names that did not match a card. A missing line shows that the frame did not arrive.
 - The game line for an accepted or approved frenzy submission names the player's team in green after the RSN, such as `Iron Ada (Anvil) - Submission for Vorkath's head from Vorkath auto accepted`.
 - The frenzy Sync button always reads the linked WOM competition, even when the background sync read it in the last 30 minutes. It restarts the 30 minutes, so the background sync waits 30 minutes from the manual read. The button no longer answers 429.
 
@@ -27,7 +28,7 @@ work is about to be pushed - not per component.
 
 - A frenzy milestone for Theatre of Blood: HM counts from the linked WOM competition. The boss and activity tables both hold that metric, and the activity name hid the boss name, so the sync skipped the milestone and it stayed at 0.
 - The frenzy boss list holds all WOM bosses. Brutus, Doom of Mokhaiotl, Mad Angel, Maggot King, Shellbane Gryphon and The Fractured Archive were missing, so no milestone could track them.
-- A player who changes their RSN keeps their frenzy drops. The ClanSocket intake matches a drop to a signup by RSN, and the signup kept the old RSN, so the intake stored no submission for the player. A ClanSocket frame that names a known account hash with a new RSN now renames that player's frenzy signups and team rosters before the drops are matched. The WOM name change cascade also renames frenzy signups.
+- A player who changes their RSN keeps their frenzy drops. The ClanSocket intake matches a drop to a signup by RSN, and the signup kept the old RSN, so the intake stored no submission for the player. A ClanSocket frame that names a known account hash with a new RSN now renames that player's signups and team rosters in active frenzy events before the drops are matched. The WOM name change cascade also renames them. A signup keeps its RSN when another signup of its event holds the new RSN, because two signups under one name both score each drop.
 
 ### Added
 

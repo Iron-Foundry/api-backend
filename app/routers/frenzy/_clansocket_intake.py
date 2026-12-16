@@ -22,7 +22,12 @@ from ._clansocket_accounts import claim_delivery, note_identities, rsns_by_hash
 from ._clansocket_batch import ClansocketBatch
 from ._clansocket_held import LootDrop, hold_unnamed, release_named
 from ._clansocket_proven import name_unknown_hashes
-from ._clansocket_submissions import TeamSignup, drop_submissions, is_in_event_window
+from ._clansocket_submissions import (
+    TeamSignup,
+    drop_submissions,
+    is_in_event_window,
+    loot_line,
+)
 from ._progress import _recompute_team_progress
 from ._signup_renames import rename_signups
 
@@ -91,10 +96,17 @@ async def _loot_submissions(
     for drop in drops:
         rsn = rsns.get(drop.account_hash)
         for signup in signups.get(rsn.lower(), []) if rsn else []:
-            if is_in_event_window(signup, drop.received_at):
-                submissions += drop_submissions(
+            in_window = is_in_event_window(signup, drop.received_at)
+            made = (
+                drop_submissions(
                     signup, drop.loot, drop.frame_id, drop.received_at, now
                 )
+                if in_window
+                else []
+            )
+            line = loot_line(signup, drop.loot, drop.frame_id, len(made), in_window)
+            logger.info("{}", line)
+            submissions += made
     return submissions
 
 
