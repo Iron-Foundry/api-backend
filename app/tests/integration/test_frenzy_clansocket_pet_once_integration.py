@@ -12,8 +12,8 @@ from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession
 
 from app.db.models import ClansocketAccount, FrenzySubmission
-from app.routers.frenzy._clansocket_batch import ClansocketBatch, signed_batch
 from app.routers.frenzy._clansocket_intake import take_batch
+from app.services.clansocket.batch import ClansocketBatch, signed_batch
 from app.tests._clansocket_shapes import (
     ACCOUNT_HASH,
     loot_frame,
@@ -91,11 +91,11 @@ async def test_racing_loot_and_pet_score_once(seed_engine: AsyncEngine) -> None:
 
     async def take_pet() -> None:
         async with AsyncSession(seed_engine) as session:
-            await take_batch(session, "d-pet", _batch([PET]), now)
+            await take_batch(session, _batch([PET]), now)
             await session.commit()
 
     async with AsyncSession(seed_engine) as first:
-        await take_batch(first, "d-loot", _batch([LOOT]), now)
+        await take_batch(first, _batch([LOOT]), now)
         async with anyio.create_task_group() as group:
             group.start_soon(take_pet)
             await anyio.sleep(LOCK_WAIT)

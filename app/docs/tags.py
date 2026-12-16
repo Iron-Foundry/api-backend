@@ -145,6 +145,15 @@ TAGS_METADATA: list[dict[str, Any]] = [
         ),
     },
     {
+        "name": "clansocket",
+        "description": (
+            "The signed batches OSRSClans sends from the ClanSocket plugin. One "
+            "batch feeds the clan feed (chat broadcasts and member lines, with "
+            "the roster rank and the league world flag) and the frenzy item "
+            "submissions."
+        ),
+    },
+    {
         "name": "discord",
         "description": (
             "Read-through lookups of the Discord guild - channels, roles, "
@@ -209,6 +218,6 @@ TAG_GROUPS: list[dict[str, Any]] = [
     },
     {
         "name": "Game Data and Integrations",
-        "tags": ["reference", "discord", "runelite-configs"],
+        "tags": ["reference", "clansocket", "discord", "runelite-configs"],
     },
 ]

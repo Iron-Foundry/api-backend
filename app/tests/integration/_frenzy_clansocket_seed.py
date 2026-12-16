@@ -10,7 +10,7 @@ from app.db.models import FrenzyEvent, FrenzySignup, FrenzyTeam, FrenzyTemplate
 from app.tests._clansocket_shapes import loot_frame
 from app.tests._frenzy_card import TIERS
 
-URL = "/frenzy/clansocket/batches"
+URL = "/clansocket/batches"
 DROP = loot_frame(
     "Vorkath",
     [

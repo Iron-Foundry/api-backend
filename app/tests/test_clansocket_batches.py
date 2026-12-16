@@ -15,7 +15,7 @@ from osrsclans.destinations import (
 
 from app.tests._clansocket_shapes import identity_frame, signed_request
 
-URL = "/frenzy/clansocket/batches"
+URL = "/clansocket/batches"
 
 
 def _wrong_secret(body: bytes, headers: dict[str, str]) -> tuple[bytes, dict[str, str]]:

@@ -48,7 +48,9 @@ async def test_drop_lands_for_the_players_team(
 
     resp = await anon_client.post(URL, content=body, headers=headers)
 
-    assert resp.json() == {"duplicate": False, "submissions": 2}, resp.text
+    assert resp.json() == {"duplicate": False, "submissions": 2, "chat_lines": 0}, (
+        resp.text
+    )
     statuses = await _statuses(seed_engine)
     assert statuses == {"Vorkath's head": status, "Tanzanite fang": status}
     async with AsyncSession(seed_engine) as session:
@@ -73,7 +75,9 @@ async def test_retried_delivery_adds_nothing(
     )
     resp = await anon_client.post(URL, content=retry_body, headers=retry_headers)
 
-    assert resp.json() == {"duplicate": True, "submissions": 0}, resp.text
+    assert resp.json() == {"duplicate": True, "submissions": 0, "chat_lines": 0}, (
+        resp.text
+    )
     assert len(await _statuses(seed_engine)) == 2
 
 
@@ -95,7 +99,9 @@ async def test_unnamed_card_loot_is_held(
 
     resp = await anon_client.post(URL, content=body, headers=headers)
 
-    assert resp.json() == {"duplicate": False, "submissions": 0}, resp.text
+    assert resp.json() == {"duplicate": False, "submissions": 0, "chat_lines": 0}, (
+        resp.text
+    )
     assert await _held_count(seed_engine) == held
 
 
@@ -109,7 +115,9 @@ async def test_held_loot_scores_on_identity(
 
     resp = await anon_client.post(URL, content=body, headers=headers)
 
-    assert resp.json() == {"duplicate": False, "submissions": 2}, resp.text
+    assert resp.json() == {"duplicate": False, "submissions": 2, "chat_lines": 0}, (
+        resp.text
+    )
     statuses = await _statuses(seed_engine)
     assert statuses == {"Vorkath's head": "approved", "Tanzanite fang": "approved"}
     assert await _held_count(seed_engine) == 0

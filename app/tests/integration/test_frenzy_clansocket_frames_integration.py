@@ -47,4 +47,6 @@ async def test_refused_frame_keeps_the_batch(
 
     resp = await anon_client.post(URL, content=body, headers=headers)
 
-    assert resp.json() == {"duplicate": False, "submissions": 2}, resp.text
+    assert resp.json() == {"duplicate": False, "submissions": 2, "chat_lines": 0}, (
+        resp.text
+    )

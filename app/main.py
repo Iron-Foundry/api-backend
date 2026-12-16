@@ -21,6 +21,7 @@ from app.routers import (
     badges,
     ccdispatch,
     clan,
+    clansocket,
     config,
     content,
     events,
@@ -103,6 +104,7 @@ app.include_router(config.router)
 app.include_router(discord_router.router)
 app.include_router(events.router)
 app.include_router(ccdispatch.router)
+app.include_router(clansocket.router)
 app.include_router(members.router)
 app.include_router(music.router)
 app.include_router(parties.router)

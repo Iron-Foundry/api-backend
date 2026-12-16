@@ -13,10 +13,14 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from valkey.asyncio import Valkey
 
 from app.dependencies import get_session, get_valkey
+from app.routers.events.account_links import link_event_accounts
+from app.routers.frenzy._clansocket_intake import take_batch
+from app.routers.frenzy._submission_effects import announce_new
+from app.services.clansocket.batch import signed_batch
+from app.services.clansocket.clan_state import note_clan_state
+from app.services.clansocket.deliveries import claim_delivery
 
-from ._clansocket_batch import signed_batch
-from ._clansocket_intake import take_batch
-from ._submission_effects import announce_new
+from ._chat import take_chat
 
 router = APIRouter()
 
@@ -43,10 +47,11 @@ class ClansocketBatchOut(BaseModel):
 
     duplicate: bool
     submissions: int
+    chat_lines: int
 
 
 @router.post(
-    "/clansocket/batches",
+    "/batches",
     summary="Take a ClanSocket batch from OSRSClans",
     response_model=ClansocketBatchOut,
     openapi_extra=_BATCH_BODY,
@@ -66,27 +71,29 @@ async def take_clansocket_batch(
     session: AsyncSession = Depends(get_session),
     valkey: Valkey = Depends(get_valkey),
 ) -> ClansocketBatchOut:
-    """Store each drop of a signed OSRSClans batch as a frenzy item submission.
+    """Take a signed OSRSClans batch for the clan feed and for frenzy.
 
-    A drop whose item and source match a card is approved when the event trusts
-    `clansocket`. A drop whose item matches a card under another source waits
-    for staff review. A frame's `member`, an `identity` event, or the clan's
-    proven members on OSRSClans name the account. A card drop from an account
-    with no name yet waits until one names it. A frame the client models refuse
-    is logged and skipped, and an `identity` frame among them still names its
-    account. A
-    retried delivery adds nothing. Each event that gains a
-    submission redraws its Discord standings card and posts to its feed webhook.
-    An approved drop is announced to the clan in game, and a held one goes to
-    the player alone.
+    A `clan_roster` frame sets the rank each member's chat line carries, and an
+    `identity` frame marks its world as a league world or not. A clan `chat`
+    broadcast is stored as a clan event, and a member's line goes to the Discord
+    relay. A line that TrackScape already sent counts once. Each drop that
+    matches a frenzy card becomes an item submission, as the frenzy intake
+    describes. A frame the client models refuse is logged and skipped. A retried
+    delivery adds nothing.
     """
     batch = signed_batch(await request.body(), request.headers)
     delivery_id = request.headers.get(DELIVERY_HEADER)
     if not delivery_id:
         raise HTTPException(400, f"The batch has no {DELIVERY_HEADER} header.")
-    taken = await take_batch(session, delivery_id, batch, datetime.now(UTC))
+    if not await claim_delivery(session, delivery_id, datetime.now(UTC)):
+        await session.commit()
+        return ClansocketBatchOut(duplicate=True, submissions=0, chat_lines=0)
+    await note_clan_state(valkey, batch.frames)
+    taken = await take_batch(session, batch, datetime.now(UTC))
+    chat_lines = await take_chat(session, valkey, batch.frames)
+    await link_event_accounts(session)
     await session.commit()
-    if taken is None:
-        return ClansocketBatchOut(duplicate=True, submissions=0)
     await announce_new(session, valkey, taken.submissions, in_game=True)
-    return ClansocketBatchOut(duplicate=False, submissions=len(taken.submissions))
+    return ClansocketBatchOut(
+        duplicate=False, submissions=len(taken.submissions), chat_lines=chat_lines
+    )

@@ -46,7 +46,11 @@ async def test_member_names_the_drop(
 
     resp = await anon_client.post(URL, content=body, headers=headers)
 
-    assert resp.json() == {"duplicate": False, "submissions": submissions}, resp.text
+    assert resp.json() == {
+        "duplicate": False,
+        "submissions": submissions,
+        "chat_lines": 0,
+    }, resp.text
     assert await _held(seed_engine) == held
 
 
@@ -68,5 +72,9 @@ async def test_proven_member_names_unnamed_drop(
 
     resp = await anon_client.post(URL, content=body, headers=headers)
 
-    assert resp.json() == {"duplicate": False, "submissions": submissions}, resp.text
+    assert resp.json() == {
+        "duplicate": False,
+        "submissions": submissions,
+        "chat_lines": 0,
+    }, resp.text
     assert await _held(seed_engine) == held

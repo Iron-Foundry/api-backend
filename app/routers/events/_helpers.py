@@ -37,9 +37,8 @@ _PLAYER_NAME_PARSERS: dict[BroadcastType, Callable[[str], Any]] = {
 }
 
 
-_EXPECTED_CLAN = (
-    os.getenv("WOM_CLAN_NAME", "Iron Foundry").replace("\xa0", " ").strip().casefold()
-)
+CLAN_NAME = os.getenv("WOM_CLAN_NAME", "Iron Foundry")
+_EXPECTED_CLAN = CLAN_NAME.replace("\xa0", " ").strip().casefold()
 
 
 def clan_matches(clan_name: str) -> bool:

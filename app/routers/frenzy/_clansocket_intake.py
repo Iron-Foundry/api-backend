@@ -10,9 +10,9 @@ from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.db.models import FrenzySubmission, FrenzyTeam
+from app.services.clansocket.batch import ClansocketBatch
 
-from ._clansocket_accounts import claim_delivery, note_identities, rsns_by_hash
-from ._clansocket_batch import ClansocketBatch
+from ._clansocket_accounts import note_identities, rsns_by_hash
 from ._clansocket_held import LootDrop, hold_unnamed, release_named
 from ._clansocket_pet_pairs import PetPairs, pet_pairs
 from ._clansocket_pets import frame_loot
@@ -108,17 +108,12 @@ class TakenBatch:
 
 
 async def take_batch(
-    session: AsyncSession,
-    delivery_id: str,
-    batch: ClansocketBatch,
-    now: datetime,
-) -> TakenBatch | None:
-    """Store a batch's frenzy submissions; None when the delivery was taken before."""
+    session: AsyncSession, batch: ClansocketBatch, now: datetime
+) -> TakenBatch:
+    """Store the frenzy submissions of a batch whose delivery is already claimed."""
     # Two gunicorn workers can take batches at once. Without the lock, the pet
     # pairing of one batch misses the other batch's uncommitted submissions.
     await session.execute(select(func.pg_advisory_xact_lock(INTAKE_LOCK_KEY)))
-    if not await claim_delivery(session, delivery_id, now):
-        return None
     await rename_signups(session, await note_identities(session, batch))
     loot = _loot_drops(batch.frames)
     await name_unknown_hashes(session, {d.account_hash for d in loot}, now)

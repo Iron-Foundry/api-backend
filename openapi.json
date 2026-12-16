@@ -593,6 +593,10 @@
         "additionalProperties": false,
         "description": "What one ClanSocket batch added.",
         "properties": {
+          "chat_lines": {
+            "title": "Chat Lines",
+            "type": "integer"
+          },
           "duplicate": {
             "title": "Duplicate",
             "type": "boolean"
@@ -604,7 +608,8 @@
         },
         "required": [
           "duplicate",
-          "submissions"
+          "submissions",
+          "chat_lines"
         ],
         "title": "ClansocketBatchOut",
         "type": "object"
@@ -11051,6 +11056,56 @@
         ]
       }
     },
+    "/clansocket/batches": {
+      "post": {
+        "description": "Take a signed OSRSClans batch for the clan feed and for frenzy.\n\nA `clan_roster` frame sets the rank each member's chat line carries, and an\n`identity` frame marks its world as a league world or not. A clan `chat`\nbroadcast is stored as a clan event, and a member's line goes to the Discord\nrelay. A line that TrackScape already sent counts once. Each drop that\nmatches a frenzy card becomes an item submission, as the frenzy intake\ndescribes. A frame the client models refuse is logged and skipped. A retried\ndelivery adds nothing.",
+        "operationId": "take_clansocket_batch_clansocket_batches_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "properties": {
+                  "events": {
+                    "items": {},
+                    "type": "array"
+                  }
+                },
+                "required": [
+                  "events"
+                ],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ClansocketBatchOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "description": "The batch has no `X-OSRSClans-Delivery` header."
+          },
+          "401": {
+            "description": "`X-OSRSClans-Signature` does not match the destination secret, or `X-OSRSClans-Timestamp` is more than five minutes old."
+          },
+          "422": {
+            "description": "The body has no `events` list."
+          }
+        },
+        "summary": "Take a ClanSocket batch from OSRSClans",
+        "tags": [
+          "clansocket"
+        ]
+      }
+    },
     "/config/admin-bypass-roles": {
       "get": {
         "description": "Return the roles that bypass every page permission check.",
@@ -14809,56 +14864,6 @@
           }
         ],
         "summary": "Send Broadcast",
-        "tags": [
-          "frenzy"
-        ]
-      }
-    },
-    "/frenzy/clansocket/batches": {
-      "post": {
-        "description": "Store each drop of a signed OSRSClans batch as a frenzy item submission.\n\nA drop whose item and source match a card is approved when the event trusts\n`clansocket`. A drop whose item matches a card under another source waits\nfor staff review. A frame's `member`, an `identity` event, or the clan's\nproven members on OSRSClans name the account. A card drop from an account\nwith no name yet waits until one names it. A frame the client models refuse\nis logged and skipped, and an `identity` frame among them still names its\naccount. A\nretried delivery adds nothing. Each event that gains a\nsubmission redraws its Discord standings card and posts to its feed webhook.\nAn approved drop is announced to the clan in game, and a held one goes to\nthe player alone.",
-        "operationId": "take_clansocket_batch_frenzy_clansocket_batches_post",
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "properties": {
-                  "events": {
-                    "items": {},
-                    "type": "array"
-                  }
-                },
-                "required": [
-                  "events"
-                ],
-                "type": "object"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ClansocketBatchOut"
-                }
-              }
-            },
-            "description": "Successful Response"
-          },
-          "400": {
-            "description": "The batch has no `X-OSRSClans-Delivery` header."
-          },
-          "401": {
-            "description": "`X-OSRSClans-Signature` does not match the destination secret, or `X-OSRSClans-Timestamp` is more than five minutes old."
-          },
-          "422": {
-            "description": "The body has no `events` list."
-          }
-        },
-        "summary": "Take a ClanSocket batch from OSRSClans",
         "tags": [
           "frenzy"
         ]
@@ -28998,6 +29003,10 @@
       "name": "reference"
     },
     {
+      "description": "The signed batches OSRSClans sends from the ClanSocket plugin. One batch feeds the clan feed (chat broadcasts and member lines, with the roster rank and the league world flag) and the frenzy item submissions.",
+      "name": "clansocket"
+    },
+    {
       "description": "Read-through lookups of the Discord guild - channels, roles, emojis, members - so the web control panel can populate pickers without its own bot token.",
       "name": "discord"
     },
@@ -29057,6 +29066,7 @@
       "name": "Game Data and Integrations",
       "tags": [
         "reference",
+        "clansocket",
         "discord",
         "runelite-configs"
       ]

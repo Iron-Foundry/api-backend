@@ -14,10 +14,10 @@ from app.db import create_engine, create_session_factory
 from app.dependencies import jwt_secret
 from app.routers import frenzy
 from app.routers.config import _ALL_SERVICE_KEYS, get_service_toggles
-from app.routers.frenzy._clansocket_batch import clansocket_secret
 from app.service_registry import build_service_registry
 from app.services.bulk_gains import BulkGainsService
 from app.services.ccingest_metrics import collector as ccingest_collector
+from app.services.clansocket.batch import clansocket_secret
 from app.services.connection_manager import connection_manager
 from app.services.endpoint_metrics import EndpointMetricsService
 from app.services.http.wom_queue import init_wom_queue

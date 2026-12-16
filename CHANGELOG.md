@@ -21,6 +21,8 @@ work is about to be pushed - not per component.
 
 ### Changed
 
+- The ClanSocket batch route is `POST /clansocket/batches` (was under `/frenzy`), and the OSRSClans destination must post there. One batch now feeds the clan feed as well as frenzy. A clan `chat` broadcast is stored as a clan event, and a member's line goes to the Discord relay with the rank from the latest `clan_roster`. An `identity` frame on a `SEASONAL` world marks the broadcasts of that world as league broadcasts. The answer adds `chat_lines`, the count of new lines.
+- The clan chat dedupe key hashes the line's plain text, with image, `CA_ID` and colour tags removed. A line that both TrackScape and ClanSocket send is stored once.
 - The game line for an approved frenzy item ends with the points the team gains, such as `(+1,250 points)`. The gain is the team total with the item minus the total without it, so it counts a Frenzy bonus or a multiplier that the item completes. A gain below 100 has no colour tag, so it shows in the chat's own text colour. The gain is light blue below 1,000, orange below 5,000 and dark red from 5,000.
 - The ClanSocket intake logs one INFO line for each loot frame from a frenzy team member: the frame id, the RSN, the source, the items and the number of submissions, or `outside the window`. A drop that scores nothing shows the source and item names that did not match a card. A missing line shows that the frame did not arrive.
 - The game line for an accepted or approved frenzy submission names the player's team in green after the RSN, such as `Iron Ada (Anvil) - Submission for Vorkath's head from Vorkath auto accepted`.

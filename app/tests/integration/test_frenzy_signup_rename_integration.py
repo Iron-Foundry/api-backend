@@ -56,7 +56,9 @@ async def test_new_name_on_drop_keeps_signup(
 
     resp = await anon_client.post(URL, content=body, headers=headers)
 
-    assert resp.json() == {"duplicate": False, "submissions": 1}, resp.text
+    assert resp.json() == {"duplicate": False, "submissions": 1, "chat_lines": 0}, (
+        resp.text
+    )
     assert await _roster(seed_engine, team_id) == (NEW_RSN, [NEW_RSN])
 
 
