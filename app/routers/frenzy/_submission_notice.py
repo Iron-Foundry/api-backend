@@ -17,10 +17,9 @@ ORANGE = "c95f00"
 GREEN = "2f8f37"
 AMBER = "a86a00"
 RED = "c81e1e"
-WHITE = "ffffff"
 LIGHT_BLUE = "5dade2"
 DARK_RED = "8b0000"
-POINT_COLOURS = ((5000, DARK_RED), (1000, ORANGE), (100, LIGHT_BLUE), (0, WHITE))
+POINT_COLOURS = ((5000, DARK_RED), (1000, ORANGE), (100, LIGHT_BLUE))
 
 
 def claim_parts(submission_type: str, payload: Mapping[str, Any]) -> tuple[str, str]:
@@ -82,8 +81,9 @@ SENDER = _coloured(f"{NOTICE_SENDER}:", ORANGE)
 
 
 def _point_gain(points: int) -> str:
-    colour = next((c for floor, c in POINT_COLOURS if points >= floor), WHITE)
-    return f" ({_coloured(f'+{points:,} points', colour)})"
+    text = f"+{points:,} points"
+    colour = next((c for floor, c in POINT_COLOURS if points >= floor), None)
+    return f" ({_coloured(text, colour) if colour else text})"
 
 
 def _outcome(sub: FrenzySubmission, review: bool) -> str:

@@ -70,7 +70,7 @@ def test_line_names_claim_and_outcome(
 @pytest.mark.parametrize(
     ("points", "gain"),
     [
-        (99, "<col=ffffff>+99 points</col>"),
+        (99, "+99 points"),
         (100, "<col=5dade2>+100 points</col>"),
         (999, "<col=5dade2>+999 points</col>"),
         (1000, "<col=c95f00>+1,000 points</col>"),

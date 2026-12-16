@@ -27,7 +27,7 @@ HEAD = {"tier": "Tier 1", "source_name": "Vorkath", "item_name": "Vorkath's head
 SENDER = "<col=c95f00>Frenzy:</col>"
 HELD = "<col=a86a00>held for manual review by staff</col>"
 ACCEPTED = "<col=2f8f37>auto accepted</col>"
-NO_POINTS = "(<col=ffffff>+0 points</col>)"
+NO_POINTS = "(+0 points)"
 PICKAXE = loot_frame("Vorkath", [(11920, "Dragon pickaxe", 1)])
 VORKATH_FRENZY = f"{SENDER} Anvil finished Frenzy on Vorkath (Tier 1)"
 WHO = "Iron Ada (<col=2f8f37>Anvil</col>) -"
