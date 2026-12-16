@@ -108,3 +108,25 @@ async def test_rename_skips_taken_or_ended(
             select(FrenzySignup.rsn).where(FrenzySignup.discord_user_id == 900_001)
         )
         assert kept.scalar_one() == "Iron Ada"
+
+
+async def test_two_renames_onto_one_name(seed_engine: AsyncEngine) -> None:
+    event_id, _ = await seed_team(seed_engine, ["clansocket"])
+    async with AsyncSession(seed_engine) as session:
+        session.add(
+            FrenzySignup(
+                event_id=event_id,
+                discord_user_id=900_002,
+                rsn="Iron Bob",
+                signed_up_at=datetime.now(UTC),
+            )
+        )
+        await session.commit()
+
+    async with AsyncSession(seed_engine) as session:
+        await rename_signups(session, {"Iron Ada": NEW_RSN, "Iron Bob": NEW_RSN})
+        await session.commit()
+
+    async with AsyncSession(seed_engine) as session:
+        names = await session.execute(select(FrenzySignup.rsn))
+        assert list(names.scalars()).count(NEW_RSN) == 1

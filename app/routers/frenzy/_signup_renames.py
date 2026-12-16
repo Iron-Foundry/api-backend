@@ -19,6 +19,7 @@ async def _active_signups(session: AsyncSession, names: set[str]) -> list[Frenzy
             FrenzyEvent.is_active.is_(True),
             func.lower(FrenzySignup.rsn).in_(names),
         )
+        .order_by(FrenzySignup.id)
     )
     return list(rows.scalars())
 
@@ -41,6 +42,7 @@ def _free_renames(
                 signup.event_id,
             )
             continue
+        holder[(signup.event_id, new_rsn.lower())] = signup.id
         planned.append((signup, new_rsn))
     return planned
 
