@@ -22,6 +22,7 @@ from app.routers.events._helpers import CLAN_NAME
 from app.routers.events.clan_chat_intake import handle_broadcast, relay_chat
 from app.services.clansocket.clan_state import is_league_world, rank_of
 from app.services.dispatcher import is_duplicate
+from app.services.parser.broadcast_template import render_broadcast
 
 CLANSOCKET_CLIENT = "clansocket"
 CLAN = {"guild_id": CLANSOCKET_CLIENT, "key": CLANSOCKET_CLIENT}
@@ -58,7 +59,7 @@ async def _payload(valkey: Valkey, line: ChatEvent, sender: str) -> ClanChatLine
     rank = "" if line.kind == ChatKind.BROADCAST else await rank_of(valkey, sender)
     return ClanChatLine(
         sender=sender,
-        message=line.text,
+        message=render_broadcast(line.text),
         rank=rank,
         is_league_world=await is_league_world(valkey, line.world),
     )

@@ -8,7 +8,8 @@ class ClanChatLine:
     """One clan chat line from a ClanSocket `chat` frame, as the broadcast handlers read it.
 
     The sender of a clan broadcast is the clan name. ClanSocket sends the text
-    without the game's formatting tags.
+    with the game's variable tags, such as `<int_0=2354717>`; the message holds
+    it with those tags resolved.
     """
 
     sender: str

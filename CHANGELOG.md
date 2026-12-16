@@ -43,6 +43,7 @@ work is about to be pushed - not per component.
 
 ### Fixed
 
+- A ClanSocket broadcast with the game's variable tags, such as `<int_0=2354717> (<int_0:spacer> coins)`, is stored with the tags resolved. The item name held the raw tags, the drop had no coin value, and Discord showed the tags.
 - A clan channel login or logout notice from ClanSocket, such as `gicke has left.`, is dropped at the intake. ClanSocket sends these as broadcasts, so each one posted an Unrecognised Broadcast in Discord.
 - A WOM name change onto an RSN the same member already linked merges the old account row into the new one: the events, coffer and membership rows, and the frenzy and tile race signups move to it, and its history gains the old names. A name change onto an RSN another member holds is skipped with a warning and changes nothing. One failing name change no longer blocks the changes after it; each one logs its own cause.
 - A WOM name change renames only the renamed account's rows: its old RSN and its earlier names. The member's alts keep their leaderboard, ranking, snapshot, goal, frenzy and party rows, which a rename moved to the main's new name.

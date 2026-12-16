@@ -95,3 +95,22 @@ async def test_league_world_comes_from_identity(
 
     [row] = await _loot_rows(seed_engine)
     assert row.is_league_world is league
+
+
+async def test_broadcast_variable_tags_resolve(
+    anon_client: AsyncClient, seed_engine: AsyncEngine
+) -> None:
+    text = (
+        "Else Caller received a drop: Eclipse Moon tassets<int_0=2354717> "
+        "(<int_0:spacer> coins) from the Moons of Peril."
+    )
+
+    await _send_clansocket(anon_client, [chat_frame("BROADCAST", text)])
+
+    [row] = await _loot_rows(seed_engine)
+    assert (row.data["item_name"], row.data["coin_value"], row.raw_message) == (
+        "Eclipse Moon tassets",
+        2_354_717,
+        "Else Caller received a drop: Eclipse Moon tassets (2,354,717 coins)"
+        " from the Moons of Peril.",
+    )
