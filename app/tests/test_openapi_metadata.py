@@ -32,8 +32,7 @@ async def test_security_schemes_are_declared(anon_client: AsyncClient) -> None:
         "scheme": "bearer",
         "description": schemes["DiscordJWT"]["description"],
     }
-    assert schemes["MemberApiKey"]["in"] == "header"
-    assert schemes["MemberApiKey"]["name"] == "verification-code"
+    assert schemes["MetricsApiKey"]["in"] == "header"
     assert schemes["MetricsApiKey"]["name"] == "verification-code"
 
 

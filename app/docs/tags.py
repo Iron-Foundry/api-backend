@@ -104,10 +104,9 @@ TAGS_METADATA: list[dict[str, Any]] = [
         "name": "clan",
         "description": (
             "Clan-wide competition and statistics surface, sourced from "
-            "WiseOldMan. Covers competitions and their recurring schedules, "
+            "WiseOldMan. Covers competitions, "
             "leaderboards for clues, collection log and kill counts, personal "
-            "bests, recent achievements, name changes, and bulk gains batches. "
-            "Also carries the clan-chat bridge (`/ccingest`, `/ccdispatch`)."
+            "bests, recent achievements, name changes, and bulk gains batches."
         ),
     },
     {
@@ -173,7 +172,7 @@ TAGS_METADATA: list[dict[str, Any]] = [
         "description": (
             "Runtime configuration the control panel edits without a redeploy: "
             "rank mappings, Discord role bindings, per-page permissions, feature "
-            "toggles for the Discord services, ballot tokens, and panel layout."
+            "toggles for the Discord services and panel layout."
         ),
     },
     {

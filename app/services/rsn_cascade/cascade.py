@@ -15,6 +15,7 @@ from app.db.models import (
 )
 from app.routers.frenzy._signup_renames import rename_signups
 
+from .account_rename import rename_account
 from .unique_rows import move_unique_rows
 
 
@@ -50,42 +51,60 @@ async def _cascade_rsn_single(
     )
 
 
-async def cascade_rsn_change(session: AsyncSession, old_rsn: str, new_rsn: str) -> None:
-    """Rename player_name across all tables when a user changes their RSN.
+def names_to_cascade(
+    old_rsn: str, history: list[str], new_rsn: str, held: set[str]
+) -> list[str]:
+    """The old RSN and the account's earlier names, without the new RSN or any held name.
 
-    Cascades all historical RSNs linked to the same user to ensure previously-missed
-    renames are caught. Commits the transaction internally.
+    `held` is the lower-case RSNs other account rows hold now, such as the
+    member's alts. Their rows keep their names.
     """
-    now = datetime.now(UTC)
+    names: list[str] = []
+    skip = {new_rsn.lower(), *held}
+    for name in [old_rsn, *history]:
+        if name.lower() not in skip:
+            names.append(name)
+            skip.add(name.lower())
+    return names
 
-    user_result = await session.execute(
-        select(UserAccount.discord_user_id).where(
+
+async def _account_history(session: AsyncSession, old_rsn: str) -> list[str]:
+    history = await session.scalar(
+        select(UserAccount.rsn_history).where(
             func.lower(UserAccount.rsn) == old_rsn.lower()
         )
     )
-    discord_user_id = user_result.scalar_one_or_none()
+    return list(history or [])
 
-    if discord_user_id:
-        all_rsns_result = await session.execute(
-            select(UserAccount.rsn).where(
-                UserAccount.discord_user_id == discord_user_id,
-                func.lower(UserAccount.rsn) != new_rsn.lower(),
-            )
-        )
-        historical_rsns = [row[0] for row in all_rsns_result]
-    else:
-        historical_rsns = [old_rsn]
 
-    for rsn in historical_rsns:
-        await _cascade_rsn_single(session, rsn, new_rsn, now)
-
-    await session.execute(
-        update(UserAccount)
-        .where(func.lower(UserAccount.rsn) == old_rsn.lower())
-        .values(
-            rsn=new_rsn, rsn_history=func.array_append(UserAccount.rsn_history, old_rsn)
+async def _held_names(session: AsyncSession, old_rsn: str) -> set[str]:
+    rows = await session.scalars(
+        select(func.lower(UserAccount.rsn)).where(
+            func.lower(UserAccount.rsn) != old_rsn.lower()
         )
     )
+    return set(rows.all())
+
+
+async def cascade_rsn_change(session: AsyncSession, old_rsn: str, new_rsn: str) -> None:
+    """Rename player_name across all tables when an account changes its RSN.
+
+    Cascades the old RSN and the account's earlier names, so previously-missed
+    renames are caught. The member's other accounts keep their names. Commits the
+    transaction internally. Raises `RsnTakenError`, with nothing changed, when
+    another Discord user holds the new RSN.
+    """
+    now = datetime.now(UTC)
+    historical_rsns = names_to_cascade(
+        old_rsn,
+        await _account_history(session, old_rsn),
+        new_rsn,
+        await _held_names(session, old_rsn),
+    )
+
+    await rename_account(session, old_rsn, new_rsn)
+    for rsn in historical_rsns:
+        await _cascade_rsn_single(session, rsn, new_rsn, now)
     await rename_signups(session, {old_rsn: new_rsn})
 
     await session.commit()

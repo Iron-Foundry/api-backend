@@ -40,7 +40,6 @@ select = [
 "app/tests/**" = ["S101"]
 # Config-table key names, not credential values.
 "app/routers/config/_helpers.py" = ["S105"]
-"app/services/competition_schedule/ballot_tokens.py" = ["S105"]
 
 [tool.ruff.lint.flake8-bugbear]
 extend-immutable-calls = [

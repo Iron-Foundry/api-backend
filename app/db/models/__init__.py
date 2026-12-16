@@ -6,15 +6,10 @@ the single source of truth for alembic autogenerate.
 
 from .assets import Asset
 from .badges import Badge, UserBadge
-from .ballot_tokens import (
-    BallotPollVote,
-    BallotTokenAccount,
-    BallotTokenTransaction,
-)
 from .base import Base
 from .clan import ClanStats, WomClanRank
 from .clansocket import ClansocketAccount, ClansocketDelivery, ClansocketHeldLoot
-from .competition_schedule import CompetitionSchedule, ScheduledCompetitionRun
+from .clansocket_snapshots import ClansocketSnapshot, CombatAchievementTask
 from .config import Config
 from .content import (
     ContentCategory,
@@ -61,21 +56,20 @@ from .tilerace import (
     TileRepositoryTile,
 )
 from .users import User, UserAccount
+from .wom_metric_names import WomMetricName
 
 __all__ = [
     "Asset",
     "Badge",
-    "BallotPollVote",
-    "BallotTokenAccount",
-    "BallotTokenTransaction",
     "Base",
     "BulkGainsBatch",
     "ClanStats",
     "ClansocketAccount",
     "ClansocketDelivery",
     "ClansocketHeldLoot",
+    "ClansocketSnapshot",
     "CofferEvent",
-    "CompetitionSchedule",
+    "CombatAchievementTask",
     "CompetitionSnapshot",
     "Config",
     "ContentCategory",
@@ -118,7 +112,6 @@ __all__ = [
     "PlaylistTrack",
     "RolePanel",
     "RuneLiteConfig",
-    "ScheduledCompetitionRun",
     "ServiceStatus",
     "SourceKillRate",
     "SurveyActive",
@@ -138,4 +131,5 @@ __all__ = [
     "UserBadge",
     "WebSurveySubmission",
     "WomClanRank",
+    "WomMetricName",
 ]

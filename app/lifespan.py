@@ -16,9 +16,8 @@ from app.routers import frenzy
 from app.routers.config import _ALL_SERVICE_KEYS, get_service_toggles
 from app.service_registry import build_service_registry
 from app.services.bulk_gains import BulkGainsService
-from app.services.ccingest_metrics import collector as ccingest_collector
+from app.services.clan_chat_metrics import ClanChatMetricsService
 from app.services.clansocket.batch import clansocket_secret
-from app.services.connection_manager import connection_manager
 from app.services.endpoint_metrics import EndpointMetricsService
 from app.services.http.wom_queue import init_wom_queue
 from app.services.osrsclans.clan_owner import clan_slug, clan_token
@@ -27,9 +26,7 @@ from app.services.osrsclans.name_index_service import NameIndexService
 from app.services.outbound_metrics import _collector as _outbound_collector
 from app.services.outbound_metrics.service import OutboundMetricsService
 from app.services.toggle_dispatch import ToggleDispatchService
-from app.services.websocket_metrics import WebSocketMetricsService
 from app.services.wom_metrics import WomMetricsService
-from app.services.ws_registry import WsRegistry
 
 DATABASE_URL = os.getenv("DATABASE_URL", "")
 VALKEY_URI = os.getenv("VALKEY_URI", "redis://localhost:6379")
@@ -83,11 +80,6 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None]:
     await name_index_service.start()
     toggles = await _service_toggles(app)
 
-    # The connection census is correctness plumbing rather than a feature, so it
-    # is not in the toggle registry - nothing should be able to switch it off.
-    app.state.ws_registry = WsRegistry(app.state.valkey, connection_manager)
-    await app.state.ws_registry.start()
-
     registry = build_service_registry(
         VALKEY_URI, app.state.valkey, app.state.session_factory
     )
@@ -113,12 +105,7 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None]:
         EndpointMetricsService(
             app.state.endpoint_metrics_collector, app.state.session_factory
         ),
-        WebSocketMetricsService(
-            connection_manager,
-            app.state.session_factory,
-            ccingest_collector,
-            registry=app.state.ws_registry,
-        ),
+        ClanChatMetricsService(app.state.valkey, app.state.session_factory),
         WomMetricsService(app.state.session_factory),
         OutboundMetricsService(_outbound_collector, app.state.session_factory),
     ]
@@ -131,7 +118,6 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None]:
     for svc in registry.values():
         if svc is not None and svc.is_running:
             await svc.stop()
-    await app.state.ws_registry.stop()
     await name_index_service.stop()
     await wom_queue.stop()
     if app.state.engine:

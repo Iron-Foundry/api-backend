@@ -12,7 +12,6 @@ from pathlib import Path
 
 import pytest
 
-from app.routers.ccdispatch import DiscordMessage
 from app.routers.metrics._helpers import MetricReportBody
 
 _FIXTURES = Path(__file__).resolve().parents[3] / "fixtures"
@@ -29,12 +28,3 @@ def test_metrics_report_fixture_validates() -> None:
     body = MetricReportBody(**data)
     assert body.service_name == data["service_name"]
     assert body.metrics == data["metrics"]
-
-
-@_missing
-def test_cc_dispatch_fixture_validates() -> None:
-    data = json.loads((_FIXTURES / "cc_dispatch.json").read_text())
-    msg = DiscordMessage(**data)
-    assert msg.sender == data["sender"]
-    assert msg.message == data["message"]
-    assert msg.rank == data["rank"]

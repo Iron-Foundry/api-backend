@@ -3,13 +3,10 @@ from collections.abc import AsyncGenerator
 from typing import Any
 
 import jwt
-from fastapi import Depends, HTTPException, Request, Security
+from fastapi import HTTPException, Request, Security
 from fastapi.security import APIKeyHeader, HTTPAuthorizationCredentials, HTTPBearer
-from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 from valkey.asyncio import Valkey
-
-from app.db.models import User
 
 _ALGORITHM = "HS256"
 _METRICS_API_KEY = os.getenv("METRICS_API_KEY", "")
@@ -20,16 +17,6 @@ bearer_scheme = HTTPBearer(
         "HS256 JWT issued by `GET /auth/callback` after Discord OAuth2, or by "
         "`POST /auth/token` in exchange for a member API key. Send it as "
         "`Authorization: Bearer <token>`."
-    ),
-    auto_error=False,
-)
-
-clan_key_scheme = APIKeyHeader(
-    name="verification-code",
-    scheme_name="MemberApiKey",
-    description=(
-        "Per-member API key from `GET /members/me/api-key`, used by the RuneLite "
-        "plugin. Revoked keys are rejected."
     ),
     auto_error=False,
 )
@@ -117,30 +104,3 @@ async def verify_metrics_key(
     """Validate the verification-code header against the METRICS_API_KEY env var."""
     if not _METRICS_API_KEY or verification_code != _METRICS_API_KEY:
         raise HTTPException(status_code=401, detail="Invalid metrics API key")
-
-
-async def verify_clan(
-    verification_code: str | None = Security(clan_key_scheme),
-    session: AsyncSession = Depends(get_session),
-) -> dict[str, Any]:
-    """Resolve a verification-code header to the matching user row in PostgreSQL.
-
-    Returns a dict with ``guild_id`` and ``discord_user_id``.
-    Raises 401 if the key is absent, does not exist, or has been revoked.
-    """
-    if not verification_code:
-        raise HTTPException(status_code=401, detail="Missing API key")
-    result = await session.execute(
-        select(User).where(
-            User.api_key == verification_code,
-            User.key_is_active == True,  # noqa: E712
-        )
-    )
-    user = result.scalar_one_or_none()
-    if not user:
-        raise HTTPException(status_code=401, detail="Invalid or revoked API key")
-    return {
-        "guild_id": user.guild_id,
-        "discord_user_id": user.discord_user_id,
-        "key": verification_code,
-    }

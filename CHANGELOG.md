@@ -13,7 +13,19 @@ work is about to be pushed - not per component.
 
 ## [Unreleased]
 
+### Removed
+
+- The TrackScape Connector intake. `POST /ccingest`, the `WS /ccdispatch` socket, the socket registry, the dispatch service and its `cc_dispatch` toggle, the member key scheme `MemberApiKey`, and the `websocket` metrics module are gone. ClanSocket on `POST /clansocket/batches` is the only in-game source. The intake counts its lines by kind as the `clansocket` metric module, once across all workers. Member API keys still sign in through `POST /auth/token`.
+- The competition schedule and ballot tokens: their routes under `/clan` and `/config`, the schedule service and its `competition_schedule` toggle. Migration 0086 drops `competition_schedules`, `scheduled_competition_runs`, `ballot_token_accounts`, `ballot_token_transactions` and `ballot_poll_votes`, and their rows. Another project now owns these systems.
+
 ### Added
+
+- `POST /clansocket/batches` keeps the members who log in with ClanSocket in the Valkey hash `foundry:clansocket:online` (empty RSN for a hidden member), and each rank title's numeric rank from `clan_titles_snapshot` in `foundry:clansocket:title_ranks`. discord-utils reads and clears the online set for its status message.
+- `GET /clansocket/final-stats/{rsn}` returns the facts of a hardcore death's Final Stats that Wise Old Man lacks: the member's 20 most valuable loot drops, each item once; the collection log count and its 20 rarest items by the best OSRSClans drop chance; and the combat achievements done and total per tier, with the points. A part with no ClanSocket snapshot is null.
+- Migration 0087 adds `clansocket_snapshots`, each account's newest collection log and combat achievement snapshot, and `combat_achievement_tasks`, the task catalog ClanSocket sends. `POST /clansocket/batches` fills both. It also indexes `events` on the type and the lower-case player name.
+- A PK event carries `death`: true when the broadcast is "has been defeated by". A PK death is stored and published under the clan member who died, never the killer.
+- `POST /clansocket/batches` keeps each member's structured ClanSocket frames (loot, pet, level, quest, diary, clue, task, collection log, death) in Valkey for 5 minutes, keyed by kind and RSN. discord-utils reads them for the facts of a clan event message.
+- Migration 0085 adds `wom_metric_names`: one row per WOM metric with its kind, its WOM display name and the aliases that find it. `scripts/sync_wom_metric_names.py` fills it from the WOM metric names and the RuneLite Chat Commands aliases at a pinned commit and tag, and previews the changes with `--dry-run`.
 
 - The ClanSocket intake scores a `pet_drop` frame as one item named by the pet, from the pet's source. A pet such as Tumeken's guardian is not in the loot frame of its raid, so a pet on a frenzy card did not auto-submit. A pet frame with no pet name logs a warning and scores nothing. When a loot frame and a pet frame both report one pet drop, it scores once: each frame pairs with one earlier unpaired frame of the other kind from the same player, so a second drop of the same pet still scores. A transaction lock keeps two workers from pairing at the same time.
 - `GET /frenzy/active` returns `submission_stats`: the event's total, rejected, auto-accepted and staff-accepted submission counts, from one grouped query. The total includes pending submissions.
@@ -21,6 +33,7 @@ work is about to be pushed - not per component.
 
 ### Changed
 
+- A relay channel message reaches the game through the OSRSClans broadcast route as `[Discord] RSN: text`, with "Discord" in blurple and the rest white, for every member online with the ClanSocket plugin. The member's `<` and `>` are escaped, so the text cannot add formatting tags. The TrackScape plugin no longer receives Discord messages. The spacebar check lines go the same way.
 - The ClanSocket batch route is `POST /clansocket/batches` (was under `/frenzy`), and the OSRSClans destination must post there. One batch now feeds the clan feed as well as frenzy. A clan `chat` broadcast is stored as a clan event, and a member's line goes to the Discord relay with the rank from the latest `clan_roster`. An `identity` frame on a `SEASONAL` world marks the broadcasts of that world as league broadcasts. The answer adds `chat_lines`, the count of new lines.
 - The clan chat dedupe key hashes the line's plain text, with image, `CA_ID` and colour tags removed. A line that both TrackScape and ClanSocket send is stored once.
 - The game line for an approved frenzy item ends with the points the team gains, such as `(+1,250 points)`. The gain is the team total with the item minus the total without it, so it counts a Frenzy bonus or a multiplier that the item completes. A gain below 100 has no colour tag, so it shows in the chat's own text colour. The gain is light blue below 1,000, orange below 5,000 and dark red from 5,000.
@@ -30,6 +43,9 @@ work is about to be pushed - not per component.
 
 ### Fixed
 
+- A clan channel login or logout notice from ClanSocket, such as `gicke has left.`, is dropped at the intake. ClanSocket sends these as broadcasts, so each one posted an Unrecognised Broadcast in Discord.
+- A WOM name change onto an RSN the same member already linked merges the old account row into the new one: the events, coffer and membership rows, and the frenzy and tile race signups move to it, and its history gains the old names. A name change onto an RSN another member holds is skipped with a warning and changes nothing. One failing name change no longer blocks the changes after it; each one logs its own cause.
+- A WOM name change renames only the renamed account's rows: its old RSN and its earlier names. The member's alts keep their leaderboard, ranking, snapshot, goal, frenzy and party rows, which a rename moved to the main's new name.
 - A frenzy template save refuses a card item with no name, and an item listed twice on one card, with a message that names the card and the tier. A blank item kept its card from ever becoming a Frenzy card, and a repeated item scored each copy twice. One item on two cards is still allowed. A stored template stays as it is until its next save.
 - A frenzy milestone for Theatre of Blood: HM counts from the linked WOM competition. The boss and activity tables both hold that metric, and the activity name hid the boss name, so the sync skipped the milestone and it stayed at 0.
 - The frenzy boss list holds all WOM bosses. Brutus, Doom of Mokhaiotl, Mad Angel, Maggot King, Shellbane Gryphon and The Fractured Archive were missing, so no milestone could track them.

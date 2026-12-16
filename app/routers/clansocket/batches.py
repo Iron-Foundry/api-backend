@@ -14,11 +14,15 @@ from valkey.asyncio import Valkey
 
 from app.dependencies import get_session, get_valkey
 from app.routers.events.account_links import link_event_accounts
+from app.routers.frenzy._clansocket_accounts import rsns_by_hash
 from app.routers.frenzy._clansocket_intake import take_batch
 from app.routers.frenzy._submission_effects import announce_new
 from app.services.clansocket.batch import signed_batch
 from app.services.clansocket.clan_state import note_clan_state
 from app.services.clansocket.deliveries import claim_delivery
+from app.services.clansocket.online import note_online
+from app.services.clansocket.recent_frames import note_recent_frames
+from app.services.clansocket.snapshots import note_snapshots
 
 from ._chat import take_chat
 
@@ -76,7 +80,7 @@ async def take_clansocket_batch(
     A `clan_roster` frame sets the rank each member's chat line carries, and an
     `identity` frame marks its world as a league world or not. A clan `chat`
     broadcast is stored as a clan event, and a member's line goes to the Discord
-    relay. A line that TrackScape already sent counts once. Each drop that
+    relay. A line that several members send counts once. Each drop that
     matches a frenzy card becomes an item submission, as the frenzy intake
     describes. A frame the client models refuse is logged and skipped. A retried
     delivery adds nothing.
@@ -89,7 +93,11 @@ async def take_clansocket_batch(
         await session.commit()
         return ClansocketBatchOut(duplicate=True, submissions=0, chat_lines=0)
     await note_clan_state(valkey, batch.frames)
+    await note_online(valkey, batch.frames)
     taken = await take_batch(session, batch, datetime.now(UTC))
+    hashes = {f.account_hash for f in batch.frames if f.account_hash}
+    await note_recent_frames(valkey, batch.frames, await rsns_by_hash(session, hashes))
+    await note_snapshots(session, batch.frames)
     chat_lines = await take_chat(session, valkey, batch.frames)
     await link_event_accounts(session)
     await session.commit()

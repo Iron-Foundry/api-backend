@@ -35,10 +35,9 @@ return `422` with FastAPI's error array, naming the offending field in `loc`.
 
 ## Realtime
 
-`WS /ccdispatch` is the clan-chat bridge: the RuneLite plugin connects with its
-`verification-code` header and receives messages relayed from Discord over Valkey
-pubsub, while `POST /ccingest` carries in-game chat the other way. Party chat
-polls over plain HTTP instead.
+In-game clan chat arrives as signed OSRSClans batches on `POST /clansocket/batches`.
+Discord messages reach the game through the OSRSClans broadcast route. Party chat
+polls over plain HTTP.
 
 ## Related services
 

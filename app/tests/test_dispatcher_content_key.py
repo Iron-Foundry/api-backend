@@ -8,7 +8,7 @@ PLAIN = "Iron Ada received a drop: Dragon warhammer (21,400,000 coins)."
 
 
 @pytest.mark.parametrize(
-    ("trackscape", "clansocket", "same"),
+    ("tagged", "plain", "same"),
     [
         (f"<img=22> {PLAIN}", PLAIN, True),
         (
@@ -26,12 +26,10 @@ PLAIN = "Iron Ada received a drop: Dragon warhammer (21,400,000 coins)."
     ],
     ids=["image-tag", "colour-tag", "ca-id-prefix", "other-text"],
 )
-def test_content_key_ignores_game_tags(
-    trackscape: str, clansocket: str, same: bool
-) -> None:
+def test_content_key_ignores_game_tags(tagged: str, plain: str, same: bool) -> None:
     keys = (
-        content_key("Iron\xa0Foundry", trackscape),
-        content_key("iron foundry", clansocket),
+        content_key("Iron\xa0Foundry", tagged),
+        content_key("iron foundry", plain),
     )
 
     assert (keys[0] == keys[1]) is same

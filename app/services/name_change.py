@@ -5,13 +5,14 @@ import contextlib
 from typing import Any
 
 from loguru import logger
-from sqlalchemy import func, select, update
+from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from app.db.models import UserAccount
 from app.services.feed_event import insert_feed_event
 from app.services.http import WiseOldManHandler, WomPriority
-from app.services.rsn_cascade import backfill_event_user_account, cascade_rsn_change
+from app.services.name_history import backfill_name_history
+from app.services.rsn_cascade import RsnTakenError, cascade_rsn_change
 
 POLL_INTERVAL = 1800  # 30 minutes
 
@@ -84,39 +85,8 @@ class WomNameChangeService:
 
         processed = 0
         for change in approved:
-            old = change["oldName"]
-            new = change["newName"]
-
-            async with self._session_factory() as session:
-                result = await session.execute(
-                    select(UserAccount.discord_user_id).where(
-                        func.lower(UserAccount.rsn) == old.lower()
-                    )
-                )
-                match = result.scalar_one_or_none()
-
-            if not match:
-                self._last_id = change["id"]
-                continue
-
-            async with self._session_factory() as session:
-                await cascade_rsn_change(session, old, new)
-
-            await self._backfill_history(new)
-
-            async with self._session_factory() as session:
-                await insert_feed_event(
-                    session,
-                    type="name_change",
-                    player_name=new,
-                    user_id=match,
-                    data={"old_name": old, "new_name": new},
-                )
-                await session.commit()
-
+            processed += await self._apply_isolated(self._session_factory, change)
             self._last_id = change["id"]
-            processed += 1
-            logger.info("WomNameChangeService: cascaded {} -> {}", old, new)
 
         logger.info(
             "WomNameChangeService: processed {}/{} approved changes",
@@ -124,47 +94,45 @@ class WomNameChangeService:
             len(approved),
         )
 
-    async def _backfill_history(self, new_rsn: str) -> None:
-        """Fetch WOM name history for new_rsn and overwrite rsn_history + backfill event FKs."""
+    async def _apply_isolated(
+        self, factory: async_sessionmaker[AsyncSession], change: dict[str, Any]
+    ) -> bool:
+        """Apply one change; a failure logs its cause and the next change still runs."""
+        old, new = change["oldName"], change["newName"]
         try:
-            async with WiseOldManHandler(
-                api_key=self._api_key, priority=WomPriority.LOW
-            ) as wom:
-                name_changes = await wom.get_player_name_changes(new_rsn)
-        except Exception as exc:
-            logger.warning(
-                "WomNameChangeService: failed to fetch name history for {}: {}",
-                new_rsn,
-                exc,
-            )
-            return
+            return await self._apply(factory, old, new)
+        except RsnTakenError as exc:
+            logger.warning("WomNameChangeService: skipped {} -> {}: {}", old, new, exc)
+        except Exception:
+            logger.exception("WomNameChangeService: {} -> {} failed", old, new)
+        return False
 
-        history = [c["oldName"] for c in name_changes if c.get("status") == "approved"]
-        if not history:
-            return
-
-        if self._session_factory is None:
-            return
-        async with self._session_factory() as session:
-            ua_result = await session.execute(
-                select(UserAccount.id).where(
-                    func.lower(UserAccount.rsn) == new_rsn.lower()
+    async def _apply(
+        self, factory: async_sessionmaker[AsyncSession], old: str, new: str
+    ) -> bool:
+        """Cascade one approved change of a linked RSN; False when no account holds it."""
+        async with factory() as session:
+            match = await session.scalar(
+                select(UserAccount.discord_user_id).where(
+                    func.lower(UserAccount.rsn) == old.lower()
                 )
             )
-            ua_id = ua_result.scalar_one_or_none()
-            if not ua_id:
-                return
+        if not match:
+            return False
 
-            await session.execute(
-                update(UserAccount)
-                .where(UserAccount.id == ua_id)
-                .values(rsn_history=history)
+        async with factory() as session:
+            await cascade_rsn_change(session, old, new)
+
+        await backfill_name_history(factory, self._api_key, new)
+
+        async with factory() as session:
+            await insert_feed_event(
+                session,
+                type="name_change",
+                player_name=new,
+                user_id=match,
+                data={"old_name": old, "new_name": new},
             )
-            await backfill_event_user_account(session, ua_id, [new_rsn, *history])
             await session.commit()
-
-        logger.info(
-            "WomNameChangeService: backfilled {} history entries for {}",
-            len(history),
-            new_rsn,
-        )
+        logger.info("WomNameChangeService: cascaded {} -> {}", old, new)
+        return True

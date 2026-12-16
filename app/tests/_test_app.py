@@ -18,12 +18,10 @@ from app.routers import (
     assets,
     auth,
     badges,
-    ccdispatch,
     clan,
     clansocket,
     config,
     content,
-    events,
     feedback,
     frenzy,
     members,
@@ -50,13 +48,11 @@ ROUTERS = [
     auth.router,
     assets.router,
     badges.router,
-    ccdispatch.router,
     clan.router,
     clansocket.router,
     config.router,
     content.router,
     discord_router.router,
-    events.router,
     feedback.router,
     frenzy.router,
     members.router,
@@ -97,14 +93,6 @@ def _bulk_gains_service() -> MagicMock:
     return service
 
 
-def _ws_registry() -> AsyncMock:
-    registry = AsyncMock()
-    registry.is_connected = AsyncMock(return_value=True)
-    registry.count = AsyncMock(return_value=0)
-    registry.totals = AsyncMock(return_value=(0, 0))
-    return registry
-
-
 def build_test_app() -> FastAPI:
     app = FastAPI(
         title="The Foundry API",
@@ -123,7 +111,6 @@ def build_test_app() -> FastAPI:
     app.state.bulk_gains_service = _bulk_gains_service()
     app.state.session_factory = MagicMock()
     app.state.valkey = AsyncMock()
-    app.state.ws_registry = _ws_registry()
 
     @app.get("/docs", include_in_schema=False)
     async def _scalar_docs() -> HTMLResponse:

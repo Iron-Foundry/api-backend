@@ -1,22 +1,26 @@
-"""The clan state ClanSocket frames carry, kept in Valkey: member ranks and league worlds.
+"""The clan state ClanSocket frames carry, kept in Valkey: member ranks, the rank
+order and league worlds.
 
 A `chat` frame names no rank and no world type. The latest `clan_roster` gives
-each member's rank, and an `identity` frame tells whether its world is a league
+each member's rank title, the latest `clan_titles_snapshot` gives each title's
+numeric rank, and an `identity` frame tells whether its world is a league
 (`SEASONAL`) world.
 """
 
 from __future__ import annotations
 
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 
 from osrsclans.models.clan_roster_event import ClanRosterEvent
 from osrsclans.models.clan_socket_event_frame import ClanSocketEventFrame
+from osrsclans.models.clan_titles_snapshot_event import ClanTitlesSnapshotEvent
 from osrsclans.models.identity_event import IdentityEvent
 from valkey.asyncio import Valkey
 
 from app.services.valkey_io import resolve
 
 RANKS_KEY = "foundry:clansocket:ranks"
+TITLE_RANKS_KEY = "foundry:clansocket:title_ranks"
 LEAGUE_WORLD_KEY = "foundry:clansocket:league_world:{world}"
 LEAGUE_WORLD_TTL = 7 * 24 * 3600
 SEASONAL = "SEASONAL"
@@ -31,11 +35,16 @@ def roster_ranks(roster: ClanRosterEvent) -> dict[str, str]:
     return {name_key(member.name): member.rank for member in roster.members}
 
 
-async def _replace_ranks(valkey: Valkey, ranks: dict[str, str]) -> None:
+def title_ranks(titles: ClanTitlesSnapshotEvent) -> dict[str, int]:
+    """Each rank title mapped to its numeric rank; a higher number ranks higher."""
+    return {entry.title: entry.rank for entry in titles.titles}
+
+
+async def _replace_hash(valkey: Valkey, key: str, values: Mapping[str, object]) -> None:
     async with valkey.pipeline(transaction=True) as pipe:
-        pipe.delete(RANKS_KEY)
-        if ranks:
-            pipe.hset(RANKS_KEY, mapping=ranks)
+        pipe.delete(key)
+        if values:
+            pipe.hset(key, mapping=dict(values))
         await pipe.execute()
 
 
@@ -50,10 +59,13 @@ async def _note_world(valkey: Valkey, identity: IdentityEvent) -> None:
 async def note_clan_state(
     valkey: Valkey, frames: Sequence[ClanSocketEventFrame]
 ) -> None:
-    """Store the newest roster's ranks and each identity's world type."""
+    """Store the newest roster's ranks, the rank order and each world type."""
     rosters = [f.data for f in frames if isinstance(f.data, ClanRosterEvent)]
     if rosters:
-        await _replace_ranks(valkey, roster_ranks(rosters[-1]))
+        await _replace_hash(valkey, RANKS_KEY, roster_ranks(rosters[-1]))
+    titles = [f.data for f in frames if isinstance(f.data, ClanTitlesSnapshotEvent)]
+    if titles:
+        await _replace_hash(valkey, TITLE_RANKS_KEY, title_ranks(titles[-1]))
     for frame in frames:
         if isinstance(frame.data, IdentityEvent):
             await _note_world(valkey, frame.data)

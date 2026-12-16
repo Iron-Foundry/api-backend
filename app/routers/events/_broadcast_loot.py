@@ -7,7 +7,7 @@ from loguru import logger
 from sqlalchemy.ext.asyncio import AsyncSession
 from valkey.asyncio import Valkey
 
-from app.models.clan_chat import ClanChatPayload
+from app.models.clan_chat import ClanChatLine
 from app.services import parser
 from app.services.dispatcher import publish
 
@@ -15,7 +15,7 @@ from ._helpers import dispatch_doc, increment_loot_value, insert_event
 
 
 async def handle_loot(
-    payload: ClanChatPayload,
+    payload: ClanChatLine,
     clan: dict[str, Any],
     session: AsyncSession,
     valkey: Valkey,
@@ -54,7 +54,7 @@ async def handle_loot(
 
 
 async def handle_loot_key(
-    payload: ClanChatPayload,
+    payload: ClanChatLine,
     clan: dict[str, Any],
     session: AsyncSession,
     valkey: Valkey,
@@ -87,7 +87,7 @@ async def handle_loot_key(
 
 
 async def handle_clue_item(
-    payload: ClanChatPayload,
+    payload: ClanChatLine,
     clan: dict[str, Any],
     session: AsyncSession,
     valkey: Valkey,

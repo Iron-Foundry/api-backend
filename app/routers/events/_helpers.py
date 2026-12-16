@@ -38,16 +38,6 @@ _PLAYER_NAME_PARSERS: dict[BroadcastType, Callable[[str], Any]] = {
 
 
 CLAN_NAME = os.getenv("WOM_CLAN_NAME", "Iron Foundry")
-_EXPECTED_CLAN = CLAN_NAME.replace("\xa0", " ").strip().casefold()
-
-
-def clan_matches(clan_name: str) -> bool:
-    """Return True when a payload's clan_name is the configured clan.
-
-    Normalises the OSRS non-breaking space, surrounding whitespace, and case so
-    a legitimate payload is never dropped over cosmetic differences.
-    """
-    return clan_name.replace("\xa0", " ").strip().casefold() == _EXPECTED_CLAN
 
 
 def now() -> datetime:

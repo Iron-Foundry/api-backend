@@ -98,6 +98,12 @@ class ParsedPk:
     winner: str
     loser: str
     gp_exchanged: int | None
+    death: bool = False
+
+    @property
+    def member(self) -> str:
+        """The clan member the broadcast is about: the loser of a death."""
+        return self.loser if self.death else self.winner
 
 
 @dataclass

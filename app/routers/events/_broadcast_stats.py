@@ -10,7 +10,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from valkey.asyncio import Valkey
 
 from app.db.models import Leaderboard, Metric, User
-from app.models.clan_chat import ClanChatPayload
+from app.models.clan_chat import ClanChatLine
 from app.services import parser
 from app.services.dispatcher import publish
 
@@ -18,7 +18,7 @@ from ._helpers import dispatch_doc, insert_event
 
 
 async def handle_level_up(
-    payload: ClanChatPayload,
+    payload: ClanChatLine,
     clan: dict[str, Any],
     session: AsyncSession,
     valkey: Valkey,
@@ -49,7 +49,7 @@ async def handle_level_up(
 
 
 async def handle_xp_milestone(
-    payload: ClanChatPayload,
+    payload: ClanChatLine,
     clan: dict[str, Any],
     session: AsyncSession,
     valkey: Valkey,
@@ -82,7 +82,7 @@ async def handle_xp_milestone(
 
 
 async def handle_collection_log(
-    payload: ClanChatPayload,
+    payload: ClanChatLine,
     clan: dict[str, Any],
     session: AsyncSession,
     valkey: Valkey,
@@ -140,7 +140,7 @@ async def handle_collection_log(
 
 
 async def handle_personal_best(
-    payload: ClanChatPayload,
+    payload: ClanChatLine,
     clan: dict[str, Any],
     session: AsyncSession,
     valkey: Valkey,

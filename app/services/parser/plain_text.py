@@ -1,8 +1,7 @@
-"""The plain text of a clan chat line, the same from TrackScape and from ClanSocket.
+"""The plain text of a clan chat line, without image, achievement or colour tags.
 
-TrackScape sends the game's text with its tags. ClanSocket sends it without
-formatting tags. The dedupe key hashes this plain form, so one line that comes
-from both counts once.
+The dedupe key hashes this plain form, so the copies that several members send
+of one line count once.
 """
 
 from __future__ import annotations

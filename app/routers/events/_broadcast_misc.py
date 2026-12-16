@@ -7,7 +7,7 @@ from loguru import logger
 from sqlalchemy.ext.asyncio import AsyncSession
 from valkey.asyncio import Valkey
 
-from app.models.clan_chat import ClanChatPayload
+from app.models.clan_chat import ClanChatLine
 from app.services import parser
 from app.services.dispatcher import publish
 
@@ -15,7 +15,7 @@ from ._helpers import dispatch_doc, insert_event
 
 
 async def handle_pk(
-    payload: ClanChatPayload,
+    payload: ClanChatLine,
     clan: dict[str, Any],
     session: AsyncSession,
     valkey: Valkey,
@@ -28,12 +28,13 @@ async def handle_pk(
         "winner": parsed.winner,
         "loser": parsed.loser,
         "gp_exchanged": parsed.gp_exchanged,
+        "death": parsed.death,
     }
     await insert_event(
         session,
         type="pk",
         timestamp=now,
-        player_name=parsed.winner,
+        player_name=parsed.member,
         sender=payload.sender,
         is_league_world=payload.is_league_world,
         raw_message=payload.message,
@@ -46,11 +47,11 @@ async def handle_pk(
         parsed.loser,
         parsed.gp_exchanged,
     )
-    await publish(valkey, "pk", dispatch_doc("pk", parsed.winner, data))
+    await publish(valkey, "pk", dispatch_doc("pk", parsed.member, data))
 
 
 async def handle_league_relic(
-    payload: ClanChatPayload,
+    payload: ClanChatLine,
     clan: dict[str, Any],
     session: AsyncSession,
     valkey: Valkey,
@@ -82,7 +83,7 @@ async def handle_league_relic(
 
 
 async def handle_league_rank(
-    payload: ClanChatPayload,
+    payload: ClanChatLine,
     clan: dict[str, Any],
     session: AsyncSession,
     valkey: Valkey,
@@ -114,7 +115,7 @@ async def handle_league_rank(
 
 
 async def handle_league_area(
-    payload: ClanChatPayload,
+    payload: ClanChatLine,
     clan: dict[str, Any],
     session: AsyncSession,
     valkey: Valkey,
@@ -146,7 +147,7 @@ async def handle_league_area(
 
 
 async def handle_unknown(
-    payload: ClanChatPayload,
+    payload: ClanChatLine,
     clan: dict[str, Any],
     session: AsyncSession,
     valkey: Valkey,

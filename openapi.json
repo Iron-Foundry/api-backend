@@ -140,21 +140,6 @@
         "title": "AddAccount",
         "type": "object"
       },
-      "AdjustPollBody": {
-        "properties": {
-          "delta_hours": {
-            "maximum": 336.0,
-            "minimum": -336.0,
-            "title": "Delta Hours",
-            "type": "number"
-          }
-        },
-        "required": [
-          "delta_hours"
-        ],
-        "title": "AdjustPollBody",
-        "type": "object"
-      },
       "AdminBypassBody": {
         "properties": {
           "roles": {
@@ -300,49 +285,6 @@
           "name"
         ],
         "title": "BadgeBody",
-        "type": "object"
-      },
-      "BallotTokenConfigBody": {
-        "properties": {
-          "bonus_threshold_pct": {
-            "maximum": 100.0,
-            "minimum": 0.0,
-            "title": "Bonus Threshold Pct",
-            "type": "integer"
-          },
-          "bonus_tokens": {
-            "minimum": 0.0,
-            "title": "Bonus Tokens",
-            "type": "integer"
-          },
-          "max_hold": {
-            "minimum": 0.0,
-            "title": "Max Hold",
-            "type": "integer"
-          },
-          "placement_tokens": {
-            "items": {
-              "type": "integer"
-            },
-            "maxItems": 5,
-            "minItems": 0,
-            "title": "Placement Tokens",
-            "type": "array"
-          },
-          "vote_cost": {
-            "minimum": 0.0,
-            "title": "Vote Cost",
-            "type": "integer"
-          }
-        },
-        "required": [
-          "placement_tokens",
-          "bonus_threshold_pct",
-          "bonus_tokens",
-          "vote_cost",
-          "max_hold"
-        ],
-        "title": "BallotTokenConfigBody",
         "type": "object"
       },
       "Body_upload_asset_assets_upload_post": {
@@ -500,45 +442,6 @@
         "title": "ChannelTocSection",
         "type": "object"
       },
-      "ClanChatPayload": {
-        "description": "Matches the JSON sent by the TrackScape Connector RuneLite plugin.",
-        "properties": {
-          "clan_name": {
-            "title": "Clan Name",
-            "type": "string"
-          },
-          "icon_id": {
-            "default": 0,
-            "title": "Icon Id",
-            "type": "integer"
-          },
-          "is_league_world": {
-            "default": false,
-            "title": "Is League World",
-            "type": "boolean"
-          },
-          "message": {
-            "title": "Message",
-            "type": "string"
-          },
-          "rank": {
-            "title": "Rank",
-            "type": "string"
-          },
-          "sender": {
-            "title": "Sender",
-            "type": "string"
-          }
-        },
-        "required": [
-          "clan_name",
-          "sender",
-          "message",
-          "rank"
-        ],
-        "title": "ClanChatPayload",
-        "type": "object"
-      },
       "ClanStatsOut": {
         "description": "What the clan listened to over a window, and how it splits by source.\n\n`sources` counts where the audio actually came from rather than where it\nwas asked for, which is the only reason `played_source` is tracked at all -\na Spotify request that streamed from YouTube counts as YouTube.",
         "properties": {
@@ -614,6 +517,59 @@
         "title": "ClansocketBatchOut",
         "type": "object"
       },
+      "CollectionLogItemOut": {
+        "additionalProperties": false,
+        "properties": {
+          "item_id": {
+            "title": "Item Id",
+            "type": "integer"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "one_in": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "One In"
+          }
+        },
+        "required": [
+          "item_id",
+          "name",
+          "one_in"
+        ],
+        "title": "CollectionLogItemOut",
+        "type": "object"
+      },
+      "CollectionLogOut": {
+        "additionalProperties": false,
+        "properties": {
+          "item_count": {
+            "title": "Item Count",
+            "type": "integer"
+          },
+          "rarest": {
+            "items": {
+              "$ref": "#/components/schemas/CollectionLogItemOut"
+            },
+            "title": "Rarest",
+            "type": "array"
+          }
+        },
+        "required": [
+          "item_count",
+          "rarest"
+        ],
+        "title": "CollectionLogOut",
+        "type": "object"
+      },
       "CollectionLogPage": {
         "description": "One collection log page and the count of drop sources that fill it.",
         "properties": {
@@ -631,6 +587,52 @@
           "sources"
         ],
         "title": "CollectionLogPage",
+        "type": "object"
+      },
+      "CombatAchievementTierOut": {
+        "additionalProperties": false,
+        "properties": {
+          "done": {
+            "title": "Done",
+            "type": "integer"
+          },
+          "tier": {
+            "title": "Tier",
+            "type": "string"
+          },
+          "total": {
+            "title": "Total",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "tier",
+          "done",
+          "total"
+        ],
+        "title": "CombatAchievementTierOut",
+        "type": "object"
+      },
+      "CombatAchievementsOut": {
+        "additionalProperties": false,
+        "properties": {
+          "points": {
+            "title": "Points",
+            "type": "integer"
+          },
+          "tiers": {
+            "items": {
+              "$ref": "#/components/schemas/CombatAchievementTierOut"
+            },
+            "title": "Tiers",
+            "type": "array"
+          }
+        },
+        "required": [
+          "tiers",
+          "points"
+        ],
+        "title": "CombatAchievementsOut",
         "type": "object"
       },
       "CommandAccepted": {
@@ -1096,102 +1098,6 @@
         "title": "CreatePlaylistRequest",
         "type": "object"
       },
-      "CreateScheduleBody": {
-        "properties": {
-          "competition_duration_hours": {
-            "exclusiveMinimum": 0.0,
-            "maximum": 336.0,
-            "title": "Competition Duration Hours",
-            "type": "number"
-          },
-          "description": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Description"
-          },
-          "name": {
-            "maxLength": 100,
-            "minLength": 1,
-            "title": "Name",
-            "type": "string"
-          },
-          "next_poll_at": {
-            "format": "date-time",
-            "title": "Next Poll At",
-            "type": "string"
-          },
-          "poll_channel_id": {
-            "title": "Poll Channel Id",
-            "type": "string"
-          },
-          "poll_duration_hours": {
-            "exclusiveMinimum": 0.0,
-            "maximum": 72.0,
-            "title": "Poll Duration Hours",
-            "type": "number"
-          },
-          "poll_options": {
-            "items": {
-              "$ref": "#/components/schemas/PollOptionBody"
-            },
-            "maxItems": 5,
-            "minItems": 2,
-            "title": "Poll Options",
-            "type": "array"
-          },
-          "poll_version": {
-            "default": 1,
-            "maximum": 2.0,
-            "minimum": 1.0,
-            "title": "Poll Version",
-            "type": "integer"
-          },
-          "recurrence_days": {
-            "exclusiveMinimum": 0.0,
-            "title": "Recurrence Days",
-            "type": "number"
-          },
-          "results_channel_id": {
-            "title": "Results Channel Id",
-            "type": "string"
-          },
-          "title_template": {
-            "default": "{metric} Competition",
-            "title": "Title Template",
-            "type": "string"
-          },
-          "token_config_override": {
-            "anyOf": [
-              {
-                "additionalProperties": true,
-                "type": "object"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Token Config Override"
-          }
-        },
-        "required": [
-          "name",
-          "poll_channel_id",
-          "results_channel_id",
-          "poll_duration_hours",
-          "competition_duration_hours",
-          "recurrence_days",
-          "poll_options",
-          "next_poll_at"
-        ],
-        "title": "CreateScheduleBody",
-        "type": "object"
-      },
       "DayOut": {
         "description": "One day's totals, for the shape of a graph.",
         "properties": {
@@ -1225,35 +1131,6 @@
           "day"
         ],
         "title": "DayOut",
-        "type": "object"
-      },
-      "DiscordMessage": {
-        "properties": {
-          "message": {
-            "title": "Message",
-            "type": "string"
-          },
-          "rank": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Rank"
-          },
-          "sender": {
-            "title": "Sender",
-            "type": "string"
-          }
-        },
-        "required": [
-          "sender",
-          "message"
-        ],
-        "title": "DiscordMessage",
         "type": "object"
       },
       "DiscordPermissionsPatch": {
@@ -1945,6 +1822,51 @@
           }
         },
         "title": "FetchBulkGainsBody",
+        "type": "object"
+      },
+      "FinalStatsOut": {
+        "additionalProperties": false,
+        "description": "None for a part with no ClanSocket snapshot of the member.",
+        "properties": {
+          "collection_log": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CollectionLogOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "combat_achievements": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CombatAchievementsOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "notable_items": {
+            "items": {
+              "$ref": "#/components/schemas/NotableItemOut"
+            },
+            "title": "Notable Items",
+            "type": "array"
+          },
+          "rsn": {
+            "title": "Rsn",
+            "type": "string"
+          }
+        },
+        "required": [
+          "rsn",
+          "notable_items",
+          "collection_log",
+          "combat_achievements"
+        ],
+        "title": "FinalStatsOut",
         "type": "object"
       },
       "FogBody": {
@@ -3846,6 +3768,25 @@
         "title": "NotRequirement",
         "type": "object"
       },
+      "NotableItemOut": {
+        "additionalProperties": false,
+        "properties": {
+          "coin_value": {
+            "title": "Coin Value",
+            "type": "integer"
+          },
+          "item_name": {
+            "title": "Item Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "item_name",
+          "coin_value"
+        ],
+        "title": "NotableItemOut",
+        "type": "object"
+      },
       "NotificationCategoriesBody": {
         "properties": {
           "categories": {
@@ -4082,35 +4023,6 @@
         "title": "OsrsSpritePage",
         "type": "object"
       },
-      "OverrideOptionsBody": {
-        "properties": {
-          "options": {
-            "items": {
-              "$ref": "#/components/schemas/PollOptionBody"
-            },
-            "maxItems": 5,
-            "minItems": 2,
-            "title": "Options",
-            "type": "array"
-          },
-          "run_id": {
-            "anyOf": [
-              {
-                "type": "integer"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Run Id"
-          }
-        },
-        "required": [
-          "options"
-        ],
-        "title": "OverrideOptionsBody",
-        "type": "object"
-      },
       "Pad": {
         "properties": {
           "cell_x": {
@@ -4344,254 +4256,6 @@
           }
         },
         "title": "PatchCategoryBody",
-        "type": "object"
-      },
-      "PatchRunBody": {
-        "properties": {
-          "competition_ends_at": {
-            "anyOf": [
-              {
-                "format": "date-time",
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Competition Ends At"
-          },
-          "competition_starts_at": {
-            "anyOf": [
-              {
-                "format": "date-time",
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Competition Starts At"
-          },
-          "competition_title": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Competition Title"
-          },
-          "error_detail": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Error Detail"
-          },
-          "status": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Status"
-          },
-          "winning_metric": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Winning Metric"
-          },
-          "wom_competition_id": {
-            "anyOf": [
-              {
-                "type": "integer"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Wom Competition Id"
-          }
-        },
-        "title": "PatchRunBody",
-        "type": "object"
-      },
-      "PatchScheduleBody": {
-        "properties": {
-          "competition_duration_hours": {
-            "anyOf": [
-              {
-                "exclusiveMinimum": 0.0,
-                "maximum": 336.0,
-                "type": "number"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Competition Duration Hours"
-          },
-          "description": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Description"
-          },
-          "is_active": {
-            "anyOf": [
-              {
-                "type": "boolean"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Is Active"
-          },
-          "name": {
-            "anyOf": [
-              {
-                "maxLength": 100,
-                "minLength": 1,
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Name"
-          },
-          "next_poll_at": {
-            "anyOf": [
-              {
-                "format": "date-time",
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Next Poll At"
-          },
-          "poll_channel_id": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Poll Channel Id"
-          },
-          "poll_duration_hours": {
-            "anyOf": [
-              {
-                "exclusiveMinimum": 0.0,
-                "maximum": 72.0,
-                "type": "number"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Poll Duration Hours"
-          },
-          "poll_options": {
-            "anyOf": [
-              {
-                "items": {
-                  "$ref": "#/components/schemas/PollOptionBody"
-                },
-                "type": "array"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Poll Options"
-          },
-          "poll_version": {
-            "anyOf": [
-              {
-                "maximum": 2.0,
-                "minimum": 1.0,
-                "type": "integer"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Poll Version"
-          },
-          "recurrence_days": {
-            "anyOf": [
-              {
-                "exclusiveMinimum": 0.0,
-                "type": "number"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Recurrence Days"
-          },
-          "results_channel_id": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Results Channel Id"
-          },
-          "title_template": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Title Template"
-          },
-          "token_config_override": {
-            "anyOf": [
-              {
-                "additionalProperties": true,
-                "type": "object"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Token Config Override"
-          }
-        },
-        "title": "PatchScheduleBody",
         "type": "object"
       },
       "PersonalBestsSection": {
@@ -4892,27 +4556,6 @@
           "updated_at"
         ],
         "title": "PlaylistOut",
-        "type": "object"
-      },
-      "PollOptionBody": {
-        "properties": {
-          "label": {
-            "maxLength": 55,
-            "minLength": 1,
-            "title": "Label",
-            "type": "string"
-          },
-          "metric": {
-            "minLength": 1,
-            "title": "Metric",
-            "type": "string"
-          }
-        },
-        "required": [
-          "label",
-          "metric"
-        ],
-        "title": "PollOptionBody",
         "type": "object"
       },
       "PostReplyBody": {
@@ -8136,12 +7779,6 @@
         "scheme": "bearer",
         "type": "http"
       },
-      "MemberApiKey": {
-        "description": "Per-member API key from `GET /members/me/api-key`, used by the RuneLite plugin. Revoked keys are rejected.",
-        "in": "header",
-        "name": "verification-code",
-        "type": "apiKey"
-      },
       "MetricsApiKey": {
         "description": "Shared service key (`METRICS_API_KEY`) for service-to-service reporting from discord-server and discord-utils.",
         "in": "header",
@@ -8151,7 +7788,7 @@
     }
   },
   "info": {
-    "description": "The backend for **The Iron Foundry**, an Old School RuneScape clan. It serves the\ncommunity site at [ironfoundry.cc](https://ironfoundry.cc), the clan's Discord\nbots, and the in-game RuneLite plugin from one PostgreSQL + Valkey stack.\n\n## Authentication\n\nThree credentials exist, each for a different caller.\n\n**`DiscordJWT`** - the browser session. `GET /auth/login` redirects to Discord\nOAuth2; `GET /auth/callback` verifies guild membership, upserts the user, and\nredirects back to the frontend with an HS256 JWT in the query string. Send it as\n`Authorization: Bearer <token>` on every member or staff endpoint. `GET /auth/me`\nreturns the decoded profile with Discord roles, refreshed when stale.\n\n**`MemberApiKey`** - the RuneLite plugin. Each member holds a personal key from\n`GET /members/me/api-key` (rotate with `POST /members/me/api-key/rotate`), sent as\na `verification-code` header. `POST /auth/token` trades the same key for a JWT\nwhen a plugin needs member-scoped web endpoints. Revoked keys are rejected.\n\n**`MetricsApiKey`** - service-to-service. A shared secret the Discord services\npresent, also as `verification-code`, to report telemetry and dispatch clan chat.\n\nMissing or invalid credentials return `401`. A valid token whose roles do not\nsatisfy an endpoint's permission returns `403`.\n\n## Conventions\n\nTimestamps are UTC ISO-8601. Request and response bodies are JSON unless an\nendpoint serves a binary asset. Collections large enough to page take `limit` and\n`offset` query parameters; the rest return the full set. Validation failures\nreturn `422` with FastAPI's error array, naming the offending field in `loc`.\n\n## Realtime\n\n`WS /ccdispatch` is the clan-chat bridge: the RuneLite plugin connects with its\n`verification-code` header and receives messages relayed from Discord over Valkey\npubsub, while `POST /ccingest` carries in-game chat the other way. Party chat\npolls over plain HTTP instead.\n\n## Related services\n\n`/reference/*` serves OSRS game data from [OSRSClans](https://osrsclans.cc): items,\nNPCs, sprites, loot rates and drop sources, each cached for an hour. Item, NPC and\nsprite images load from OSRSClans directly. It also serves staff-set kill rates and\nEHP/EHB efficiency rates from WiseOldMan. Reads need no authentication.",
+    "description": "The backend for **The Iron Foundry**, an Old School RuneScape clan. It serves the\ncommunity site at [ironfoundry.cc](https://ironfoundry.cc), the clan's Discord\nbots, and the in-game RuneLite plugin from one PostgreSQL + Valkey stack.\n\n## Authentication\n\nThree credentials exist, each for a different caller.\n\n**`DiscordJWT`** - the browser session. `GET /auth/login` redirects to Discord\nOAuth2; `GET /auth/callback` verifies guild membership, upserts the user, and\nredirects back to the frontend with an HS256 JWT in the query string. Send it as\n`Authorization: Bearer <token>` on every member or staff endpoint. `GET /auth/me`\nreturns the decoded profile with Discord roles, refreshed when stale.\n\n**`MemberApiKey`** - the RuneLite plugin. Each member holds a personal key from\n`GET /members/me/api-key` (rotate with `POST /members/me/api-key/rotate`), sent as\na `verification-code` header. `POST /auth/token` trades the same key for a JWT\nwhen a plugin needs member-scoped web endpoints. Revoked keys are rejected.\n\n**`MetricsApiKey`** - service-to-service. A shared secret the Discord services\npresent, also as `verification-code`, to report telemetry and dispatch clan chat.\n\nMissing or invalid credentials return `401`. A valid token whose roles do not\nsatisfy an endpoint's permission returns `403`.\n\n## Conventions\n\nTimestamps are UTC ISO-8601. Request and response bodies are JSON unless an\nendpoint serves a binary asset. Collections large enough to page take `limit` and\n`offset` query parameters; the rest return the full set. Validation failures\nreturn `422` with FastAPI's error array, naming the offending field in `loc`.\n\n## Realtime\n\nIn-game clan chat arrives as signed OSRSClans batches on `POST /clansocket/batches`.\nDiscord messages reach the game through the OSRSClans broadcast route. Party chat\npolls over plain HTTP.\n\n## Related services\n\n`/reference/*` serves OSRS game data from [OSRSClans](https://osrsclans.cc): items,\nNPCs, sprites, loot rates and drop sources, each cached for an hour. Item, NPC and\nsprite images load from OSRSClans directly. It also serves staff-set kill rates and\nEHP/EHB efficiency rates from WiseOldMan. Reads need no authentication.",
     "title": "The Foundry API",
     "version": "1.17.1"
   },
@@ -9250,156 +8887,6 @@
         ]
       }
     },
-    "/ccdispatch": {
-      "post": {
-        "description": "Push a Discord message out to the connected in-game clients.\n\nPublished rather than sent directly: the sockets are spread across every\ngunicorn worker and each one's connection manager sees only its own, so\n`CcDispatchService` in each worker does the delivery. Long messages are\nsplit into chunks the game chat box accepts, on that side.",
-        "operationId": "dispatch_to_clan_ccdispatch_post",
-        "parameters": [
-          {
-            "in": "query",
-            "name": "conn_id",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "format": "uuid",
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "Conn Id"
-            }
-          }
-        ],
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/DiscordMessage"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "additionalProperties": true,
-                  "title": "Response Dispatch To Clan Ccdispatch Post",
-                  "type": "object"
-                }
-              }
-            },
-            "description": "Successful Response"
-          },
-          "422": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            },
-            "description": "Validation Error"
-          }
-        },
-        "security": [
-          {
-            "MemberApiKey": []
-          }
-        ],
-        "summary": "Dispatch To Clan",
-        "tags": [
-          "clan"
-        ]
-      }
-    },
-    "/ccingest": {
-      "post": {
-        "description": "Receive a batch of clan chat messages from the TrackScape Connector plugin.",
-        "operationId": "ingest_chat_ccingest_post",
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "items": {
-                  "$ref": "#/components/schemas/ClanChatPayload"
-                },
-                "title": "Payloads",
-                "type": "array"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "additionalProperties": true,
-                  "title": "Response Ingest Chat Ccingest Post",
-                  "type": "object"
-                }
-              }
-            },
-            "description": "Successful Response"
-          },
-          "422": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            },
-            "description": "Validation Error"
-          }
-        },
-        "security": [
-          {
-            "MemberApiKey": []
-          }
-        ],
-        "summary": "Ingest Chat",
-        "tags": [
-          "clan"
-        ]
-      }
-    },
-    "/clan/ballot-tokens/me": {
-      "get": {
-        "description": "Return the signed-in member's ballot token balance.",
-        "operationId": "get_my_ballot_tokens_clan_ballot_tokens_me_get",
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "additionalProperties": true,
-                  "title": "Response Get My Ballot Tokens Clan Ballot Tokens Me Get",
-                  "type": "object"
-                }
-              }
-            },
-            "description": "Successful Response"
-          }
-        },
-        "security": [
-          {
-            "DiscordJWT": []
-          }
-        ],
-        "summary": "Get My Ballot Tokens",
-        "tags": [
-          "clan"
-        ]
-      }
-    },
     "/clan/bulk-gains/batches": {
       "get": {
         "description": "List the stored bulk-gains batches, newest first.",
@@ -9570,762 +9057,6 @@
           }
         ],
         "summary": "Fetch Bulk Gains",
-        "tags": [
-          "clan"
-        ]
-      }
-    },
-    "/clan/competition-schedules": {
-      "get": {
-        "description": "List every recurring competition schedule with its active run.",
-        "operationId": "list_schedules_clan_competition_schedules_get",
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "items": {
-                    "additionalProperties": true,
-                    "type": "object"
-                  },
-                  "title": "Response List Schedules Clan Competition Schedules Get",
-                  "type": "array"
-                }
-              }
-            },
-            "description": "Successful Response"
-          }
-        },
-        "security": [
-          {
-            "DiscordJWT": []
-          }
-        ],
-        "summary": "List Schedules",
-        "tags": [
-          "clan"
-        ]
-      },
-      "post": {
-        "description": "Create a recurring schedule that polls members, then opens the winning competition.",
-        "operationId": "create_schedule_clan_competition_schedules_post",
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/CreateScheduleBody"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "201": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "additionalProperties": true,
-                  "title": "Response Create Schedule Clan Competition Schedules Post",
-                  "type": "object"
-                }
-              }
-            },
-            "description": "Successful Response"
-          },
-          "422": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            },
-            "description": "Validation Error"
-          }
-        },
-        "security": [
-          {
-            "DiscordJWT": []
-          }
-        ],
-        "summary": "Create Schedule",
-        "tags": [
-          "clan"
-        ]
-      }
-    },
-    "/clan/competition-schedules/{schedule_id}": {
-      "delete": {
-        "description": "Delete a schedule and stop any further runs from being created.",
-        "operationId": "delete_schedule_clan_competition_schedules__schedule_id__delete",
-        "parameters": [
-          {
-            "in": "path",
-            "name": "schedule_id",
-            "required": true,
-            "schema": {
-              "title": "Schedule Id",
-              "type": "integer"
-            }
-          }
-        ],
-        "responses": {
-          "204": {
-            "description": "Successful Response"
-          },
-          "422": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            },
-            "description": "Validation Error"
-          }
-        },
-        "security": [
-          {
-            "DiscordJWT": []
-          }
-        ],
-        "summary": "Delete Schedule",
-        "tags": [
-          "clan"
-        ]
-      },
-      "get": {
-        "description": "Return one schedule with its currently active run, if any.",
-        "operationId": "get_schedule_endpoint_clan_competition_schedules__schedule_id__get",
-        "parameters": [
-          {
-            "in": "path",
-            "name": "schedule_id",
-            "required": true,
-            "schema": {
-              "title": "Schedule Id",
-              "type": "integer"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "additionalProperties": true,
-                  "title": "Response Get Schedule Endpoint Clan Competition Schedules  Schedule Id  Get",
-                  "type": "object"
-                }
-              }
-            },
-            "description": "Successful Response"
-          },
-          "422": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            },
-            "description": "Validation Error"
-          }
-        },
-        "security": [
-          {
-            "DiscordJWT": []
-          }
-        ],
-        "summary": "Get Schedule Endpoint",
-        "tags": [
-          "clan"
-        ]
-      },
-      "patch": {
-        "description": "Update a schedule's recurrence, poll options, or announcement settings.",
-        "operationId": "patch_schedule_clan_competition_schedules__schedule_id__patch",
-        "parameters": [
-          {
-            "in": "path",
-            "name": "schedule_id",
-            "required": true,
-            "schema": {
-              "title": "Schedule Id",
-              "type": "integer"
-            }
-          }
-        ],
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/PatchScheduleBody"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "additionalProperties": true,
-                  "title": "Response Patch Schedule Clan Competition Schedules  Schedule Id  Patch",
-                  "type": "object"
-                }
-              }
-            },
-            "description": "Successful Response"
-          },
-          "422": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            },
-            "description": "Validation Error"
-          }
-        },
-        "security": [
-          {
-            "DiscordJWT": []
-          }
-        ],
-        "summary": "Patch Schedule",
-        "tags": [
-          "clan"
-        ]
-      }
-    },
-    "/clan/competition-schedules/{schedule_id}/adjust-poll": {
-      "post": {
-        "description": "Shift the active poll's close time, and re-announce it to Discord.\n\nClamped to at least one minute out. Returns 409 when no poll is open.",
-        "operationId": "adjust_poll_clan_competition_schedules__schedule_id__adjust_poll_post",
-        "parameters": [
-          {
-            "in": "path",
-            "name": "schedule_id",
-            "required": true,
-            "schema": {
-              "title": "Schedule Id",
-              "type": "integer"
-            }
-          }
-        ],
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/AdjustPollBody"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "additionalProperties": true,
-                  "title": "Response Adjust Poll Clan Competition Schedules  Schedule Id  Adjust Poll Post",
-                  "type": "object"
-                }
-              }
-            },
-            "description": "Successful Response"
-          },
-          "422": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            },
-            "description": "Validation Error"
-          }
-        },
-        "security": [
-          {
-            "DiscordJWT": []
-          }
-        ],
-        "summary": "Adjust Poll",
-        "tags": [
-          "clan"
-        ]
-      }
-    },
-    "/clan/competition-schedules/{schedule_id}/next-poll-at": {
-      "patch": {
-        "description": "Set the schedule's next poll time to an explicit UTC timestamp.",
-        "operationId": "set_next_poll_at_clan_competition_schedules__schedule_id__next_poll_at_patch",
-        "parameters": [
-          {
-            "in": "path",
-            "name": "schedule_id",
-            "required": true,
-            "schema": {
-              "title": "Schedule Id",
-              "type": "integer"
-            }
-          }
-        ],
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "additionalProperties": true,
-                "title": "Body",
-                "type": "object"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "additionalProperties": true,
-                  "title": "Response Set Next Poll At Clan Competition Schedules  Schedule Id  Next Poll At Patch",
-                  "type": "object"
-                }
-              }
-            },
-            "description": "Successful Response"
-          },
-          "422": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            },
-            "description": "Validation Error"
-          }
-        },
-        "security": [
-          {
-            "DiscordJWT": []
-          }
-        ],
-        "summary": "Set Next Poll At",
-        "tags": [
-          "clan"
-        ]
-      }
-    },
-    "/clan/competition-schedules/{schedule_id}/override-options": {
-      "post": {
-        "description": "Replace the poll options for a run, creating and triggering one if needed.",
-        "operationId": "override_options_clan_competition_schedules__schedule_id__override_options_post",
-        "parameters": [
-          {
-            "in": "path",
-            "name": "schedule_id",
-            "required": true,
-            "schema": {
-              "title": "Schedule Id",
-              "type": "integer"
-            }
-          }
-        ],
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/OverrideOptionsBody"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "additionalProperties": true,
-                  "title": "Response Override Options Clan Competition Schedules  Schedule Id  Override Options Post",
-                  "type": "object"
-                }
-              }
-            },
-            "description": "Successful Response"
-          },
-          "422": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            },
-            "description": "Validation Error"
-          }
-        },
-        "security": [
-          {
-            "DiscordJWT": []
-          }
-        ],
-        "summary": "Override Options",
-        "tags": [
-          "clan"
-        ]
-      }
-    },
-    "/clan/competition-schedules/{schedule_id}/pause": {
-      "post": {
-        "description": "Stop the schedule from opening new polls, leaving existing runs alone.",
-        "operationId": "pause_schedule_clan_competition_schedules__schedule_id__pause_post",
-        "parameters": [
-          {
-            "in": "path",
-            "name": "schedule_id",
-            "required": true,
-            "schema": {
-              "title": "Schedule Id",
-              "type": "integer"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "additionalProperties": true,
-                  "title": "Response Pause Schedule Clan Competition Schedules  Schedule Id  Pause Post",
-                  "type": "object"
-                }
-              }
-            },
-            "description": "Successful Response"
-          },
-          "422": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            },
-            "description": "Validation Error"
-          }
-        },
-        "security": [
-          {
-            "DiscordJWT": []
-          }
-        ],
-        "summary": "Pause Schedule",
-        "tags": [
-          "clan"
-        ]
-      }
-    },
-    "/clan/competition-schedules/{schedule_id}/resume": {
-      "post": {
-        "description": "Resume a paused schedule from its next due poll.",
-        "operationId": "resume_schedule_clan_competition_schedules__schedule_id__resume_post",
-        "parameters": [
-          {
-            "in": "path",
-            "name": "schedule_id",
-            "required": true,
-            "schema": {
-              "title": "Schedule Id",
-              "type": "integer"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "additionalProperties": true,
-                  "title": "Response Resume Schedule Clan Competition Schedules  Schedule Id  Resume Post",
-                  "type": "object"
-                }
-              }
-            },
-            "description": "Successful Response"
-          },
-          "422": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            },
-            "description": "Validation Error"
-          }
-        },
-        "security": [
-          {
-            "DiscordJWT": []
-          }
-        ],
-        "summary": "Resume Schedule",
-        "tags": [
-          "clan"
-        ]
-      }
-    },
-    "/clan/competition-schedules/{schedule_id}/runs": {
-      "get": {
-        "description": "List a schedule's past and present runs, newest first.",
-        "operationId": "list_runs_clan_competition_schedules__schedule_id__runs_get",
-        "parameters": [
-          {
-            "in": "path",
-            "name": "schedule_id",
-            "required": true,
-            "schema": {
-              "title": "Schedule Id",
-              "type": "integer"
-            }
-          },
-          {
-            "in": "query",
-            "name": "status",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "Status"
-            }
-          },
-          {
-            "in": "query",
-            "name": "limit",
-            "required": false,
-            "schema": {
-              "default": 20,
-              "title": "Limit",
-              "type": "integer"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "items": {
-                    "additionalProperties": true,
-                    "type": "object"
-                  },
-                  "title": "Response List Runs Clan Competition Schedules  Schedule Id  Runs Get",
-                  "type": "array"
-                }
-              }
-            },
-            "description": "Successful Response"
-          },
-          "422": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            },
-            "description": "Validation Error"
-          }
-        },
-        "security": [
-          {
-            "DiscordJWT": []
-          }
-        ],
-        "summary": "List Runs",
-        "tags": [
-          "clan"
-        ]
-      }
-    },
-    "/clan/competition-schedules/{schedule_id}/runs/{run_id}": {
-      "patch": {
-        "description": "Correct a run's status, winning metric, or competition window.\n\nRejects marking a run active with an end time already in the past, which\nwould make the scheduler announce results immediately.",
-        "operationId": "patch_run_clan_competition_schedules__schedule_id__runs__run_id__patch",
-        "parameters": [
-          {
-            "in": "path",
-            "name": "schedule_id",
-            "required": true,
-            "schema": {
-              "title": "Schedule Id",
-              "type": "integer"
-            }
-          },
-          {
-            "in": "path",
-            "name": "run_id",
-            "required": true,
-            "schema": {
-              "title": "Run Id",
-              "type": "integer"
-            }
-          }
-        ],
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/PatchRunBody"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "additionalProperties": true,
-                  "title": "Response Patch Run Clan Competition Schedules  Schedule Id  Runs  Run Id  Patch",
-                  "type": "object"
-                }
-              }
-            },
-            "description": "Successful Response"
-          },
-          "422": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            },
-            "description": "Validation Error"
-          }
-        },
-        "security": [
-          {
-            "DiscordJWT": []
-          }
-        ],
-        "summary": "Patch Run",
-        "tags": [
-          "clan"
-        ]
-      }
-    },
-    "/clan/competition-schedules/{schedule_id}/skip-next": {
-      "post": {
-        "description": "Cancel the active run and push the next poll out one full recurrence.\n\nRefunds any ballot tokens the cancelled run had already spent.",
-        "operationId": "skip_next_clan_competition_schedules__schedule_id__skip_next_post",
-        "parameters": [
-          {
-            "in": "path",
-            "name": "schedule_id",
-            "required": true,
-            "schema": {
-              "title": "Schedule Id",
-              "type": "integer"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "additionalProperties": true,
-                  "title": "Response Skip Next Clan Competition Schedules  Schedule Id  Skip Next Post",
-                  "type": "object"
-                }
-              }
-            },
-            "description": "Successful Response"
-          },
-          "422": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            },
-            "description": "Validation Error"
-          }
-        },
-        "security": [
-          {
-            "DiscordJWT": []
-          }
-        ],
-        "summary": "Skip Next",
-        "tags": [
-          "clan"
-        ]
-      }
-    },
-    "/clan/competition-schedules/{schedule_id}/trigger-now": {
-      "post": {
-        "description": "Bring the next poll forward so the scheduler opens it on its next tick.\n\nReturns 409 if a poll is already pending or open; skip it first.",
-        "operationId": "trigger_now_clan_competition_schedules__schedule_id__trigger_now_post",
-        "parameters": [
-          {
-            "in": "path",
-            "name": "schedule_id",
-            "required": true,
-            "schema": {
-              "title": "Schedule Id",
-              "type": "integer"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "additionalProperties": true,
-                  "title": "Response Trigger Now Clan Competition Schedules  Schedule Id  Trigger Now Post",
-                  "type": "object"
-                }
-              }
-            },
-            "description": "Successful Response"
-          },
-          "422": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            },
-            "description": "Validation Error"
-          }
-        },
-        "security": [
-          {
-            "DiscordJWT": []
-          }
-        ],
-        "summary": "Trigger Now",
         "tags": [
           "clan"
         ]
@@ -11058,7 +9789,7 @@
     },
     "/clansocket/batches": {
       "post": {
-        "description": "Take a signed OSRSClans batch for the clan feed and for frenzy.\n\nA `clan_roster` frame sets the rank each member's chat line carries, and an\n`identity` frame marks its world as a league world or not. A clan `chat`\nbroadcast is stored as a clan event, and a member's line goes to the Discord\nrelay. A line that TrackScape already sent counts once. Each drop that\nmatches a frenzy card becomes an item submission, as the frenzy intake\ndescribes. A frame the client models refuse is logged and skipped. A retried\ndelivery adds nothing.",
+        "description": "Take a signed OSRSClans batch for the clan feed and for frenzy.\n\nA `clan_roster` frame sets the rank each member's chat line carries, and an\n`identity` frame marks its world as a league world or not. A clan `chat`\nbroadcast is stored as a clan event, and a member's line goes to the Discord\nrelay. A line that several members send counts once. Each drop that\nmatches a frenzy card becomes an item submission, as the frenzy intake\ndescribes. A frame the client models refuse is logged and skipped. A retried\ndelivery adds nothing.",
         "operationId": "take_clansocket_batch_clansocket_batches_post",
         "requestBody": {
           "content": {
@@ -11101,6 +9832,51 @@
           }
         },
         "summary": "Take a ClanSocket batch from OSRSClans",
+        "tags": [
+          "clansocket"
+        ]
+      }
+    },
+    "/clansocket/final-stats/{rsn}": {
+      "get": {
+        "description": "The facts of a hardcore death's Final Stats images that Wise Old Man lacks.\n\nThe notable items are the member's 20 most valuable loot drops the clan saw,\neach item once. The collection log and the combat achievements come from the\nmember's newest ClanSocket snapshots, and are null when there is none. The\nrarest logged items rank by their best OSRSClans drop chance.",
+        "operationId": "read_final_stats_clansocket_final_stats__rsn__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "rsn",
+            "required": true,
+            "schema": {
+              "maxLength": 12,
+              "minLength": 1,
+              "title": "Rsn",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FinalStatsOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Read a member's Final Stats facts",
         "tags": [
           "clansocket"
         ]
@@ -11217,122 +9993,6 @@
           }
         ],
         "summary": "Set Admin Bypass Roles",
-        "tags": [
-          "config"
-        ]
-      }
-    },
-    "/config/ballot-tokens": {
-      "get": {
-        "description": "Return how ballot tokens are granted and what they cost to spend.",
-        "operationId": "get_ballot_token_config_config_ballot_tokens_get",
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "additionalProperties": true,
-                  "title": "Response Get Ballot Token Config Config Ballot Tokens Get",
-                  "type": "object"
-                }
-              }
-            },
-            "description": "Successful Response"
-          },
-          "401": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorDetail"
-                }
-              }
-            },
-            "description": "Credentials are missing, malformed, expired, or have been revoked."
-          },
-          "403": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorDetail"
-                }
-              }
-            },
-            "description": "Authenticated, but the caller's Discord roles do not grant this action."
-          }
-        },
-        "security": [
-          {
-            "DiscordJWT": []
-          }
-        ],
-        "summary": "Get Ballot Token Config",
-        "tags": [
-          "config"
-        ]
-      },
-      "put": {
-        "description": "Replace the ballot token grant and spend rules.",
-        "operationId": "set_ballot_token_config_config_ballot_tokens_put",
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/BallotTokenConfigBody"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "additionalProperties": true,
-                  "title": "Response Set Ballot Token Config Config Ballot Tokens Put",
-                  "type": "object"
-                }
-              }
-            },
-            "description": "Successful Response"
-          },
-          "401": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorDetail"
-                }
-              }
-            },
-            "description": "Credentials are missing, malformed, expired, or have been revoked."
-          },
-          "403": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorDetail"
-                }
-              }
-            },
-            "description": "Authenticated, but the caller's Discord roles do not grant this action."
-          },
-          "422": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            },
-            "description": "Validation Error"
-          }
-        },
-        "security": [
-          {
-            "DiscordJWT": []
-          }
-        ],
-        "summary": "Set Ballot Token Config",
         "tags": [
           "config"
         ]
@@ -28983,7 +27643,7 @@
       "name": "ticket-config"
     },
     {
-      "description": "Clan-wide competition and statistics surface, sourced from WiseOldMan. Covers competitions and their recurring schedules, leaderboards for clues, collection log and kill counts, personal bests, recent achievements, name changes, and bulk gains batches. Also carries the clan-chat bridge (`/ccingest`, `/ccdispatch`).",
+      "description": "Clan-wide competition and statistics surface, sourced from WiseOldMan. Covers competitions, leaderboards for clues, collection log and kill counts, personal bests, recent achievements, name changes, and bulk gains batches.",
       "name": "clan"
     },
     {
@@ -29015,7 +27675,7 @@
       "name": "runelite-configs"
     },
     {
-      "description": "Runtime configuration the control panel edits without a redeploy: rank mappings, Discord role bindings, per-page permissions, feature toggles for the Discord services, ballot tokens, and panel layout.",
+      "description": "Runtime configuration the control panel edits without a redeploy: rank mappings, Discord role bindings, per-page permissions, feature toggles for the Discord services and panel layout.",
       "name": "config"
     },
     {

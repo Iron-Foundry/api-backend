@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import pytest
 
-from app.models.clan_chat import ClanChatPayload
+from app.services.parser.broadcast_template import render_broadcast
 
 
 @pytest.mark.parametrize(
@@ -43,8 +43,5 @@ from app.models.clan_chat import ClanChatPayload
         ),
     ],
 )
-def test_payload_resolves_broadcast_variable_tags(sent: str, plain: str) -> None:
-    payload = ClanChatPayload(
-        clan_name="Iron Foundry", sender="Iron Foundry", message=sent, rank="IRONMAN"
-    )
-    assert payload.message == plain
+def test_render_resolves_broadcast_variable_tags(sent: str, plain: str) -> None:
+    assert render_broadcast(sent) == plain

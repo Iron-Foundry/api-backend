@@ -55,6 +55,30 @@ def roster_frame(members: list[tuple[str, str]]) -> dict[str, Any]:
     return _frame("clan_roster", "evt-roster-1", data)
 
 
+def titles_frame(titles: list[tuple[str, int]]) -> dict[str, Any]:
+    """A `clan_titles_snapshot` frame with each title as (title, numeric rank)."""
+    data = {
+        "clanName": "Iron Foundry",
+        "fingerprint": "a91c",
+        "titles": [
+            {"rank": rank, "title": title, "titleId": index}
+            for index, (title, rank) in enumerate(titles)
+        ],
+    }
+    return _frame("clan_titles_snapshot", "evt-titles-1", data)
+
+
+def login_frame(account_hash: str, rsn: str | None) -> dict[str, Any]:
+    """A `LOGGED_IN` frame; a None `rsn` is a member who hides their presence."""
+    frame = _frame(
+        "login_state",
+        f"evt-login-{account_hash}",
+        {"state": "LOGGED_IN"},
+    )
+    named = {"rsn": rsn, "accountType": "IRONMAN", "world": 302} if rsn else None
+    return {**frame, "accountHash": account_hash, "member": named}
+
+
 def seasonal_identity(world: int) -> dict[str, Any]:
     """An `identity` frame on a league (`SEASONAL`) world."""
     frame = identity_frame("Iron Ada")

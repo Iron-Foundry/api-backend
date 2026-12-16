@@ -98,5 +98,5 @@ def event_shape(message: str, stored: StoredEvent) -> EventShape | None:
     event_type = _EVENT_TYPE.get(kind, kind.value)
     if isinstance(parsed, ParsedAchievement):
         event_type = parsed.kind
-    player = parsed.winner if isinstance(parsed, ParsedPk) else parsed.player_name
+    player = parsed.member if isinstance(parsed, ParsedPk) else parsed.player_name
     return EventShape(event_type, player, _event_data(parsed, stored, event_type))

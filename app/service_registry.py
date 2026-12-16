@@ -9,9 +9,7 @@ from loguru import logger
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 from valkey.asyncio import Valkey
 
-from app.services.cc_dispatch import CcDispatchService
 from app.services.clan_stats import ClanStatsService
-from app.services.competition_schedule import CompetitionScheduleService
 from app.services.competition_snapshot import CompetitionSnapshotService
 from app.services.discord_chat import DiscordChatService
 from app.services.efficiency_rates import EfficiencyRatesService
@@ -39,7 +37,6 @@ def _wom_services(
         "clan_stats",
         "ranking",
         "competition_snapshot",
-        "competition_schedule",
         "efficiency_rates",
         "frenzy_wom_sync",
     )
@@ -49,16 +46,6 @@ def _wom_services(
         )
         return dict.fromkeys(keys)
     group_id = int(WOM_GROUP_ID)
-    schedule = None
-    if WOM_GROUP_KEY:
-        schedule = CompetitionScheduleService(
-            session_factory,
-            valkey,
-            group_id,
-            WOM_GROUP_KEY,
-            api_key=WOM_API_KEY,
-            discord_contact=os.getenv("WOM_DISCORD_CONTACT"),
-        )
     return {
         "wom_name_change": WomNameChangeService(
             session_factory, group_id, WOM_GROUP_KEY, WOM_CLAN_NAME, api_key=WOM_API_KEY
@@ -66,7 +53,6 @@ def _wom_services(
         "clan_stats": ClanStatsService(session_factory),
         "ranking": RankingService(session_factory, group_id, api_key=WOM_API_KEY),
         "competition_snapshot": CompetitionSnapshotService(session_factory, valkey),
-        "competition_schedule": schedule,
         "efficiency_rates": EfficiencyRatesService(session_factory),
         "frenzy_wom_sync": FrenzyWomSyncService(session_factory, valkey, WOM_GROUP_KEY),
     }
@@ -80,7 +66,6 @@ def build_service_registry(
     """Every toggleable background service, None where its settings are missing."""
     wom = _wom_services(session_factory, valkey)
     return {
-        "cc_dispatch": CcDispatchService(valkey_uri),
         "discord_chat": DiscordChatService(valkey_uri, session_factory),
         "music_state": MusicStateService(valkey_uri, valkey),
         "music_stats": MusicStatsService(valkey_uri, session_factory),
@@ -90,7 +75,6 @@ def build_service_registry(
         "clan_stats": wom["clan_stats"],
         "ranking": wom["ranking"],
         "competition_snapshot": wom["competition_snapshot"],
-        "competition_schedule": wom["competition_schedule"],
         "efficiency_rates": wom["efficiency_rates"],
         "frenzy_wom_sync": wom["frenzy_wom_sync"],
         "frenzy_draft_live": DraftLiveService(valkey_uri),

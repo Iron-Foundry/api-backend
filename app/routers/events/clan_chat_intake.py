@@ -1,7 +1,6 @@
 """One clan chat line into the feed: a broadcast to its handler, a member line to the relay.
 
-TrackScape (`/ccingest`) and ClanSocket (`/clansocket/batches`) both call these,
-after their own dedupe.
+`/clansocket/batches` calls these after its dedupe.
 """
 
 from __future__ import annotations
@@ -11,9 +10,9 @@ from typing import Any
 from sqlalchemy.ext.asyncio import AsyncSession
 from valkey.asyncio import Valkey
 
-from app.models.clan_chat import ClanChatPayload
+from app.models.clan_chat import ClanChatLine
 from app.services import parser
-from app.services.ccingest_metrics import collector as ccingest_collector
+from app.services.clan_chat_metrics import count_line
 from app.services.dispatcher import publish
 from app.services.parser import BroadcastType
 
@@ -66,14 +65,14 @@ _BROADCAST_HANDLERS = {
 
 
 async def handle_broadcast(
-    payload: ClanChatPayload,
+    payload: ClanChatLine,
     clan: dict[str, Any],
     session: AsyncSession,
     valkey: Valkey,
 ) -> None:
     """Classify a clan broadcast and store it, unless a named player opted out."""
     kind = parser.classify(payload.message)
-    ccingest_collector.record(kind.value)
+    await count_line(valkey, kind.value)
 
     if await any_opted_out(session, broadcast_player_names(kind, payload.message)):
         return
@@ -82,9 +81,9 @@ async def handle_broadcast(
     await handler(payload, clan, session, valkey, now())
 
 
-async def relay_chat(valkey: Valkey, payload: ClanChatPayload) -> None:
+async def relay_chat(valkey: Valkey, payload: ClanChatLine) -> None:
     """Publish a member's line for the Discord relay."""
-    ccingest_collector.record("chat")
+    await count_line(valkey, "chat")
     await publish(
         valkey,
         "chat",

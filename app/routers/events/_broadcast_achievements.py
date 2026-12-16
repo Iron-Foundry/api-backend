@@ -7,7 +7,7 @@ from loguru import logger
 from sqlalchemy.ext.asyncio import AsyncSession
 from valkey.asyncio import Valkey
 
-from app.models.clan_chat import ClanChatPayload
+from app.models.clan_chat import ClanChatLine
 from app.services import parser
 from app.services.dispatcher import publish
 
@@ -15,7 +15,7 @@ from ._helpers import dispatch_doc, insert_event
 
 
 async def handle_achievement(
-    payload: ClanChatPayload,
+    payload: ClanChatLine,
     clan: dict[str, Any],
     session: AsyncSession,
     valkey: Valkey,
@@ -46,7 +46,7 @@ async def handle_achievement(
 
 
 async def handle_pet(
-    payload: ClanChatPayload,
+    payload: ClanChatLine,
     clan: dict[str, Any],
     session: AsyncSession,
     valkey: Valkey,

@@ -1,7 +1,7 @@
 """A toggle must reach the workers that did not serve the request.
 
-Same shape as the ccdispatch bug: the registry lives in each worker's memory, so
-applying the toggle in place reached one worker of three. The other worker here
+The registry lives in each worker's memory, so applying the toggle in place
+reaches one worker of three. The other worker here
 is a separate registry with its own ToggleDispatchService - the request has no
 way to touch it except through the publish. Collapse it onto the app's own
 registry and the test stops proving anything.

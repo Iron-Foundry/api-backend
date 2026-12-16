@@ -2,46 +2,20 @@ from __future__ import annotations
 
 from datetime import datetime
 
-from loguru import logger
-from osrsclans.models.clan_socket_event_frame import ClanSocketEventFrame
 from osrsclans.models.identity_event import IdentityEvent
-from pydantic import BaseModel, ConfigDict, Field, ValidationError
 from sqlalchemy import func, select
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.db.models import ClansocketAccount
 from app.services.clansocket.batch import ClansocketBatch
-
-
-class FrameMember(BaseModel):
-    """The `member` object OSRSClans 1.15.7 puts beside `accountHash` on a frame.
-
-    The 1.15.7 client does not declare it, so it arrives in the frame's
-    `additional_properties`. A null `member` means OSRSClans knows no name.
-    """
-
-    model_config = ConfigDict(extra="ignore")
-
-    rsn: str = Field(min_length=1, max_length=64)
-
-
-def _member_rsn(frame: ClanSocketEventFrame) -> str | None:
-    raw = frame.additional_properties.get("member")
-    if raw is None:
-        return None
-    try:
-        return FrameMember.model_validate(raw).rsn
-    except ValidationError as exc:
-        # A bad member must not drop the batch; the frame still scores by identity.
-        logger.warning("ClanSocket frame {} has a bad member: {}", frame.id, exc)
-        return None
+from app.services.clansocket.frame_member import frame_member_rsn
 
 
 def _frame_rsns(batch: ClansocketBatch) -> dict[str, tuple[str, datetime]]:
     named: dict[str, tuple[str, datetime]] = {}
     for frame in batch.frames:
-        rsn = _member_rsn(frame)
+        rsn = frame_member_rsn(frame)
         if rsn is not None and frame.account_hash:
             named[frame.account_hash] = (rsn, frame.received_at)
     for loose in batch.loose_identities:

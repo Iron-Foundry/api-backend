@@ -230,6 +230,7 @@ def parse_pk(message: str) -> ParsedPk | None:
             winner=m.group("winner"),
             loser=m.group("loser"),
             gp_exchanged=int(raw_gp.replace(",", "")) if raw_gp else None,
+            death=True,
         )
     return None
 
