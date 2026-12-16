@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 import os
 from collections.abc import AsyncGenerator
 from contextlib import asynccontextmanager
@@ -26,6 +27,7 @@ from app.services.osrsclans.name_index_service import NameIndexService
 from app.services.outbound_metrics import _collector as _outbound_collector
 from app.services.outbound_metrics.service import OutboundMetricsService
 from app.services.toggle_dispatch import ToggleDispatchService
+from app.services.wom_metric_names.startup_sync import sync_on_start
 from app.services.wom_metrics import WomMetricsService
 
 DATABASE_URL = os.getenv("DATABASE_URL", "")
@@ -76,6 +78,10 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None]:
     logger.info("Connecting to Valkey at {}...", VALKEY_URI)
     app.state.valkey = Valkey.from_url(VALKEY_URI)
     await frenzy.warm_osrs_caches(app.state.valkey)
+    app.state.wom_names_task = asyncio.create_task(
+        sync_on_start(app.state.valkey, app.state.session_factory),
+        name="wom-metric-names-sync",
+    )
     name_index_service = NameIndexService(app.state.valkey)
     await name_index_service.start()
     toggles = await _service_toggles(app)
@@ -118,6 +124,7 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None]:
     for svc in registry.values():
         if svc is not None and svc.is_running:
             await svc.stop()
+    app.state.wom_names_task.cancel()
     await name_index_service.stop()
     await wom_queue.stop()
     if app.state.engine:

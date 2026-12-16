@@ -24,6 +24,10 @@ RUNELITE_URL = (
 )
 
 
+# The test suite swaps this for a mock transport, so it never reaches GitHub.
+_transport: httpx2.AsyncBaseTransport | None = None
+
+
 @dataclass(frozen=True)
 class MetricSources:
     wom_enum: str
@@ -33,7 +37,7 @@ class MetricSources:
 
 async def fetch_sources() -> MetricSources:
     """The three pinned files; raises on any answer that is not 200."""
-    async with httpx2.AsyncClient(timeout=30) as client:
+    async with httpx2.AsyncClient(timeout=30, transport=_transport) as client:
         texts = []
         for url in (WOM_ENUM_URL, WOM_NAMES_URL, RUNELITE_URL):
             answer = await client.get(url)

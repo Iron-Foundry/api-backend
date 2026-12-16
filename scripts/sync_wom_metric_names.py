@@ -1,9 +1,10 @@
-"""Fill the wom_metric_names table from the pinned WOM and RuneLite sources.
+"""Show, or write, the wom_metric_names changes the pinned sources give.
+
+api-backend fills the table itself at start (`startup_sync.py`). This script is
+for a local look at the changes a new pin brings.
 
 Usage:
     DATABASE_URL=... uv run python scripts/sync_wom_metric_names.py [--dry-run]
-
-A dry run prints the changes and writes nothing.
 """
 
 from __future__ import annotations
@@ -18,35 +19,20 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from sqlalchemy.ext.asyncio import AsyncSession, create_async_engine
 
-from app.services.wom_metric_names.matching import metric_rows
-from app.services.wom_metric_names.runelite_source import (
-    boss_aliases,
-    skill_aliases,
-)
-from app.services.wom_metric_names.sources import (
-    RUNELITE_TAG,
-    WOM_COMMIT,
-    fetch_sources,
-)
+from app.services.wom_metric_names.startup_sync import PIN, planned_rows
 from app.services.wom_metric_names.store import (
     row_changes,
     stored_rows,
     write_rows,
 )
-from app.services.wom_metric_names.wom_source import wom_metric_names
 
 
 async def run(dry_run: bool) -> None:
     url = os.environ.get("DATABASE_URL")
     if not url:
         sys.exit("DATABASE_URL environment variable is not set")
-    print(f"Sources: WOM {WOM_COMMIT[:12]}, RuneLite {RUNELITE_TAG}")
-    sources = await fetch_sources()
-    planned = metric_rows(
-        wom_metric_names(sources.wom_enum, sources.wom_names),
-        boss_aliases(sources.runelite),
-        skill_aliases(sources.runelite),
-    )
+    print(f"Sources: {PIN}")
+    planned = await planned_rows()
     engine = create_async_engine(url)
     try:
         async with AsyncSession(engine) as session:
