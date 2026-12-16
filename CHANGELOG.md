@@ -27,6 +27,7 @@ work is about to be pushed - not per component.
 
 - A frenzy milestone for Theatre of Blood: HM counts from the linked WOM competition. The boss and activity tables both hold that metric, and the activity name hid the boss name, so the sync skipped the milestone and it stayed at 0.
 - The frenzy boss list holds all WOM bosses. Brutus, Doom of Mokhaiotl, Mad Angel, Maggot King, Shellbane Gryphon and The Fractured Archive were missing, so no milestone could track them.
+- A player who changes their RSN keeps their frenzy drops. The ClanSocket intake matches a drop to a signup by RSN, and the signup kept the old RSN, so the intake stored no submission for the player. A ClanSocket frame that names a known account hash with a new RSN now renames that player's frenzy signups and team rosters before the drops are matched. The WOM name change cascade also renames frenzy signups.
 
 ### Added
 

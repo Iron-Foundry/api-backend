@@ -24,6 +24,7 @@ from ._clansocket_held import LootDrop, hold_unnamed, release_named
 from ._clansocket_proven import name_unknown_hashes
 from ._clansocket_submissions import TeamSignup, drop_submissions, is_in_event_window
 from ._progress import _recompute_team_progress
+from ._signup_renames import rename_signups
 
 
 async def _team_signups(
@@ -117,7 +118,7 @@ async def take_batch(
     """Store a batch's frenzy submissions; None when the delivery was taken before."""
     if not await claim_delivery(session, delivery_id, now):
         return None
-    await note_identities(session, batch)
+    await rename_signups(session, await note_identities(session, batch))
     loot = _loot_drops(batch.frames)
     await name_unknown_hashes(session, {d.account_hash for d in loot}, now)
     drops = await release_named(session) + loot
