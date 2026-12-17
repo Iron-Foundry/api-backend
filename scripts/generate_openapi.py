@@ -22,7 +22,9 @@ _SCHEMA_PATH = _ROOT / "openapi.json"
 
 def main() -> None:
     schema = app.openapi()
-    _SCHEMA_PATH.write_text(json.dumps(schema, indent=2, sort_keys=True) + "\n")
+    _SCHEMA_PATH.write_text(
+        json.dumps(schema, indent=2, sort_keys=True) + "\n", newline="\n"
+    )
     print(f"wrote {_SCHEMA_PATH}")
 
 
