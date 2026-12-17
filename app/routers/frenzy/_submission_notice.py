@@ -6,6 +6,7 @@ from collections.abc import Callable, Mapping, Sequence
 from typing import Any
 
 from app.db.models import FrenzySubmission
+from app.services.discord_game_lines import CLAN_NAME_BLUE
 
 NOTICE_SENDER = "Frenzy"
 # The operator's limit for one game chat line. It sits far below ClanSocket's
@@ -17,9 +18,8 @@ ORANGE = "c95f00"
 GREEN = "2f8f37"
 AMBER = "a86a00"
 RED = "c81e1e"
-LIGHT_BLUE = "5dade2"
 DARK_RED = "8b0000"
-POINT_COLOURS = ((5000, DARK_RED), (1000, ORANGE), (100, LIGHT_BLUE))
+POINT_COLOURS = ((5000, DARK_RED), (1000, ORANGE), (100, CLAN_NAME_BLUE))
 
 
 def claim_parts(submission_type: str, payload: Mapping[str, Any]) -> tuple[str, str]:

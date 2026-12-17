@@ -71,8 +71,8 @@ def test_line_names_claim_and_outcome(
     ("points", "gain"),
     [
         (99, "+99 points"),
-        (100, "<col=5dade2>+100 points</col>"),
-        (999, "<col=5dade2>+999 points</col>"),
+        (100, "<col=0000ff>+100 points</col>"),
+        (999, "<col=0000ff>+999 points</col>"),
         (1000, "<col=c95f00>+1,000 points</col>"),
         (4999, "<col=c95f00>+4,999 points</col>"),
         (5000, "<col=8b0000>+5,000 points</col>"),
