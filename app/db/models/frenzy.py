@@ -38,6 +38,9 @@ class FrenzyTemplate(Base):
     multipliers: Mapped[list[Any]] = mapped_column(
         JSONB, nullable=False, server_default="[]"
     )
+    section_icons: Mapped[dict[str, str]] = mapped_column(
+        JSONB, nullable=False, server_default="{}"
+    )
     version_number: Mapped[int] = mapped_column(
         Integer, nullable=False, server_default="1"
     )
@@ -67,6 +70,9 @@ class FrenzyTemplateVersion(Base):
     activities: Mapped[list[Any]] = mapped_column(JSONB, nullable=False)
     milestones: Mapped[dict[str, Any]] = mapped_column(JSONB, nullable=False)
     multipliers: Mapped[list[Any]] = mapped_column(JSONB, nullable=False)
+    section_icons: Mapped[dict[str, str]] = mapped_column(
+        JSONB, nullable=False, server_default="{}"
+    )
     edited_by: Mapped[int | None] = mapped_column(BigInteger)
     created_at: Mapped[datetime] = mapped_column(
         TIMESTAMP(timezone=True), nullable=False

@@ -19,13 +19,18 @@ _TIERS = {
         ]
     }
 }
+_ICONS = {"Charts": "https://osrsclans.cc/api/v1/osrs/sprites/2.webp"}
 
 
 async def _seed(engine: AsyncEngine, is_active: bool) -> None:
     now = datetime.now(UTC)
     async with AsyncSession(engine) as session:
         template = FrenzyTemplate(
-            name="Board", tiers=_TIERS, created_at=now, updated_at=now
+            name="Board",
+            tiers=_TIERS,
+            section_icons=_ICONS,
+            created_at=now,
+            updated_at=now,
         )
         session.add(template)
         await session.flush()
@@ -51,3 +56,4 @@ async def test_board_shows_only_the_active_event(
     assert resp.status_code == code, resp.text
     if code == 200:
         assert resp.json()["tiers"] == _TIERS
+        assert resp.json()["section_icons"] == _ICONS

@@ -81,6 +81,7 @@ async def get_template_version(
         "activities": v.activities,
         "milestones": v.milestones,
         "multipliers": v.multipliers,
+        "section_icons": v.section_icons,
         "created_at": v.created_at.isoformat(),
         "edited_by": editor_out(u),
     }
@@ -116,6 +117,7 @@ async def revert_template_to_version(
     tmpl.activities = ver.activities
     tmpl.milestones = ver.milestones
     tmpl.multipliers = ver.multipliers
+    tmpl.section_icons = ver.section_icons
     tmpl.version_number = next_ver
     tmpl.updated_at = now
 

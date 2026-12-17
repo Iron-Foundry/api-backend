@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 from datetime import datetime
-from typing import Any
+from typing import Annotated, Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
@@ -12,6 +12,9 @@ from ._wom_metrics import GROUP_MAX, GROUP_SEPARATOR
 # Discord allows 4000 display characters in one Components V2 message.
 RULES_MAX_LENGTH = 3800
 
+BoardSection = Literal["Activities", "Milestones", "Multipliers", "Charts"]
+IconUrl = Annotated[str, Field(min_length=1, max_length=500)]
+
 
 class TemplateBody(BaseModel):
     name: str
@@ -21,6 +24,11 @@ class TemplateBody(BaseModel):
     activities: list[Any] = []
     milestones: dict[str, Any] = {}
     multipliers: list[Any] = []
+    section_icons: dict[BoardSection, IconUrl] = {}
+
+    def stored_section_icons(self) -> dict[str, str]:
+        """The section icons as the template row stores them."""
+        return {str(section): url for section, url in self.section_icons.items()}
 
     @model_validator(mode="after")
     def names_are_unique(self) -> TemplateBody:

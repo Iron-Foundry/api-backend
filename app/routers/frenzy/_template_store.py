@@ -54,9 +54,28 @@ def snapshot(
         activities=tmpl.activities,
         milestones=tmpl.milestones,
         multipliers=tmpl.multipliers,
+        section_icons=tmpl.section_icons,
         edited_by=uid,
         created_at=now,
     )
+
+
+def template_out(tmpl: FrenzyTemplate) -> dict[str, Any]:
+    """Return one template with its full tier and task definition."""
+    return {
+        "id": tmpl.id,
+        "name": tmpl.name,
+        "description": tmpl.description,
+        "points_per_ehb": tmpl.points_per_ehb,
+        "tiers": tmpl.tiers,
+        "activities": tmpl.activities,
+        "milestones": tmpl.milestones,
+        "multipliers": tmpl.multipliers,
+        "section_icons": tmpl.section_icons,
+        "version_number": tmpl.version_number,
+        "created_at": tmpl.created_at.isoformat(),
+        "updated_at": tmpl.updated_at.isoformat(),
+    }
 
 
 async def carry_card_renames(

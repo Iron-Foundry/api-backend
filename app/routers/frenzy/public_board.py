@@ -33,4 +33,5 @@ async def get_active_board(
         "activities": template.activities,
         "milestones": template.milestones,
         "multipliers": template.multipliers,
+        "section_icons": template.section_icons,
     }

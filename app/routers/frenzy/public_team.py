@@ -122,6 +122,7 @@ async def get_active_team_detail(
             "activities": template.activities,
             "milestones": template.milestones,
             "multipliers": template.multipliers,
+            "section_icons": template.section_icons,
         },
         "progress": {
             "item_progress": team.item_progress,

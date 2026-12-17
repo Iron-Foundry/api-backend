@@ -17,6 +17,7 @@ from ._template_store import (
     load_template,
     next_version_number,
     snapshot,
+    template_out,
 )
 from .schemas import TemplateBody
 
@@ -64,6 +65,7 @@ async def create_template(
         activities=body.activities,
         milestones=body.milestones,
         multipliers=body.multipliers,
+        section_icons=body.stored_section_icons(),
         version_number=1,
         created_by=uid,
         created_at=now,
@@ -81,20 +83,7 @@ async def get_template(
     template_id: int, session: AsyncSession = Depends(get_session), _perm: None = _PERM
 ) -> dict[str, Any]:
     """Return one template with its full tier and task definition."""
-    tmpl = await load_template(session, template_id)
-    return {
-        "id": tmpl.id,
-        "name": tmpl.name,
-        "description": tmpl.description,
-        "points_per_ehb": tmpl.points_per_ehb,
-        "tiers": tmpl.tiers,
-        "activities": tmpl.activities,
-        "milestones": tmpl.milestones,
-        "multipliers": tmpl.multipliers,
-        "version_number": tmpl.version_number,
-        "created_at": tmpl.created_at.isoformat(),
-        "updated_at": tmpl.updated_at.isoformat(),
-    }
+    return template_out(await load_template(session, template_id))
 
 
 @router.put("/templates/{template_id}")
@@ -119,6 +108,7 @@ async def update_template(
     tmpl.activities = body.activities
     tmpl.milestones = body.milestones
     tmpl.multipliers = body.multipliers
+    tmpl.section_icons = body.stored_section_icons()
     tmpl.version_number = next_ver
     tmpl.updated_at = now
 

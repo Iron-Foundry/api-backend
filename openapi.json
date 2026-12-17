@@ -7330,6 +7330,24 @@
             ],
             "title": "Points Per Ehb"
           },
+          "section_icons": {
+            "additionalProperties": {
+              "maxLength": 500,
+              "minLength": 1,
+              "type": "string"
+            },
+            "default": {},
+            "propertyNames": {
+              "enum": [
+                "Activities",
+                "Milestones",
+                "Multipliers",
+                "Charts"
+              ]
+            },
+            "title": "Section Icons",
+            "type": "object"
+          },
           "tiers": {
             "additionalProperties": true,
             "default": {},
