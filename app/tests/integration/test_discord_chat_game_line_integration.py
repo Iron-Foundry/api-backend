@@ -3,22 +3,57 @@
 from __future__ import annotations
 
 import json
+import secrets
 
 import pytest
+from valkey.asyncio import Valkey
 
 from app.services.discord_chat import DiscordChatService
 from app.tests.integration._osrsclans_broadcast_capture import capture_broadcasts
 
 pytestmark = pytest.mark.integration
 
+TAG = "[<col=0000ff>Discord</col>]"
 
-async def test_relay_message_goes_to_the_clan(monkeypatch: pytest.MonkeyPatch) -> None:
+
+def _payload(text: str) -> str:
+    message_id = secrets.randbits(62)
+    return json.dumps(
+        {"sender": "Iron Ada", "message": text, "guild_id": 1, "message_id": message_id}
+    )
+
+
+@pytest.mark.parametrize(
+    ("texts", "lines"),
+    [
+        (["cox at 8?"], [f"{TAG} Iron Ada: cox at 8?"]),
+        (
+            ["", ""],
+            [
+                f"{TAG} Iron Ada: ",
+                f"{TAG} Iron Ada: ",
+                f"{TAG} System: Spacebar check started!",
+            ],
+        ),
+    ],
+    ids=["text", "spacebar"],
+)
+async def test_three_workers_send_each_line_once(
+    monkeypatch: pytest.MonkeyPatch,
+    _env: dict[str, str],
+    texts: list[str],
+    lines: list[str],
+) -> None:
     sent = capture_broadcasts(monkeypatch)
-    service = DiscordChatService("redis://unused", None)
-    message = {"sender": "Iron Ada", "message": "cox at 8?", "guild_id": 1}
-
-    await service._relay_isolated(json.dumps(message))
+    valkey = Valkey.from_url(_env["valkey_uri"])
+    workers = [DiscordChatService(_env["valkey_uri"], valkey, None) for _ in range(3)]
+    try:
+        for payload in [_payload(text) for text in texts]:
+            for worker in workers:
+                await worker._relay_isolated(payload)
+    finally:
+        await valkey.aclose()
 
     assert [(body["message"], body.get("accountHash")) for body in sent] == [
-        ("[<col=5865f2>Discord</col>] Iron Ada: cox at 8?", None)
+        (line, None) for line in lines
     ]

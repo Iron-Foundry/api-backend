@@ -27,15 +27,23 @@ from app.services.discord_game_lines import (
 from app.services.osrsclans.clan_broadcast import broadcast_line
 
 CHANNEL = "foundry:discord_chat"
+# Each gunicorn worker receives every pubsub message. Only the worker that sets
+# this key sends the line, or the game shows it once per worker.
+SENT_KEY = "foundry:discord_chat:sent:{message_id}"
+SENT_TTL_SECONDS = 300
 
 
 class DiscordChatService:
     """Subscribes to Valkey pubsub and sends each relay message to the game chat."""
 
     def __init__(
-        self, valkey_uri: str, session_factory: async_sessionmaker[AsyncSession] | None
+        self,
+        valkey_uri: str,
+        valkey: Valkey,
+        session_factory: async_sessionmaker[AsyncSession] | None,
     ) -> None:
         self._valkey_uri = valkey_uri
+        self._valkey = valkey
         self._session_factory = session_factory
         self._task: asyncio.Task[None] | None = None
         self._spacebar: dict[int, int] = {}
@@ -87,16 +95,22 @@ class DiscordChatService:
         guild_id = int(data.get("guild_id") or 0)
         sender: str = data["sender"]
         text: str = data["message"]
-        reached = await broadcast_line(discord_line(sender, text))
-        logger.info("DiscordChatService: {} -> {} plugin(s)", sender, reached)
         before = self._spacebar.get(guild_id, 0)
         count = before + 1 if not text.strip() else 0
         self._spacebar[guild_id] = count
+        if not await self._claim(int(data["message_id"])):
+            return
+        reached = await broadcast_line(discord_line(sender, text))
+        logger.info("DiscordChatService: {} -> {} plugin(s)", sender, reached)
         notice = spacebar_notice(before, count)
         if notice:
             await broadcast_line(discord_line(SPACEBAR_SENDER, notice))
         if count >= 2:
             await self._record_spacebar(guild_id, count)
+
+    async def _claim(self, message_id: int) -> bool:
+        key = SENT_KEY.format(message_id=message_id)
+        return bool(await self._valkey.set(key, "1", nx=True, ex=SENT_TTL_SECONDS))
 
     async def _record_spacebar(self, guild_id: int, count: int) -> None:
         if self._session_factory is None:

@@ -66,7 +66,7 @@ def build_service_registry(
     """Every toggleable background service, None where its settings are missing."""
     wom = _wom_services(session_factory, valkey)
     return {
-        "discord_chat": DiscordChatService(valkey_uri, session_factory),
+        "discord_chat": DiscordChatService(valkey_uri, valkey, session_factory),
         "music_state": MusicStateService(valkey_uri, valkey),
         "music_stats": MusicStatsService(valkey_uri, session_factory),
         "party_expiry": PartyExpiryService(session_factory),
