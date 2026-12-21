@@ -11,7 +11,9 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.db.models import FrenzyEvent, FrenzySubmission, FrenzyTeam, FrenzyTemplate
 from app.dependencies import get_session
 
-from ._scoring import _calc_item_pts, _compute_scores_from_progress
+from ._player_fold import PlayerFold
+from ._player_points import gains, obtained_order
+from ._scoring import _compute_scores_from_progress
 
 router = APIRouter()
 
@@ -21,7 +23,7 @@ async def get_team_history(
     team_slug: str,
     session: AsyncSession = Depends(get_session),
 ) -> dict[str, Any]:
-    """Time-series of cumulative approved points for a team, plus per-player contribution."""
+    """The team's points after each approved submission, and each player's share."""
     event = (
         await session.execute(
             select(FrenzyEvent).where(FrenzyEvent.is_active.is_(True))
@@ -61,63 +63,32 @@ async def get_team_history(
         .all()
     )
 
-    item_p: dict[str, int] = {}
-    act_by_player: dict[str, dict[int, int]] = {}
-    mil_by_player: dict[str, dict[int, int]] = {}
+    fold = PlayerFold()
+    before: dict[str, float] = {}
     points_series: list[dict[str, Any]] = []
-    player_contribution: dict[str, float] = {}
-
-    for sub in approved_subs:
-        p = sub.payload or {}
-        if sub.submission_type == "item":
-            key = f"{p['tier']}.{p['source_name']}.{p['item_name']}"
-            item_p[key] = item_p.get(key, 0) + p.get("quantity", 1)
-        elif sub.submission_type == "activity":
-            name = p["name"]
-            uid = sub.discord_user_id
-            act_by_player.setdefault(name, {})
-            act_by_player[name][uid] = max(
-                act_by_player[name].get(uid, 0), p.get("value", 0)
-            )
-        elif sub.submission_type == "milestone":
-            name = p["name"]
-            uid = sub.discord_user_id
-            mil_by_player.setdefault(name, {})
-            mil_by_player[name][uid] = max(
-                mil_by_player[name].get(uid, 0), p.get("value", 0)
-            )
-
-        act_p = {n: sum(v.values()) for n, v in act_by_player.items()}
-        mil_p = {n: sum(v.values()) for n, v in mil_by_player.items()}
-        scores = _compute_scores_from_progress(template, item_p, act_p, mil_p)
-
-        if sub.submission_type == "item":
-            item_pts = 0.0
-            tier_name = p.get("tier", "")
-            src_name = p.get("source_name", "")
-            item_name = p.get("item_name", "")
-            for source in (template.tiers or {}).get(tier_name, {}).get("sources", []):
-                if source.get("name") == src_name:
-                    for item in source.get("items", []):
-                        if item.get("name") == item_name:
-                            item_pts = _calc_item_pts(item, p.get("quantity", 1))
-                            break
-            player_contribution[sub.player_rsn] = (
-                player_contribution.get(sub.player_rsn, 0.0) + item_pts
-            )
-
+    for sub in obtained_order(approved_subs):
+        fold.add(template, sub)
+        scores = _compute_scores_from_progress(
+            template,
+            fold.item_progress,
+            fold.progress(fold.activity_values),
+            fold.progress(fold.milestone_values),
+        )
+        after = fold.player_totals(template)
         points_series.append(
             {
                 "timestamp": sub.submitted_at.isoformat(),
                 "total_points": scores["total"],
                 "player_rsn": sub.player_rsn,
+                "player_gains": gains(before, after),
                 "submission_type": sub.submission_type,
                 "payload": sub.payload,
             }
         )
+        before = after
 
     return {
         "team_slug": team_slug,
         "series": points_series,
-        "player_contribution": player_contribution,
+        "player_contribution": before,
     }

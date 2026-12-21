@@ -44,6 +44,7 @@ work is about to be pushed - not per component.
 
 ### Fixed
 
+- A frenzy player's points split the team's points by share. A card's points, with its multipliers and the frenzy factor, go to the players by their own item points on that card. An activity or milestone tier goes to the players by their own value. The player who unlocked a bonus got all of it. The copies count in the order the drops came in, by `submitted_at` and then by id, so a copy past an item's duplicate limit scores 0 for the player who got it last. `GET /frenzy/active/teams/{slug}/history` gives each step `player_gains`, and both `player_contribution` maps add up to the team total. Entries that Wise Old Man tracks have no player share yet.
 - A relay channel message shows once in the game chat. Each of the 3 gunicorn workers sent it, so the game showed it 3 times. A worker now sends a message only when it sets the Valkey key `foundry:discord_chat:sent:{message_id}` (5 minutes). The payload on `foundry:discord_chat` must carry the Discord `message_id`.
 - `scripts/generate_openapi.py` writes `openapi.json` with LF line endings. On Windows it wrote CRLF line endings.
 - A ClanSocket broadcast with the game's variable tags, such as `<int_0=2354717> (<int_0:spacer> coins)`, is stored with the tags resolved. The item name held the raw tags, the drop had no coin value, and Discord showed the tags.

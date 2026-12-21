@@ -11,12 +11,9 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.db.models import FrenzyEvent, FrenzySubmission, FrenzyTeam, FrenzyTemplate
 from app.dependencies import get_session
 
+from ._player_points import player_points
 from ._progress import _apply_pending_submissions
-from ._scoring import (
-    _calc_item_pts,
-    _compute_scores_from_progress,
-    _compute_team_scores,
-)
+from ._scoring import _compute_scores_from_progress, _compute_team_scores
 
 router = APIRouter()
 
@@ -91,25 +88,7 @@ async def get_active_team_detail(
         .scalars()
         .all()
     )
-
-    player_contribution: dict[str, float] = {}
-    for sub in approved_subs:
-        if sub.submission_type != "item":
-            continue
-        p = sub.payload or {}
-        tier_name = p.get("tier", "")
-        src_name = p.get("source_name", "")
-        item_name = p.get("item_name", "")
-        pts = 0.0
-        for source in (template.tiers or {}).get(tier_name, {}).get("sources", []):
-            if source.get("name") == src_name:
-                for item in source.get("items", []):
-                    if item.get("name") == item_name:
-                        pts = _calc_item_pts(item, p.get("quantity", 1))
-                        break
-        player_contribution[sub.player_rsn] = (
-            player_contribution.get(sub.player_rsn, 0.0) + pts
-        )
+    player_contribution = player_points(template, approved_subs)
 
     return {
         "id": team.id,

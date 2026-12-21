@@ -7,12 +7,8 @@ from typing import Any
 
 from app.db.models import FrenzyTeam, FrenzyTemplate
 
-from ._scoring import (
-    _compute_team_scores,
-    _is_multiplier_unlocked,
-    is_frenzy_card,
-    item_counts_by_name,
-)
+from ._multipliers import is_multiplier_unlocked, item_counts_by_name
+from ._scoring import _compute_team_scores, is_frenzy_card
 
 TeamMarks = dict[str, Any]
 EventMarks = dict[str, TeamMarks]
@@ -32,7 +28,7 @@ def finished_multipliers(
             for m in template.multipliers or []
             if m.get("name")
             and m.get("requirement")
-            and _is_multiplier_unlocked(m, counts)
+            and is_multiplier_unlocked(m, counts)
         }
     )
 

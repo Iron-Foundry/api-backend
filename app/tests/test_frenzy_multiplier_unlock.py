@@ -5,7 +5,7 @@ from __future__ import annotations
 import pytest
 
 from app.db.models import FrenzyTemplate
-from app.routers.frenzy._scoring import _unlocked_factors
+from app.routers.frenzy._multipliers import unlocked_factors
 
 
 def _template() -> FrenzyTemplate:
@@ -48,4 +48,4 @@ def _template() -> FrenzyTemplate:
 def test_one_of_each_item_unlocks(
     progress: dict[str, int], factors: dict[str, float]
 ) -> None:
-    assert _unlocked_factors(_template(), progress) == factors
+    assert unlocked_factors(_template(), progress) == factors
