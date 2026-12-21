@@ -15,6 +15,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.db.models import FrenzyEvent, FrenzySubmission, FrenzyTeam, FrenzyTemplate
 
 from ._draft_standing import clan_ranks
+from ._player_drops import ItemKey
 from ._player_points import obtained_order, player_steps
 from ._player_sources import Source, player_sources
 from ._wom_shares import tracked_names
@@ -25,7 +26,7 @@ class EventPlayer:
     """One player of the event.
 
     `gains` are the submission points with their drop times. `drops` counts the
-    player's approved drops of each card.
+    player's approved drops of each card, and `items` holds each item they dropped.
     """
 
     rsn: str
@@ -34,6 +35,7 @@ class EventPlayer:
     sources: list[Source]
     gains: list[tuple[datetime, float]] = field(default_factory=list)
     drops: dict[str, int] = field(default_factory=dict)
+    items: set[ItemKey] = field(default_factory=set)
 
     @property
     def total(self) -> float:
@@ -59,9 +61,12 @@ def _team_players(
             if rsn in players:
                 players[rsn].gains.append((sub.submitted_at, pts))
         if sub.submission_type == "item" and sub.player_rsn in players:
-            drops = players[sub.player_rsn].drops
-            card = (sub.payload or {}).get("source_name", "")
-            drops[card] = drops.get(card, 0) + (sub.payload or {}).get("quantity", 1)
+            player, payload = players[sub.player_rsn], sub.payload or {}
+            card = payload.get("source_name", "")
+            player.drops[card] = player.drops.get(card, 0) + payload.get("quantity", 1)
+            player.items.add(
+                (payload.get("tier", ""), card, payload.get("item_name", ""))
+            )
     return players
 
 

@@ -71,12 +71,25 @@ class PlayerStatsOut(_Out):
     points_per_ehb: int | None
 
 
+class PlayerDropOut(_Out):
+    icon_url: str = Field(description="The card item's image.")
+    drop_denom: int | None = Field(
+        description="The item's drop rate, one in this many."
+    )
+    price: int | None = Field(
+        description="The Grand Exchange price from OSRSClans; null before the first build."
+    )
+
+
 class PlayerCardOut(_Out):
     rsn: str
     team_slug: str
     clan_rank: str | None
     total: float
     sources: list[PlayerSourceOut]
+    drops: list[PlayerDropOut] = Field(
+        description="The player's rarest distinct items, rarest first, at most 12."
+    )
     stats: PlayerStatsOut | None = Field(
         description="Null for a player outside the clan's WOM group, or before the first build."
     )

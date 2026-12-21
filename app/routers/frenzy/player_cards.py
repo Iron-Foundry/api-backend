@@ -9,14 +9,16 @@ from valkey.asyncio import Valkey
 
 from app.db.models import FrenzyEvent, FrenzyTemplate
 from app.dependencies import get_session, get_valkey
-from app.services.frenzy_player_cards.store import read_models, read_stats
+from app.services.frenzy_player_cards.store import read_models, read_prices, read_stats
 
 from ._event_players import event_players
+from ._player_drops import player_drops
 from .player_card_schemas import (
     PlayerCardModelsOut,
     PlayerCardOut,
     PlayerCardsOut,
     PlayerCardTeamOut,
+    PlayerDropOut,
     PlayerSourceOut,
     PlayerStatsOut,
 )
@@ -29,7 +31,7 @@ async def get_active_player_cards(
     session: AsyncSession = Depends(get_session),
     valkey: Valkey = Depends(get_valkey),
 ) -> PlayerCardsOut:
-    """Each player with points: their sources by kind, their WOM stats and the 3D models."""
+    """Each player with points: their sources, drops, WOM stats and the 3D models."""
     event = (
         await session.execute(
             select(FrenzyEvent).where(FrenzyEvent.is_active.is_(True))
@@ -44,6 +46,8 @@ async def get_active_player_cards(
     held = await read_stats(valkey, event.id) or {}
     stats = held.get("players", {})
     models = await read_models(valkey, event.id)
+    prices = await read_prices(valkey, event.id) or {}
+    tiers = template.tiers or {}
     teams = {p.team.slug: p.team for p in players}
     return PlayerCardsOut(
         event_name=event.name,
@@ -58,6 +62,10 @@ async def get_active_player_cards(
                 clan_rank=p.clan_rank,
                 total=p.total,
                 sources=[PlayerSourceOut.model_validate(s) for s in p.sources],
+                drops=[
+                    PlayerDropOut.model_validate(d)
+                    for d in player_drops(tiers, p.items, prices)
+                ],
                 stats=PlayerStatsOut.model_validate(stats[p.rsn])
                 if p.rsn in stats
                 else None,

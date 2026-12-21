@@ -1,4 +1,4 @@
-"""The Valkey copies of the player card stats and model addresses, one of each per event.
+"""The Valkey copies of the player card stats, model addresses and item prices, per event.
 
 The gunicorn workers each run the service, so a build first claims its event for most of
 the hour; the other workers skip it.
@@ -24,6 +24,10 @@ def models_key(event_id: int) -> str:
     return f"frenzy:player-cards:models:{event_id}"
 
 
+def prices_key(event_id: int) -> str:
+    return f"frenzy:player-cards:prices:{event_id}"
+
+
 def claim_key(event_id: int) -> str:
     return f"frenzy:player-cards:claim:{event_id}"
 
@@ -46,3 +50,10 @@ async def read_stats(valkey: Valkey, event_id: int) -> dict[str, Any] | None:
 async def read_models(valkey: Valkey, event_id: int) -> dict[str, Any] | None:
     """The event's model addresses copy, None before the first build."""
     return await _read(valkey, models_key(event_id))
+
+
+async def read_prices(
+    valkey: Valkey, event_id: int
+) -> dict[str, dict[str, int]] | None:
+    """The event's item prices by rate source and item name, None before the first build."""
+    return await _read(valkey, prices_key(event_id))

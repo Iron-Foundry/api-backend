@@ -461,6 +461,35 @@
         "title": "CardKcOut",
         "type": "object"
       },
+      "CategoryVotesOut": {
+        "additionalProperties": false,
+        "properties": {
+          "category": {
+            "enum": [
+              "luckiest_spoon",
+              "rate_champion",
+              "hardest_grinder",
+              "best_vibe"
+            ],
+            "title": "Category",
+            "type": "string"
+          },
+          "counts": {
+            "description": "The most votes first, then by name.",
+            "items": {
+              "$ref": "#/components/schemas/VoteCountOut"
+            },
+            "title": "Counts",
+            "type": "array"
+          }
+        },
+        "required": [
+          "category",
+          "counts"
+        ],
+        "title": "CategoryVotesOut",
+        "type": "object"
+      },
       "ChannelEntry": {
         "properties": {
           "channel_id": {
@@ -850,6 +879,53 @@
           "action"
         ],
         "title": "CommandRequest",
+        "type": "object"
+      },
+      "CommunityVotesOut": {
+        "additionalProperties": false,
+        "properties": {
+          "categories": {
+            "items": {
+              "$ref": "#/components/schemas/CategoryVotesOut"
+            },
+            "title": "Categories",
+            "type": "array"
+          },
+          "mine": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "description": "The caller's own vote a category.",
+            "propertyNames": {
+              "enum": [
+                "luckiest_spoon",
+                "rate_champion",
+                "hardest_grinder",
+                "best_vibe"
+              ]
+            },
+            "title": "Mine",
+            "type": "object"
+          },
+          "voter_rsn": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The caller's name in the event; null when not logged in or not signed up.",
+            "title": "Voter Rsn"
+          }
+        },
+        "required": [
+          "categories",
+          "voter_rsn",
+          "mine"
+        ],
+        "title": "CommunityVotesOut",
         "type": "object"
       },
       "CompetitionMetricMapBody": {
@@ -4464,6 +4540,14 @@
             ],
             "title": "Clan Rank"
           },
+          "drops": {
+            "description": "The player's rarest distinct items, rarest first, at most 12.",
+            "items": {
+              "$ref": "#/components/schemas/PlayerDropOut"
+            },
+            "title": "Drops",
+            "type": "array"
+          },
           "rsn": {
             "title": "Rsn",
             "type": "string"
@@ -4501,6 +4585,7 @@
           "clan_rank",
           "total",
           "sources",
+          "drops",
           "stats"
         ],
         "title": "PlayerCardOut",
@@ -4589,6 +4674,47 @@
           "stats_built_at"
         ],
         "title": "PlayerCardsOut",
+        "type": "object"
+      },
+      "PlayerDropOut": {
+        "additionalProperties": false,
+        "properties": {
+          "drop_denom": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The item's drop rate, one in this many.",
+            "title": "Drop Denom"
+          },
+          "icon_url": {
+            "description": "The card item's image.",
+            "title": "Icon Url",
+            "type": "string"
+          },
+          "price": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The Grand Exchange price from OSRSClans; null before the first build.",
+            "title": "Price"
+          }
+        },
+        "required": [
+          "icon_url",
+          "drop_denom",
+          "price"
+        ],
+        "title": "PlayerDropOut",
         "type": "object"
       },
       "PlayerProfileSchema": {
@@ -7397,6 +7523,42 @@
           "visibility"
         ],
         "title": "VisibilityUpdate",
+        "type": "object"
+      },
+      "VoteBody": {
+        "additionalProperties": false,
+        "properties": {
+          "rsn": {
+            "description": "The player voted for.",
+            "maxLength": 12,
+            "minLength": 1,
+            "title": "Rsn",
+            "type": "string"
+          }
+        },
+        "required": [
+          "rsn"
+        ],
+        "title": "VoteBody",
+        "type": "object"
+      },
+      "VoteCountOut": {
+        "additionalProperties": false,
+        "properties": {
+          "rsn": {
+            "title": "Rsn",
+            "type": "string"
+          },
+          "votes": {
+            "title": "Votes",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "rsn",
+          "votes"
+        ],
+        "title": "VoteCountOut",
         "type": "object"
       },
       "WebsiteLinksSection": {
@@ -13821,7 +13983,7 @@
     },
     "/frenzy/active/players": {
       "get": {
-        "description": "Each player with points: their sources by kind, their WOM stats and the 3D models.",
+        "description": "Each player with points: their sources, drops, WOM stats and the 3D models.",
         "operationId": "get_active_player_cards_frenzy_active_players_get",
         "responses": {
           "200": {
@@ -13948,6 +14110,135 @@
           }
         },
         "summary": "Get Team History",
+        "tags": [
+          "frenzy"
+        ]
+      }
+    },
+    "/frenzy/active/votes": {
+      "get": {
+        "description": "The live counts of each category, and the caller's own votes when they may vote.",
+        "operationId": "get_community_votes_frenzy_active_votes_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CommunityVotesOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "security": [
+          {
+            "DiscordJWT": []
+          }
+        ],
+        "summary": "Get Community Votes",
+        "tags": [
+          "frenzy"
+        ]
+      }
+    },
+    "/frenzy/active/votes/{category}": {
+      "delete": {
+        "description": "Withdraw the caller's vote in `category`; 404 when they hold none there.",
+        "operationId": "delete_community_vote_frenzy_active_votes__category__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "category",
+            "required": true,
+            "schema": {
+              "enum": [
+                "luckiest_spoon",
+                "rate_champion",
+                "hardest_grinder",
+                "best_vibe"
+              ],
+              "title": "Category",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "DiscordJWT": []
+          }
+        ],
+        "summary": "Delete Community Vote",
+        "tags": [
+          "frenzy"
+        ]
+      },
+      "put": {
+        "description": "Give the caller's vote in `category` to another player of the event.\n\n403 for a caller who is not signed up; 422 for a name outside the event or the\ncaller's own name. A second vote in the category moves the first.",
+        "operationId": "put_community_vote_frenzy_active_votes__category__put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "category",
+            "required": true,
+            "schema": {
+              "enum": [
+                "luckiest_spoon",
+                "rate_champion",
+                "hardest_grinder",
+                "best_vibe"
+              ],
+              "title": "Category",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/VoteBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "DiscordJWT": []
+          }
+        ],
+        "summary": "Put Community Vote",
         "tags": [
           "frenzy"
         ]

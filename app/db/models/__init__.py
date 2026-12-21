@@ -26,6 +26,7 @@ from .frenzy_discord import FrenzyDiscordEvent, FrenzyDiscordTeam
 from .frenzy_roster import FrenzyDraft, FrenzySignup, FrenzyTeam
 from .frenzy_submissions import FrenzySubmission
 from .frenzy_team_plan import FrenzySourceFlag, FrenzyTeamPriority
+from .frenzy_votes import FrenzyVote
 from .gains import BulkGainsBatch, PlayerBulkGains
 from .goals import MemberGoals
 from .music import (
@@ -93,6 +94,7 @@ __all__ = [
     "FrenzyTeamPriority",
     "FrenzyTemplate",
     "FrenzyTemplateVersion",
+    "FrenzyVote",
     "Leaderboard",
     "MemberGoals",
     "MembershipEvent",

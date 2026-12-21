@@ -2,6 +2,7 @@ from fastapi import APIRouter
 
 from ._osrs_cache import warm_osrs_caches as warm_osrs_caches
 from .broadcasts import router as broadcasts_router
+from .community_votes import router as community_votes_router
 from .discord_reports import router as discord_reports_router
 from .discord_setup import router as discord_setup_router
 from .draft import router as draft_router
@@ -42,6 +43,7 @@ router.include_router(public_board_router)
 router.include_router(public_signups_router)
 router.include_router(public_team_router)
 router.include_router(player_cards_router)
+router.include_router(community_votes_router)
 router.include_router(leaderboards_router)
 router.include_router(history_router)
 router.include_router(event_history_router)

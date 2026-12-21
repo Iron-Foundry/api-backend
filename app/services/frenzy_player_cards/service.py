@@ -1,8 +1,9 @@
-"""Background service: the active frenzy event's player card stats and 3D model addresses.
+"""Background service: the active frenzy event's player card stats, 3D models and item prices.
 
 Each hour it reads the clan's Wise Old Man group gains into one Valkey copy per event.
 The model addresses change only with the OSRSClans game cache, so a copy lasts a day and
-rebuilds when a card has no address yet. A failed part never stops the other part.
+rebuilds when a card has no address yet; the item prices rebuild with it. A failed part
+never stops the other part.
 """
 
 from __future__ import annotations
@@ -24,12 +25,15 @@ from app.services.http import WiseOldManHandler, WomPriority
 
 from .build import build_stats
 from .models_lookup import boss_models, gear_models
+from .prices import item_prices
 from .store import (
     MODELS_TTL,
     STATS_TTL,
     claim_build,
     models_key,
+    prices_key,
     read_models,
+    read_prices,
     stats_key,
 )
 
@@ -93,7 +97,7 @@ class FrenzyPlayerCardsService:
         if not await claim_build(self._valkey, event.id):
             return
         try:
-            await self._models(event.id, players)
+            await self._models(event.id, template, players)
         except Exception as exc:
             # The stats need no models; a failed OSRSClans read must not skip them.
             logger.warning("FrenzyPlayerCardsService: models failed - {}", exc)
@@ -103,10 +107,13 @@ class FrenzyPlayerCardsService:
             # The next hour retries; a failed WOM read must not end the loop.
             logger.warning("FrenzyPlayerCardsService: stats failed - {}", exc)
 
-    async def _models(self, event_id: int, players: list[EventPlayer]) -> None:
+    async def _models(
+        self, event_id: int, template: FrenzyTemplate, players: list[EventPlayer]
+    ) -> None:
         cards = sorted({c["name"] for p in players for c in p.cards()})
         held = await read_models(self._valkey, event_id)
-        if held is not None and set(cards) <= set(held["bosses"]):
+        priced = await read_prices(self._valkey, event_id) is not None
+        if held is not None and priced and set(cards) <= set(held["bosses"]):
             return
         logger.info("FrenzyPlayerCardsService: models for {} cards", len(cards))
         body = {
@@ -114,6 +121,8 @@ class FrenzyPlayerCardsService:
             "gear": await gear_models(self._valkey),
         }
         await self._valkey.set(models_key(event_id), json.dumps(body), ex=MODELS_TTL)
+        prices = await item_prices(self._valkey, template.tiers or {})
+        await self._valkey.set(prices_key(event_id), json.dumps(prices), ex=MODELS_TTL)
 
     async def _stats(
         self, event: FrenzyEvent, template: FrenzyTemplate, players: list[EventPlayer]
