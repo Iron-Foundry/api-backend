@@ -3,10 +3,12 @@
 from __future__ import annotations
 
 from collections.abc import Mapping, Sequence
+from typing import Any
 
 from app.db.models import FrenzySubmission, FrenzyTemplate
 
 from ._player_fold import PlayerFold
+from ._wom_shares import tracked_names, wom_shares
 
 
 def obtained_order(subs: Sequence[FrenzySubmission]) -> list[FrenzySubmission]:
@@ -25,7 +27,9 @@ def gains(before: Mapping[str, float], after: Mapping[str, float]) -> dict[str, 
 
 
 def player_steps(
-    template: FrenzyTemplate, subs: Sequence[FrenzySubmission]
+    template: FrenzyTemplate,
+    subs: Sequence[FrenzySubmission],
+    skip: frozenset[str] = frozenset(),
 ) -> list[dict[str, float]]:
     """Each submission's points change per player, in the order the drops came in."""
     fold = PlayerFold()
@@ -33,17 +37,30 @@ def player_steps(
     steps: list[dict[str, float]] = []
     for sub in obtained_order(subs):
         fold.add(template, sub)
-        after = fold.player_totals(template)
+        after = fold.player_totals(template, skip)
         steps.append(gains(before, after))
         before = after
     return steps
 
 
-def player_points(
-    template: FrenzyTemplate, subs: Sequence[FrenzySubmission]
+def with_wom_shares(
+    template: FrenzyTemplate, totals: Mapping[str, float], wom: Mapping[str, Any]
 ) -> dict[str, float]:
-    """Each player's share of the team's points after all the submissions."""
+    """The submission shares plus each player's share of the Wise Old Man entries."""
+    merged = dict(totals)
+    for rsn, pts in wom_shares(template, wom).items():
+        merged[rsn] = merged.get(rsn, 0.0) + pts
+    return merged
+
+
+def player_points(
+    template: FrenzyTemplate,
+    subs: Sequence[FrenzySubmission],
+    wom: Mapping[str, Any],
+) -> dict[str, float]:
+    """Each player's share of the team's points; the shares add up to its total."""
     fold = PlayerFold()
     for sub in obtained_order(subs):
         fold.add(template, sub)
-    return fold.player_totals(template)
+    totals = fold.player_totals(template, tracked_names(wom))
+    return with_wom_shares(template, totals, wom)

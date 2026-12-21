@@ -88,7 +88,9 @@ async def get_active_team_detail(
         .scalars()
         .all()
     )
-    player_contribution = player_points(template, approved_subs)
+    player_contribution = player_points(
+        template, approved_subs, team.wom_progress or {}
+    )
 
     return {
         "id": team.id,

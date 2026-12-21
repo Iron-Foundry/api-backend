@@ -12,8 +12,9 @@ from app.db.models import FrenzyEvent, FrenzySubmission, FrenzyTeam, FrenzyTempl
 from app.dependencies import get_session
 
 from ._player_fold import PlayerFold
-from ._player_points import gains, obtained_order
+from ._player_points import gains, obtained_order, with_wom_shares
 from ._scoring import _compute_scores_from_progress
+from ._wom_shares import tracked_names
 
 router = APIRouter()
 
@@ -63,6 +64,8 @@ async def get_team_history(
         .all()
     )
 
+    wom = team.wom_progress or {}
+    skip = tracked_names(wom)
     fold = PlayerFold()
     before: dict[str, float] = {}
     points_series: list[dict[str, Any]] = []
@@ -74,7 +77,7 @@ async def get_team_history(
             fold.progress(fold.activity_values),
             fold.progress(fold.milestone_values),
         )
-        after = fold.player_totals(template)
+        after = fold.player_totals(template, skip)
         points_series.append(
             {
                 "timestamp": sub.submitted_at.isoformat(),
@@ -90,5 +93,5 @@ async def get_team_history(
     return {
         "team_slug": team_slug,
         "series": points_series,
-        "player_contribution": before,
+        "player_contribution": with_wom_shares(template, before, wom),
     }

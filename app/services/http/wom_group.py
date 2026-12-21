@@ -90,6 +90,25 @@ class WomGroupMixin(WomHandlerBase):
             return []
         return resp.json()
 
+    async def get_group_gains(
+        self, group_id: str | int, metric: str, start: datetime, end: datetime
+    ) -> list[dict[str, Any]]:
+        """Each member's gain of one metric from `start` to `end`, one page of 500.
+
+        A member with no snapshot in the window is absent. Raises on an error answer.
+        """
+        params = {
+            "metric": metric,
+            "startDate": start.isoformat(),
+            "endDate": end.isoformat(),
+            "limit": 500,
+        }
+        resp = await self._get_with_rate_limit(
+            f"/groups/{group_id}/gained", params=params
+        )
+        resp.raise_for_status()
+        return resp.json()
+
     async def get_all_group_competitions(
         self, group_id: str | int, *, max_finished: int = 30
     ) -> list[dict[str, Any]]:

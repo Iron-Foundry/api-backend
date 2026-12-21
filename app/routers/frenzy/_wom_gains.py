@@ -44,6 +44,29 @@ def team_metric_gains(
     return gains
 
 
+def player_metric_gains(
+    details: Mapping[str, Any], rsn_of_key: Mapping[str, str]
+) -> dict[str, dict[str, int]]:
+    """Each roster player's gain per metric, keyed by their signup RSN.
+
+    `rsn_of_key` maps each `roster_key` to the signup's RSN. A participant on no
+    team is skipped.
+    """
+    gains: dict[str, dict[str, int]] = {}
+    for participation in details.get("participations", []):
+        rsn = next(
+            (rsn_of_key[k] for k in _keys(participation) if k in rsn_of_key), None
+        )
+        if rsn is None:
+            continue
+        mine = gains.setdefault(rsn, {})
+        for delta in participation.get("deltas", []):
+            metric = delta.get("metric")
+            if isinstance(metric, str) and metric != "total":
+                mine[metric] = mine.get(metric, 0) + _gained(delta)
+    return gains
+
+
 def wom_progress(
     tracked: Mapping[TrackedKey, tuple[str, ...]], gains: Mapping[str, int]
 ) -> dict[str, dict[str, int]]:

@@ -14,6 +14,7 @@ from app.services.competition_snapshot import CompetitionSnapshotService
 from app.services.discord_chat import DiscordChatService
 from app.services.efficiency_rates import EfficiencyRatesService
 from app.services.frenzy_draft_live import DraftLiveService
+from app.services.frenzy_player_cards.service import FrenzyPlayerCardsService
 from app.services.frenzy_wom_sync import FrenzyWomSyncService
 from app.services.metric_compaction import MetricCompactionService
 from app.services.music_live import MusicStateService
@@ -39,6 +40,7 @@ def _wom_services(
         "competition_snapshot",
         "efficiency_rates",
         "frenzy_wom_sync",
+        "frenzy_player_cards",
     )
     if not WOM_GROUP_ID:
         logger.warning(
@@ -55,6 +57,9 @@ def _wom_services(
         "competition_snapshot": CompetitionSnapshotService(session_factory, valkey),
         "efficiency_rates": EfficiencyRatesService(session_factory),
         "frenzy_wom_sync": FrenzyWomSyncService(session_factory, valkey, WOM_GROUP_KEY),
+        "frenzy_player_cards": FrenzyPlayerCardsService(
+            session_factory, valkey, group_id
+        ),
     }
 
 
@@ -77,5 +82,6 @@ def build_service_registry(
         "competition_snapshot": wom["competition_snapshot"],
         "efficiency_rates": wom["efficiency_rates"],
         "frenzy_wom_sync": wom["frenzy_wom_sync"],
+        "frenzy_player_cards": wom["frenzy_player_cards"],
         "frenzy_draft_live": DraftLiveService(valkey_uri),
     }

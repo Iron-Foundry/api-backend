@@ -7,7 +7,11 @@ import wom
 
 from app.routers.frenzy._constants import _ACTIVITY_METRICS, _BOSS_METRICS
 from app.routers.frenzy._progress import with_wom
-from app.routers.frenzy._wom_gains import team_metric_gains, wom_progress
+from app.routers.frenzy._wom_gains import (
+    player_metric_gains,
+    team_metric_gains,
+    wom_progress,
+)
 from app.routers.frenzy._wom_metrics import metrics_for
 
 
@@ -64,6 +68,22 @@ def test_team_gains_follow_ids_and_names() -> None:
     gains = team_metric_gains(details, {1: {"name:iron ada", "id:77"}, 2: set()})
 
     assert gains == {1: {"vorkath": 20, "sailing": 0}, 2: {}}
+
+
+def test_player_gains_keep_the_signup_rsn() -> None:
+    details = {
+        "participations": [
+            _player("Iron Ada", {"vorkath": 12}),
+            _player("Salt Renamed", {"vorkath": 8}, player_id=77),
+            _player("Stranger", {"vorkath": 50}),
+        ]
+    }
+    rsn_of_key = {"name:iron ada": "Iron Ada", "id:77": "Salt"}
+
+    assert player_metric_gains(details, rsn_of_key) == {
+        "Iron Ada": {"vorkath": 12},
+        "Salt": {"vorkath": 8},
+    }
 
 
 def test_wom_values_replace_submitted_ones() -> None:

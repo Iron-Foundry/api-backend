@@ -23,11 +23,11 @@ from ._constants import (
 )
 from ._discord_standings import sync_and_redraw
 from ._osrs_cache import _build_lb_cache
+from ._wom_apply import apply_wom_progress
 from ._wom_read_gap import restart_read_gap
 from ._wom_roster import load_roster
 from ._wom_sync import (
     WomKeyMissingError,
-    apply_wom_progress,
     competition_details,
     needed_metrics,
     push_teams,

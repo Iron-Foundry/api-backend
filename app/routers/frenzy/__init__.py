@@ -15,6 +15,7 @@ from .history import router as history_router
 from .leaderboards import router as leaderboards_router
 from .my_submissions import router as my_submissions_router
 from .osrs_ref import router as osrs_ref_router
+from .player_cards import router as player_cards_router
 from .public import router as public_router
 from .public_board import router as public_board_router
 from .public_signups import router as public_signups_router
@@ -40,6 +41,7 @@ router.include_router(public_router)
 router.include_router(public_board_router)
 router.include_router(public_signups_router)
 router.include_router(public_team_router)
+router.include_router(player_cards_router)
 router.include_router(leaderboards_router)
 router.include_router(history_router)
 router.include_router(event_history_router)

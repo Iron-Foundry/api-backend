@@ -1,6 +1,40 @@
 {
   "components": {
     "schemas": {
+      "AccountOut": {
+        "additionalProperties": false,
+        "properties": {
+          "ehb": {
+            "title": "Ehb",
+            "type": "number"
+          },
+          "ehp": {
+            "title": "Ehp",
+            "type": "number"
+          },
+          "level": {
+            "title": "Level",
+            "type": "integer"
+          },
+          "type": {
+            "title": "Type",
+            "type": "string"
+          },
+          "xp": {
+            "title": "Xp",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "type",
+          "level",
+          "xp",
+          "ehb",
+          "ehp"
+        ],
+        "title": "AccountOut",
+        "type": "object"
+      },
       "AccountRankingSchema": {
         "properties": {
           "boss_points": {
@@ -398,6 +432,33 @@
           "delivered"
         ],
         "title": "BroadcastOut",
+        "type": "object"
+      },
+      "CardKcOut": {
+        "additionalProperties": false,
+        "properties": {
+          "card": {
+            "title": "Card",
+            "type": "string"
+          },
+          "kc": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Kill count at the event end; null without a WOM metric.",
+            "title": "Kc"
+          }
+        },
+        "required": [
+          "card",
+          "kc"
+        ],
+        "title": "CardKcOut",
         "type": "object"
       },
       "ChannelEntry": {
@@ -1781,6 +1842,30 @@
           "detail"
         ],
         "title": "ErrorDetail",
+        "type": "object"
+      },
+      "EventGainsOut": {
+        "additionalProperties": false,
+        "properties": {
+          "ehb": {
+            "title": "Ehb",
+            "type": "number"
+          },
+          "ehp": {
+            "title": "Ehp",
+            "type": "number"
+          },
+          "xp": {
+            "title": "Xp",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "ehb",
+          "ehp",
+          "xp"
+        ],
+        "title": "EventGainsOut",
         "type": "object"
       },
       "FetchBulkGainsBody": {
@@ -3406,6 +3491,38 @@
         "title": "LootSourcePage",
         "type": "object"
       },
+      "LuckOut": {
+        "additionalProperties": false,
+        "properties": {
+          "drops": {
+            "title": "Drops",
+            "type": "integer"
+          },
+          "expected": {
+            "title": "Expected",
+            "type": "number"
+          },
+          "ratio": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Drops over expected drops; null with no kills.",
+            "title": "Ratio"
+          }
+        },
+        "required": [
+          "drops",
+          "expected",
+          "ratio"
+        ],
+        "title": "LuckOut",
+        "type": "object"
+      },
       "MetricReportBody": {
         "properties": {
           "is_healthy": {
@@ -4299,6 +4416,181 @@
         "title": "PlanSource",
         "type": "object"
       },
+      "PlayerCardModelsOut": {
+        "additionalProperties": false,
+        "properties": {
+          "bosses": {
+            "additionalProperties": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "description": "Each boss card's GLB address.",
+            "title": "Bosses",
+            "type": "object"
+          },
+          "gear": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "description": "Each clan rank's gear GLB address.",
+            "title": "Gear",
+            "type": "object"
+          }
+        },
+        "required": [
+          "bosses",
+          "gear"
+        ],
+        "title": "PlayerCardModelsOut",
+        "type": "object"
+      },
+      "PlayerCardOut": {
+        "additionalProperties": false,
+        "properties": {
+          "clan_rank": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Clan Rank"
+          },
+          "rsn": {
+            "title": "Rsn",
+            "type": "string"
+          },
+          "sources": {
+            "items": {
+              "$ref": "#/components/schemas/PlayerSourceOut"
+            },
+            "title": "Sources",
+            "type": "array"
+          },
+          "stats": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PlayerStatsOut"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Null for a player outside the clan's WOM group, or before the first build."
+          },
+          "team_slug": {
+            "title": "Team Slug",
+            "type": "string"
+          },
+          "total": {
+            "title": "Total",
+            "type": "number"
+          }
+        },
+        "required": [
+          "rsn",
+          "team_slug",
+          "clan_rank",
+          "total",
+          "sources",
+          "stats"
+        ],
+        "title": "PlayerCardOut",
+        "type": "object"
+      },
+      "PlayerCardTeamOut": {
+        "additionalProperties": false,
+        "properties": {
+          "icon_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Icon Url"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "slug": {
+            "title": "Slug",
+            "type": "string"
+          }
+        },
+        "required": [
+          "slug",
+          "name",
+          "icon_url"
+        ],
+        "title": "PlayerCardTeamOut",
+        "type": "object"
+      },
+      "PlayerCardsOut": {
+        "additionalProperties": false,
+        "properties": {
+          "event_name": {
+            "title": "Event Name",
+            "type": "string"
+          },
+          "models": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PlayerCardModelsOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "players": {
+            "items": {
+              "$ref": "#/components/schemas/PlayerCardOut"
+            },
+            "title": "Players",
+            "type": "array"
+          },
+          "stats_built_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Stats Built At"
+          },
+          "teams": {
+            "items": {
+              "$ref": "#/components/schemas/PlayerCardTeamOut"
+            },
+            "title": "Teams",
+            "type": "array"
+          }
+        },
+        "required": [
+          "event_name",
+          "teams",
+          "players",
+          "models",
+          "stats_built_at"
+        ],
+        "title": "PlayerCardsOut",
+        "type": "object"
+      },
       "PlayerProfileSchema": {
         "properties": {
           "accounts": {
@@ -4460,6 +4752,83 @@
         "title": "PlayerPublicSchema",
         "type": "object"
       },
+      "PlayerSourceOut": {
+        "additionalProperties": false,
+        "properties": {
+          "group": {
+            "enum": [
+              "card",
+              "activity",
+              "milestone"
+            ],
+            "title": "Group",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "parts": {
+            "$ref": "#/components/schemas/PointsByKindOut"
+          }
+        },
+        "required": [
+          "name",
+          "group",
+          "parts"
+        ],
+        "title": "PlayerSourceOut",
+        "type": "object"
+      },
+      "PlayerStatsOut": {
+        "additionalProperties": false,
+        "properties": {
+          "account": {
+            "$ref": "#/components/schemas/AccountOut"
+          },
+          "cards": {
+            "items": {
+              "$ref": "#/components/schemas/CardKcOut"
+            },
+            "title": "Cards",
+            "type": "array"
+          },
+          "days": {
+            "items": {
+              "$ref": "#/components/schemas/StatDayOut"
+            },
+            "title": "Days",
+            "type": "array"
+          },
+          "event": {
+            "$ref": "#/components/schemas/EventGainsOut"
+          },
+          "luck": {
+            "$ref": "#/components/schemas/LuckOut"
+          },
+          "points_per_ehb": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Points Per Ehb"
+          }
+        },
+        "required": [
+          "days",
+          "event",
+          "account",
+          "cards",
+          "luck",
+          "points_per_ehb"
+        ],
+        "title": "PlayerStatsOut",
+        "type": "object"
+      },
       "PlaylistDetailOut": {
         "properties": {
           "created_at": {
@@ -4556,6 +4925,38 @@
           "updated_at"
         ],
         "title": "PlaylistOut",
+        "type": "object"
+      },
+      "PointsByKindOut": {
+        "additionalProperties": false,
+        "properties": {
+          "activities": {
+            "default": 0.0,
+            "title": "Activities",
+            "type": "number"
+          },
+          "frenzy": {
+            "default": 0.0,
+            "title": "Frenzy",
+            "type": "number"
+          },
+          "items": {
+            "default": 0.0,
+            "title": "Items",
+            "type": "number"
+          },
+          "milestones": {
+            "default": 0.0,
+            "title": "Milestones",
+            "type": "number"
+          },
+          "multipliers": {
+            "default": 0.0,
+            "title": "Multipliers",
+            "type": "number"
+          }
+        },
+        "title": "PointsByKindOut",
         "type": "object"
       },
       "PostReplyBody": {
@@ -5629,6 +6030,36 @@
           "rsn"
         ],
         "title": "StaffRsnUpdate",
+        "type": "object"
+      },
+      "StatDayOut": {
+        "additionalProperties": false,
+        "properties": {
+          "day": {
+            "format": "date",
+            "title": "Day",
+            "type": "string"
+          },
+          "ehb": {
+            "title": "Ehb",
+            "type": "number"
+          },
+          "ehp": {
+            "title": "Ehp",
+            "type": "number"
+          },
+          "points": {
+            "title": "Points",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "day",
+          "points",
+          "ehb",
+          "ehp"
+        ],
+        "title": "StatDayOut",
         "type": "object"
       },
       "SubCandidate": {
@@ -13383,6 +13814,28 @@
           }
         },
         "summary": "Get Event History",
+        "tags": [
+          "frenzy"
+        ]
+      }
+    },
+    "/frenzy/active/players": {
+      "get": {
+        "description": "Each player with points: their sources by kind, their WOM stats and the 3D models.",
+        "operationId": "get_active_player_cards_frenzy_active_players_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlayerCardsOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Get Active Player Cards",
         "tags": [
           "frenzy"
         ]

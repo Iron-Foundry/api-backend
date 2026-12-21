@@ -7,7 +7,7 @@ own value. The shares add up to the team total.
 
 from __future__ import annotations
 
-from collections.abc import Mapping, Sequence
+from collections.abc import Collection, Mapping, Sequence
 from dataclasses import dataclass, field
 from typing import Any
 
@@ -97,26 +97,42 @@ class PlayerFold:
             weights[rsn] = weights.get(rsn, 0.0) + value
         return weights
 
+    def entry_split(
+        self, entries: Sequence[dict[str, Any]], values: Values, skip: Collection[str]
+    ) -> list[tuple[str, dict[str, float]]]:
+        """Each submitted entry's name and each player's points from it."""
+        out: list[tuple[str, dict[str, float]]] = []
+        for entry in entries:
+            name = entry.get("name", "")
+            if name in skip:
+                continue
+            best = values.get(name, {})
+            pts = _calc_tier_entry_points(entry, sum(best.values()))
+            out.append((name, _split(pts, self._value_weights(best))))
+        return out
+
     def _entry_shares(
-        self, entries: Sequence[dict[str, Any]], values: Values
+        self, entries: Sequence[dict[str, Any]], values: Values, skip: Collection[str]
     ) -> dict[str, float]:
         totals: dict[str, float] = {}
-        for entry in entries:
-            best = values.get(entry.get("name", ""), {})
-            pts = _calc_tier_entry_points(entry, sum(best.values()))
-            _add_into(totals, _split(pts, self._value_weights(best)))
+        for _name, shares in self.entry_split(entries, values, skip):
+            _add_into(totals, shares)
         return totals
 
-    def player_totals(self, template: FrenzyTemplate) -> dict[str, float]:
-        """Each player's share of the team's points at this point."""
+    def player_totals(
+        self, template: FrenzyTemplate, skip: Collection[str] = ()
+    ) -> dict[str, float]:
+        """Each player's share of the team's points from the submissions.
+
+        `skip` names the entries Wise Old Man tracks; `_wom_shares` splits those.
+        """
         totals: dict[str, float] = {}
         for card, pts in card_points(template, self.item_progress).items():
             _add_into(totals, _split(pts, self.card_weights.get(card, {})))
         milestones = [
             e for group in (template.milestones or {}).values() for e in group
         ]
-        _add_into(
-            totals, self._entry_shares(template.activities or [], self.activity_values)
-        )
-        _add_into(totals, self._entry_shares(milestones, self.milestone_values))
+        activities = template.activities or []
+        _add_into(totals, self._entry_shares(activities, self.activity_values, skip))
+        _add_into(totals, self._entry_shares(milestones, self.milestone_values, skip))
         return totals

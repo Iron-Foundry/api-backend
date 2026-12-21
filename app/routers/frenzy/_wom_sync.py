@@ -6,20 +6,17 @@ from typing import Any
 
 import httpx2
 from loguru import logger
-from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.db.models import FrenzyEvent, FrenzyTeam, FrenzyTemplate
+from app.db.models import FrenzyEvent, FrenzyTemplate
 from app.services.http import WiseOldManHandler
 
-from ._progress import _recompute_team_progress
-from ._wom_gains import team_metric_gains, wom_progress
+from ._wom_apply import apply_wom_progress
 from ._wom_metrics import known_metrics, tracked_entries
 from ._wom_roster import (
     desired_teams,
     link_players,
     load_roster,
-    roster_key,
     teams_match,
     wom_usernames,
 )
@@ -105,29 +102,6 @@ async def push_teams(
     details = await wom.get_competition_details(event.wom_comp_id)
     link_players([s for s, _ in pairs], details)
     return details
-
-
-async def apply_wom_progress(
-    session: AsyncSession,
-    event: FrenzyEvent,
-    template: FrenzyTemplate,
-    details: dict[str, Any],
-) -> int:
-    """Store each team's tracked progress from `details`; returns the teams updated."""
-    roster: dict[int, set[str]] = {}
-    for signup, team in await load_roster(session, event.id):
-        roster.setdefault(team.id, set()).add(roster_key(signup))
-    tracked = tracked_entries(template)
-    gains = team_metric_gains(details, roster)
-    teams = await session.execute(
-        select(FrenzyTeam).where(FrenzyTeam.event_id == event.id)
-    )
-    count = 0
-    for team in teams.scalars():
-        team.wom_progress = wom_progress(tracked, gains.get(team.id, {}))
-        await _recompute_team_progress(session, team)
-        count += 1
-    return count
 
 
 async def sync_event_progress(

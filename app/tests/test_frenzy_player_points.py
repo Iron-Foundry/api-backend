@@ -99,8 +99,31 @@ def test_shares_add_up_to_team_total() -> None:
         "Tier 2.Pets.Baby mole": 1,
     }
     team = _compute_scores_from_progress(_template(), progress, {}, {"Mole kills": 10})
-    totals = player_points(_template(), _submissions())
+    totals = player_points(_template(), _submissions(), {})
     assert sum(totals.values()) == pytest.approx(team["total"])
+
+
+def test_wom_milestone_splits_by_own_gain() -> None:
+    wom = {
+        "activity": {},
+        "milestone": {"Mole kills": 10},
+        "players": {
+            "Alice": {"activity": {}, "milestone": {"Mole kills": 7}},
+            "Bob": {"activity": {}, "milestone": {"Mole kills": 3}},
+        },
+    }
+    subs = [*_submissions()[:3], _kills("Bob", 6, 99)]
+    progress = {
+        "Tier 1.Giant Mole.Mole claw": 1,
+        "Tier 1.Giant Mole.Mole skin": 1,
+        "Tier 2.Pets.Baby mole": 1,
+    }
+    team = _compute_scores_from_progress(_template(), progress, {}, {"Mole kills": 10})
+
+    totals = player_points(_template(), subs, wom)
+
+    assert sum(totals.values()) == pytest.approx(team["total"])
+    assert totals == pytest.approx({"Alice": 250 + 70, "Bob": 313 + 30})
 
 
 @pytest.mark.parametrize(
@@ -118,4 +141,4 @@ def test_first_obtained_copy_scores(
         _drop("Bob", bob[0], sub_id=bob[1]),
         _drop("Alice", alice[0], sub_id=alice[1]),
     ]
-    assert player_points(_template(), subs) == pytest.approx({"Alice": 100})
+    assert player_points(_template(), subs, {}) == pytest.approx({"Alice": 100})
