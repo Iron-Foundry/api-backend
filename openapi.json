@@ -2922,6 +2922,38 @@
         "title": "LatestAchievementSchema",
         "type": "object"
       },
+      "LeaderboardModels": {
+        "description": "A model address per clan rank gem and per named boss, null for a boss without one.",
+        "properties": {
+          "bosses": {
+            "additionalProperties": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "title": "Bosses",
+            "type": "object"
+          },
+          "gear": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "title": "Gear",
+            "type": "object"
+          }
+        },
+        "required": [
+          "gear",
+          "bosses"
+        ],
+        "title": "LeaderboardModels",
+        "type": "object"
+      },
       "LeafRequirement": {
         "properties": {
           "icon_url": {
@@ -7954,7 +7986,7 @@
         "title": "TemplateBody",
         "type": "object"
       },
-      "app__routers__surveys__management__TemplateBody": {
+      "app__routers__surveys__management_schemas__TemplateBody": {
         "properties": {
           "category": {
             "default": "survey",
@@ -18611,7 +18643,7 @@
     },
     "/metrics/history": {
       "get": {
-        "description": "Return merged raw + compact metric history for a service/module pair.\n\nUses time-bucket sampling (DISTINCT ON) to return at most max_points evenly\ndistributed records across the requested range, fixing the display issue where\nlong ranges appeared identical to short ones due to a tail-only LIMIT.",
+        "description": "Return merged raw + compact metric history for a service/module pair.\n\nThe raw records fall into at most about max_points even time buckets. A\nbucket is its first record, or the sum of its records for a module that\ncounts events, such as `clansocket`.",
         "operationId": "metrics_history_metrics_history_get",
         "parameters": [
           {
@@ -21737,6 +21769,48 @@
         ]
       }
     },
+    "/reference/leaderboard-models": {
+      "get": {
+        "description": "Return the OSRSClans 3D model addresses of the leaderboard stages.\n\n`gear` holds a player in the gear of each clan rank gem, in the stand stance of\nthe weapon. `bosses` holds the bosses that the page finds by name, with null for\na boss OSRSClans has no model of. A copy lasts a day.",
+        "operationId": "get_leaderboard_models_reference_leaderboard_models_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LeaderboardModels"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDetail"
+                }
+              }
+            },
+            "description": "No record matches the identifier in the path."
+          },
+          "502": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDetail"
+                }
+              }
+            },
+            "description": "The internal service behind this proxy did not respond."
+          }
+        },
+        "summary": "Get Leaderboard Models",
+        "tags": [
+          "reference"
+        ]
+      }
+    },
     "/reference/loot-rates": {
       "get": {
         "description": "Return loot rates from OSRSClans: each item's chance from each drop source.\n\n`item`, `source`, `page`, `category` and `wom_metric` keep one of each. `q`\nkeeps the rows whose item or source name holds the text. `level` sets the\nlevel that a skilling pet or clue nest chance is computed at. `points` and\n`raid_level` set the raid that `chance_per_raid` is computed at. A row with\nno OSRSClans kill rate takes the staff-set rate of its source, marked\n`foundry`.",
@@ -24633,13 +24707,13 @@
         ]
       },
       "post": {
-        "description": "Create a new survey/application template. Requires Senior Moderator or higher.",
+        "description": "Create a new survey/application template. Requires create on Staff - Surveys.",
         "operationId": "create_template_surveys__post",
         "requestBody": {
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/app__routers__surveys__management__TemplateBody"
+                "$ref": "#/components/schemas/app__routers__surveys__management_schemas__TemplateBody"
               }
             }
           },
@@ -24753,6 +24827,65 @@
       }
     },
     "/surveys/{template_id}": {
+      "delete": {
+        "description": "Delete a template. Requires delete on Staff - Surveys.\n\n404 for an unknown template, 409 for one with answers or the one the Discord bot runs.",
+        "operationId": "delete_template_surveys__template_id__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "template_id",
+            "required": true,
+            "schema": {
+              "title": "Template Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDetail"
+                }
+              }
+            },
+            "description": "Credentials are missing, malformed, expired, or have been revoked."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDetail"
+                }
+              }
+            },
+            "description": "No record matches the identifier in the path."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "DiscordJWT": []
+          }
+        ],
+        "summary": "Delete Template",
+        "tags": [
+          "surveys"
+        ]
+      },
       "get": {
         "description": "Return one survey's questions, if the member may see it.",
         "operationId": "get_template_surveys__template_id__get",
@@ -24822,7 +24955,7 @@
         ]
       },
       "put": {
-        "description": "Update a template's title, category, description, and fields. Requires Senior Moderator or higher.",
+        "description": "Update a template's title, category, description and fields. Requires edit.",
         "operationId": "update_template_surveys__template_id__put",
         "parameters": [
           {
@@ -24839,7 +24972,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/app__routers__surveys__management__TemplateBody"
+                "$ref": "#/components/schemas/app__routers__surveys__management_schemas__TemplateBody"
               }
             }
           },
@@ -24902,7 +25035,7 @@
     },
     "/surveys/{template_id}/open": {
       "patch": {
-        "description": "Publish or close a survey. Requires Senior Moderator or higher.",
+        "description": "Publish or close a survey. Requires edit on Staff - Surveys.",
         "operationId": "set_open_surveys__template_id__open_patch",
         "parameters": [
           {
@@ -25133,7 +25266,7 @@
     },
     "/surveys/{template_id}/visibility": {
       "patch": {
-        "description": "Set which roles can read responses. Requires Senior Moderator or higher.",
+        "description": "Set which roles can read responses; an empty list means none set. Requires edit.",
         "operationId": "set_visibility_surveys__template_id__visibility_patch",
         "parameters": [
           {

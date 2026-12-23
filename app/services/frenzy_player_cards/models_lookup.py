@@ -84,11 +84,14 @@ async def _model_of(valkey: Valkey, candidates: list[NpcOut]) -> str | None:
 async def boss_models(valkey: Valkey, cards: Sequence[str]) -> dict[str, str | None]:
     """Each boss card's model address, None for a card no NPC model stands for."""
     names = {card: NPC_OF.get(card, card) for card in cards}
+    asked = sorted(set(names.values()))
 
     async def call(api: AsyncClient) -> dict[str, NameMatchesNpcOut]:
-        return await api.lookup_npcs_by_name(sorted(set(names.values())))
+        return await api.lookup_npcs_by_name(asked)
 
-    found, _ = await guarded_call(valkey, "frenzy:cards:npc-lookup", call)
+    # Calls with one key share one answer, so the key holds the names asked.
+    key = f"frenzy:cards:npc-lookup:{'|'.join(asked)}"
+    found, _ = await guarded_call(valkey, key, call)
     out: dict[str, str | None] = {}
     for card, name in names.items():
         matches = found[name].matches if name in found else []
