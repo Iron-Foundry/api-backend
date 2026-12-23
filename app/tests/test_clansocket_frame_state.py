@@ -7,7 +7,13 @@ from osrsclans.models.clan_socket_event_frame import ClanSocketEventFrame
 
 from app.services.clansocket.online import online_accounts
 from app.services.clansocket.recent_frames import recent_entries
-from app.tests._clansocket_shapes import ACCOUNT_HASH, RECEIVED_AT, loot_frame, member
+from app.tests._clansocket_shapes import (
+    ACCOUNT_HASH,
+    RECEIVED_AT,
+    identity_frame,
+    loot_frame,
+    member,
+)
 
 
 def _login(
@@ -37,6 +43,18 @@ def test_logins_name_members_and_keep_hidden_ones() -> None:
     )
 
     assert online_accounts(frames) == {"1": "Iron Ada", "2": ""}
+
+
+def test_identity_counts_a_connected_member() -> None:
+    # A client re-sends `identity` every 800 ticks while logged in, and `login_state`
+    # only when the state changes, so a member logged in for hours sends identities.
+    named = identity_frame("Iron Ada") | {"member": member("Iron Ada")}
+    hidden = identity_frame("Hidden Hal") | {"accountHash": "9", "member": None}
+
+    assert online_accounts(_frames([named, hidden])) == {
+        ACCOUNT_HASH: "Iron Ada",
+        "9": "",
+    }
 
 
 def test_recent_loot_is_keyed_by_the_member() -> None:
