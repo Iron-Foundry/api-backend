@@ -21,6 +21,9 @@ work is about to be pushed - not per component.
 
 ### Added
 
+- `GET /clan/goals` returns the linked accounts by name, each with its goals of all years. It needs no login and includes the members who opt out of stats. The numbers that Wise Old Man tracks come from the newest player snapshot.
+- The hourly ranking run writes the current Wise Old Man numbers into the saved goals of this year. A past year keeps its last numbers.
+- `GET /staff/tickets` takes `search`. It finds a ticket by its number, type, creator or the text of its transcript, among the ticket types the caller may read. A ticket gets its stored transcript when it closes, so the messages of an open ticket are not found.
 - `GET /reference/leaderboard-models` returns the OSRSClans 3D model addresses of the leaderboard pages: the gear of each clan rank gem, and the bosses whose model is found by name. A boss without a model is null. Valkey keeps the answer for a day.
 - Community Votes for the running frenzy event, in the categories Luckiest Spoon, 5x Rate Champion, Hardest Grinder and Best Vibe. `GET /frenzy/active/votes` returns the live counts of each category, most votes first, and for a logged-in signup their own name and votes. `PUT /frenzy/active/votes/{category}` gives the caller's vote to another signup of the event and moves any vote they held there. `DELETE /frenzy/active/votes/{category}` withdraws it. Only the event's signups vote (403 otherwise), never for themselves or for a name outside the event (422), and voting never closes. Migration 0089 adds the table `frenzy_votes`, one row per voter and category.
 - `GET /frenzy/active/players` returns all players of the running event with points, for the player cards. Each player has their team, clan rank and sources. A card's points split into items, multipliers and frenzy. An activity or milestone counts as its own kind, Wise Old Man entries included. The parts add up to the player's share on the team page. Each player also carries their Wise Old Man stats, null for a player outside the clan's WOM group: event EHB, EHP and XP gains, account numbers, kill counts of the top 3 cards, luck as card drops against the drops their kills should give, and points, EHB and EHP per Stockholm day. The answer also holds the OSRSClans 3D model addresses of the boss cards and the gear of each clan rank. Each player carries their drops: up to 12 of their rarest distinct items from their approved drops, each with its card image, its drop rate and its Grand Exchange price.
@@ -39,6 +42,7 @@ work is about to be pushed - not per component.
 
 ### Changed
 
+- A save of member goals checks each goal and answers 422 for a malformed one. A list holds at most 500 goals.
 - A relay channel message reaches the game through the OSRSClans broadcast route as `[Discord] RSN: text`, with "Discord" in the client's clan name blue (`0000ff`) and the rest white, for every member online with the ClanSocket plugin. The member's `<` and `>` are escaped, so the text cannot add formatting tags. An `http://` or `https://` link shows as its domain, underlined in the clan name blue, such as `wiki.osrs.com #chatscape`. The TrackScape plugin no longer receives Discord messages. The spacebar check lines go the same way.
 - The ClanSocket batch route is `POST /clansocket/batches` (was under `/frenzy`), and the OSRSClans destination must post there. One batch now feeds the clan feed as well as frenzy. A clan `chat` broadcast is stored as a clan event, and a member's line goes to the Discord relay with the rank from the latest `clan_roster`. An `identity` frame on a `SEASONAL` world marks the broadcasts of that world as league broadcasts. The answer adds `chat_lines`, the count of new lines.
 - The clan chat dedupe key hashes the line's plain text, with image, `CA_ID` and colour tags removed. A line that both TrackScape and ClanSocket send is stored once.
@@ -49,6 +53,10 @@ work is about to be pushed - not per component.
 
 ### Fixed
 
+- `GET /staff/tickets` names the bot that closes idle tickets. It returned only the bot's ID. Each closer and participant carries `is_bot`.
+- A renamed player has one ranking and one snapshot, whatever the case of their name. The hourly ranking run added a second, lower-case row beside the renamed one. `GET /ranking/player/{rsn}`, its profile and its breakdown then answered 500, and an unlinked second row showed the player twice in `GET /ranking/results`. Migration 0090 keeps the newest row of each name and makes the names unique in lower case.
+- `GET /ranking/player/{rsn}` takes `_` and `%` in a name as plain characters. They matched any other character.
+- A player's profile lists the rankings of all their linked accounts. It left out an account whose ranking had a different case.
 - `GET /metrics/history` sums the line counts of the `clansocket` module in each time bucket and each compacted day. It returned the first record of a bucket and the average of a compacted day, so the totals on the staff Services page were too low on 7 days and longer.
 - `DELETE /surveys/{template_id}` deletes a survey or application template. The web-app called this route, but the API had none, so no template could be deleted. It needs the delete permission on Staff - Surveys. A template that has answers, on the web or from Discord, is kept with 409, and so is the one the Discord bot runs now. An unknown template answers 404.
 - A survey route that a role may not use names the permission it lacks, such as "Requires the create permission on Staff - Surveys."

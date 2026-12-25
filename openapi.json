@@ -532,6 +532,27 @@
         "title": "ChannelTocSection",
         "type": "object"
       },
+      "ClanGoalsPage": {
+        "properties": {
+          "players": {
+            "items": {
+              "$ref": "#/components/schemas/PlayerGoals"
+            },
+            "title": "Players",
+            "type": "array"
+          },
+          "total": {
+            "title": "Total",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "players",
+          "total"
+        ],
+        "title": "ClanGoalsPage",
+        "type": "object"
+      },
       "ClanStatsOut": {
         "description": "What the clan listened to over a window, and how it splits by source.\n\n`sources` counts where the audio actually came from rather than where it\nwas asked for, which is the only reason `played_source` is tracked at all -\na Spotify request that streamed from YouTube counts as YouTube.",
         "properties": {
@@ -2507,13 +2528,95 @@
         "title": "GenerateTeamsBody",
         "type": "object"
       },
+      "GoalOut": {
+        "description": "One goal as the public lists show it.",
+        "properties": {
+          "category": {
+            "enum": [
+              "osrs",
+              "clan",
+              "custom"
+            ],
+            "title": "Category",
+            "type": "string"
+          },
+          "checked": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Checked"
+          },
+          "current": {
+            "title": "Current",
+            "type": "number"
+          },
+          "id": {
+            "maxLength": 64,
+            "minLength": 1,
+            "title": "Id",
+            "type": "string"
+          },
+          "target": {
+            "title": "Target",
+            "type": "number"
+          },
+          "title": {
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Title",
+            "type": "string"
+          },
+          "type": {
+            "anyOf": [
+              {
+                "enum": [
+                  "progress",
+                  "checkbox"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Type"
+          },
+          "unit": {
+            "maxLength": 40,
+            "title": "Unit",
+            "type": "string"
+          },
+          "year": {
+            "maximum": 2100.0,
+            "minimum": 2020.0,
+            "title": "Year",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "category",
+          "current",
+          "target",
+          "unit",
+          "year"
+        ],
+        "title": "GoalOut",
+        "type": "object"
+      },
       "GoalsSaveRequest": {
         "properties": {
           "goals": {
             "items": {
-              "additionalProperties": true,
-              "type": "object"
+              "$ref": "#/components/schemas/StoredGoal"
             },
+            "maxItems": 500,
             "title": "Goals",
             "type": "array"
           }
@@ -4749,6 +4852,64 @@
         "title": "PlayerDropOut",
         "type": "object"
       },
+      "PlayerGoals": {
+        "properties": {
+          "clan_rank": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Clan Rank"
+          },
+          "discord_rank": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Discord Rank"
+          },
+          "goals": {
+            "items": {
+              "$ref": "#/components/schemas/GoalOut"
+            },
+            "title": "Goals",
+            "type": "array"
+          },
+          "rsn": {
+            "title": "Rsn",
+            "type": "string"
+          },
+          "updated_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Updated At"
+          }
+        },
+        "required": [
+          "rsn",
+          "clan_rank",
+          "discord_rank",
+          "goals",
+          "updated_at"
+        ],
+        "title": "PlayerGoals",
+        "type": "object"
+      },
       "PlayerProfileSchema": {
         "properties": {
           "accounts": {
@@ -5989,6 +6150,14 @@
         "title": "SnakesLaddersModifier",
         "type": "object"
       },
+      "SnapshotKind": {
+        "enum": [
+          "skill_xp",
+          "boss_kc",
+          "activity"
+        ],
+        "type": "string"
+      },
       "SourceFlagOut": {
         "additionalProperties": false,
         "description": "A member's flag on a source they need items from.",
@@ -6218,6 +6387,110 @@
           "ehp"
         ],
         "title": "StatDayOut",
+        "type": "object"
+      },
+      "StoredGoal": {
+        "description": "One goal as the member saves it, with the WOM metric that moves it.",
+        "properties": {
+          "category": {
+            "enum": [
+              "osrs",
+              "clan",
+              "custom"
+            ],
+            "title": "Category",
+            "type": "string"
+          },
+          "checked": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Checked"
+          },
+          "current": {
+            "title": "Current",
+            "type": "number"
+          },
+          "id": {
+            "maxLength": 64,
+            "minLength": 1,
+            "title": "Id",
+            "type": "string"
+          },
+          "target": {
+            "title": "Target",
+            "type": "number"
+          },
+          "title": {
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Title",
+            "type": "string"
+          },
+          "type": {
+            "anyOf": [
+              {
+                "enum": [
+                  "progress",
+                  "checkbox"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Type"
+          },
+          "unit": {
+            "maxLength": 40,
+            "title": "Unit",
+            "type": "string"
+          },
+          "wmMetric": {
+            "anyOf": [
+              {
+                "maxLength": 80,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Wmmetric"
+          },
+          "wmMetricType": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SnapshotKind"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "year": {
+            "maximum": 2100.0,
+            "minimum": 2020.0,
+            "title": "Year",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "category",
+          "current",
+          "target",
+          "unit",
+          "year"
+        ],
+        "title": "StoredGoal",
         "type": "object"
       },
       "SubCandidate": {
@@ -10140,6 +10413,63 @@
           }
         },
         "summary": "Competition Overtime",
+        "tags": [
+          "clan"
+        ]
+      }
+    },
+    "/clan/goals": {
+      "get": {
+        "description": "Return all linked accounts by name, each with its goals of all years. Public.\n\nAn account without goals has an empty list. The numbers that Wise Old Man\ntracks come from the newest snapshot, and a past year keeps its last numbers.",
+        "operationId": "clan_goals_clan_goals_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 200,
+              "maximum": 200,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "offset",
+            "required": false,
+            "schema": {
+              "default": 0,
+              "minimum": 0,
+              "title": "Offset",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ClanGoalsPage"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Clan Goals",
         "tags": [
           "clan"
         ]
@@ -24460,7 +24790,7 @@
     },
     "/staff/tickets": {
       "get": {
-        "description": "Return tickets visible to the caller based on their rank.",
+        "description": "Return tickets visible to the caller based on their rank.\n\n`search` matches the ticket number, type, creator and transcript text.",
         "operationId": "staff_tickets_staff_tickets_get",
         "parameters": [
           {
@@ -24504,6 +24834,23 @@
                 }
               ],
               "title": "Status"
+            }
+          },
+          {
+            "in": "query",
+            "name": "search",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 100,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Search"
             }
           }
         ],

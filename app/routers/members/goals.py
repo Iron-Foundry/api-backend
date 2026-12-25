@@ -5,19 +5,20 @@ from datetime import UTC, datetime
 from typing import Any
 
 from fastapi import APIRouter, Depends, HTTPException
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 from sqlalchemy import func, select
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.db.models import MemberGoals, UserAccount
 from app.dependencies import get_current_user, get_session
+from app.services.member_goals import StoredGoal
 
 router = APIRouter()
 
 
 class GoalsSaveRequest(BaseModel):
-    goals: list[dict[str, Any]]
+    goals: list[StoredGoal] = Field(max_length=500)
 
 
 @router.get("/goals/{token}")
@@ -91,7 +92,7 @@ async def save_my_goals(
     stmt = pg_insert(MemberGoals).values(
         discord_user_id=discord_user_id,
         rsn=rsn.lower(),
-        goals=body.goals,
+        goals=[g.model_dump(by_alias=True, exclude_unset=True) for g in body.goals],
         updated_at=now,
     )
     await session.execute(
