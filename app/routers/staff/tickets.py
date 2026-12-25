@@ -12,6 +12,7 @@ from app.services.page_permissions import check_page_permission
 
 from ._helpers import get_allowed_ticket_types, get_roles
 from ._ticket_serialize import serialize_tickets
+from ._transcript_entries import ticket_matches
 
 router = APIRouter()
 
@@ -21,10 +22,14 @@ async def staff_tickets(
     limit: int = Query(default=50, ge=1, le=200),
     skip: int = Query(default=0, ge=0),
     status: Literal["open", "closed"] | None = Query(default=None),
+    search: str | None = Query(default=None, max_length=100),
     current_user: dict[str, Any] = Depends(get_current_user),
     session: AsyncSession = Depends(get_session),
 ) -> list[dict[str, Any]]:
-    """Return tickets visible to the caller based on their rank."""
+    """Return tickets visible to the caller based on their rank.
+
+    `search` matches the ticket number, type, creator and transcript text.
+    """
     roles = await get_roles(current_user, session)
     if not await check_page_permission("staff.all-tickets", "read", roles, session):
         raise HTTPException(403, "Requires Mentor or higher.")
@@ -42,6 +47,8 @@ async def staff_tickets(
     )
     if status is not None:
         stmt = stmt.where(Ticket.status == status)
+    if search and (term := search.strip()):
+        stmt = stmt.where(ticket_matches(term))
 
     ticket_rows = list((await session.execute(stmt)).scalars())
     return await serialize_tickets(ticket_rows, session)

@@ -8,6 +8,8 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.db.models import Ticket, User
 
+from ._transcript_entries import load_bot_authors
+
 _BOGUS_DATE = date(2026, 4, 14)
 
 
@@ -29,15 +31,37 @@ async def _load_user_map(ids: set[int], session: AsyncSession) -> dict[int, Any]
     return {row.discord_user_id: row for row in rows}
 
 
-def _staff_ref(user_id: int | None, user_map: dict[int, Any]) -> dict[str, Any] | None:
+def _staff_ref(
+    user_id: int | None, user_map: dict[int, Any], bots: dict[int, dict[str, Any]]
+) -> dict[str, Any] | None:
     if user_id is None:
         return None
+    if bot := bots.get(user_id):
+        return {"id": user_id, **bot, "is_bot": True}
     u = user_map.get(user_id)
     return {
         "id": user_id,
         "display_name": (u.rsn or u.discord_username) if u else str(user_id),
         "avatar_url": u.discord_avatar_url if u else None,
+        "is_bot": False,
     }
+
+
+def _staff_ids(row: Ticket) -> set[int]:
+    closer = set() if row.closed_by_id is None else {row.closed_by_id}
+    return closer | set(row.participants or [])
+
+
+async def _load_bots(
+    ticket_rows: list[Ticket], user_map: dict[int, Any], session: AsyncSession
+) -> dict[int, dict[str, Any]]:
+    """Look up staff ids without an account: the bot closes idle tickets as itself."""
+    unknown = {
+        row.ticket_id: ids
+        for row in ticket_rows
+        if (ids := _staff_ids(row) - user_map.keys())
+    }
+    return await load_bot_authors(set(unknown), set().union(*unknown.values()), session)
 
 
 async def _load_transcript_timestamps(
@@ -71,12 +95,10 @@ async def serialize_tickets(
     """Resolve staff identities and transcript-derived timestamps for tickets."""
     staff_ids: set[int] = set()
     for row in ticket_rows:
-        staff_ids.add(row.creator_id)
-        if row.closed_by_id is not None:
-            staff_ids.add(row.closed_by_id)
-        staff_ids.update(row.participants or [])
+        staff_ids |= {row.creator_id} | _staff_ids(row)
 
     user_map = await _load_user_map(staff_ids, session)
+    bots = await _load_bots(ticket_rows, user_map, session)
     transcript_ts_map = await _load_transcript_timestamps(ticket_rows, session)
 
     tickets: list[dict[str, Any]] = []
@@ -110,11 +132,11 @@ async def serialize_tickets(
                     "avatar_url": creator.discord_avatar_url if creator else None,
                     "rsn": creator.rsn if creator else None,
                 },
-                "closed_by": _staff_ref(row.closed_by_id, user_map),
+                "closed_by": _staff_ref(row.closed_by_id, user_map, bots),
                 "participants": [
                     ref
                     for sid in (row.participants or [])
-                    if (ref := _staff_ref(sid, user_map)) is not None
+                    if (ref := _staff_ref(sid, user_map, bots)) is not None
                 ],
                 "close_reason": row.close_reason,
                 "staff_note": row.staff_note,

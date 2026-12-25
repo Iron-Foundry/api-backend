@@ -8,6 +8,11 @@ from unittest.mock import AsyncMock, patch
 
 _BYPASS = ["bypass-role"]
 
+_BYPASS_ROLES_TARGETS = [
+    "app.services.page_permissions.get_admin_bypass_roles",
+    "app.routers.staff._helpers.get_admin_bypass_roles",
+]
+
 _EFFECTIVE_ROLES_TARGETS = [
     "app.services.page_permissions.get_effective_roles",
     "app.routers.badges._helpers.get_effective_roles",
@@ -27,16 +32,9 @@ _EFFECTIVE_ROLES_TARGETS = [
 
 @contextmanager
 def staff_permission_patches():
-    """Patch every effective-roles lookup and bypass-roles fetch to return bypass-role."""
+    """Patch the listed effective-roles and bypass-roles lookups to return bypass-role."""
     with contextlib.ExitStack() as stack:
-        stack.enter_context(
-            patch(
-                "app.services.page_permissions.get_admin_bypass_roles",
-                new_callable=AsyncMock,
-                return_value=_BYPASS,
-            )
-        )
-        for target in _EFFECTIVE_ROLES_TARGETS:
+        for target in _BYPASS_ROLES_TARGETS + _EFFECTIVE_ROLES_TARGETS:
             stack.enter_context(
                 patch(target, new_callable=AsyncMock, return_value=_BYPASS)
             )
