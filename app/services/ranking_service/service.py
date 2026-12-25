@@ -9,22 +9,18 @@ from typing import Any
 
 from loguru import logger
 from sqlalchemy import select
-from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
-from app.db.models import Config, PlayerRanking, PlayerSnapshot, UserAccount
+from app.db.models import PlayerSnapshot
 from app.services.http.wom import WiseOldManHandler
 from app.services.http.wom_queue import WomPriority
+from app.services.member_goals import update_tracked_goals
 
 from ._parse import build_snapshot_rows
-from .config import (
-    _DEFAULT_CONFIG,
-    _GLOBAL_GUILD_ID,
-    _RANKING_CONFIG_KEY,
-    _WOM_DISCORD_CONTACT,
-    POLL_INTERVAL,
-)
-from .scoring import RankingConfig, rank_from_snapshots
+from ._store import store_ranking_run
+from ._stored_config import parse_config, read_config
+from .config import _WOM_DISCORD_CONTACT, POLL_INTERVAL
+from .scoring import rank_from_snapshots
 
 
 class RankingService:
@@ -90,32 +86,13 @@ class RankingService:
             with contextlib.suppress(TimeoutError):
                 await asyncio.wait_for(self._run_event.wait(), timeout=POLL_INTERVAL)
 
-    async def _get_config(self) -> RankingConfig:
-        if self._session_factory is None:
-            return _DEFAULT_CONFIG
-        async with self._session_factory() as session:
-            result = await session.execute(
-                select(Config.value).where(
-                    Config.guild_id == _GLOBAL_GUILD_ID,
-                    Config.key == _RANKING_CONFIG_KEY,
-                )
-            )
-            stored = result.scalar_one_or_none()
-        if not stored or stored.get("version") != 2:
-            logger.warning("ranking_config missing or pre-v2 - using defaults")
-            return _DEFAULT_CONFIG
-        try:
-            return RankingConfig.from_dict(stored)
-        except (KeyError, ValueError, TypeError) as exc:
-            logger.warning("ranking_config parse error: {} - using defaults", exc)
-            return _DEFAULT_CONFIG
-
     async def _refresh(self) -> None:
         if self._session_factory is None:
             logger.warning("RankingService: no session_factory - skipping")
             return
 
-        config = await self._get_config()
+        async with self._session_factory() as session:
+            config = await read_config(session)
         logger.info("RankingService: fetching group {} from WOM", self._group_id)
 
         async with WiseOldManHandler(
@@ -140,62 +117,14 @@ class RankingService:
         ranked = rank_from_snapshots(cleaned, config)
 
         async with self._session_factory() as session:
-            rsn_map_result = await session.execute(
-                select(UserAccount.discord_user_id, UserAccount.rsn)
-            )
-            rsn_to_user: dict[str, int] = {
-                row.rsn.lower(): row.discord_user_id for row in rsn_map_result
-            }
-
-            if snapshot_rows:
-                snap_stmt = pg_insert(PlayerSnapshot).values(snapshot_rows)
-                await session.execute(
-                    snap_stmt.on_conflict_do_update(
-                        index_elements=["rsn"],
-                        set_={
-                            "skills": snap_stmt.excluded.skills,
-                            "bosses": snap_stmt.excluded.bosses,
-                            "activities": snap_stmt.excluded.activities,
-                            "ehp": snap_stmt.excluded.ehp,
-                            "ehb": snap_stmt.excluded.ehb,
-                            "fetched_at": snap_stmt.excluded.fetched_at,
-                        },
-                    )
-                )
-
-            ranking_rows = [
-                {
-                    "rsn": r["rsn"],
-                    "rank": r["rank"],
-                    "points": r["points"],
-                    "boss_points": r["boss_points"],
-                    "skill_points": r["skill_points"],
-                    "discord_user_id": rsn_to_user.get(r["rsn"]),
-                    "updated_at": now,
-                }
-                for r in ranked
-            ]
-            if ranking_rows:
-                rank_stmt = pg_insert(PlayerRanking).values(ranking_rows)
-                await session.execute(
-                    rank_stmt.on_conflict_do_update(
-                        index_elements=["rsn"],
-                        set_={
-                            "rank": rank_stmt.excluded.rank,
-                            "points": rank_stmt.excluded.points,
-                            "boss_points": rank_stmt.excluded.boss_points,
-                            "skill_points": rank_stmt.excluded.skill_points,
-                            "discord_user_id": rank_stmt.excluded.discord_user_id,
-                            "updated_at": rank_stmt.excluded.updated_at,
-                        },
-                    )
-                )
+            await store_ranking_run(session, snapshot_rows, ranked, now)
             await session.commit()
 
         self.last_run_at = now
         self.last_run_count = len(ranked)
         self.last_error = None
         logger.info("RankingService: ranked {} players", len(ranked))
+        await update_tracked_goals(self._session_factory, now)
 
     async def rank_from_config(
         self, config_override: dict[str, Any]
@@ -203,14 +132,7 @@ class RankingService:
         """Re-rank using stored snapshots and a given config dict. No DB writes."""
         if self._session_factory is None:
             return []
-        if config_override.get("version") == 2:
-            try:
-                config = RankingConfig.from_dict(config_override)
-            except (KeyError, ValueError, TypeError) as exc:
-                logger.warning("rank_from_config parse error: {} - using defaults", exc)
-                config = _DEFAULT_CONFIG
-        else:
-            config = _DEFAULT_CONFIG
+        config = parse_config(config_override)
         async with self._session_factory() as session:
             result = await session.execute(
                 select(PlayerSnapshot.rsn, PlayerSnapshot.skills, PlayerSnapshot.bosses)

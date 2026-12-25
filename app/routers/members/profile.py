@@ -5,7 +5,7 @@ from typing import Any
 
 from fastapi import APIRouter, Depends, HTTPException
 from loguru import logger
-from sqlalchemy import select, update
+from sqlalchemy import func, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.db.models import PlayerRanking, User
@@ -58,7 +58,9 @@ async def get_me_stats(
     rank_tier: str | None = None
     if user_row and user_row.rsn:
         ranking_result = await session.execute(
-            select(PlayerRanking.rank).where(PlayerRanking.rsn.ilike(user_row.rsn))
+            select(PlayerRanking.rank).where(
+                func.lower(PlayerRanking.rsn) == user_row.rsn.lower()
+            )
         )
         rank_tier = ranking_result.scalar_one_or_none()
     return {

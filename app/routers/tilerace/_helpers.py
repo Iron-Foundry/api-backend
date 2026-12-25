@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.db.models import PlayerSnapshot, TileRaceSignup, TileRepositoryTile
@@ -50,7 +50,7 @@ async def raids_kc_map(
     rows = (
         (
             await session.execute(
-                select(PlayerSnapshot).where(PlayerSnapshot.rsn.in_(names))
+                select(PlayerSnapshot).where(func.lower(PlayerSnapshot.rsn).in_(names))
             )
         )
         .scalars()

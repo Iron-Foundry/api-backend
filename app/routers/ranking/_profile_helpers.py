@@ -88,7 +88,7 @@ async def get_player_profile(
     rsn: str, session: AsyncSession
 ) -> PlayerProfileSchema | None:
     result = await session.execute(
-        select(PlayerRanking).where(PlayerRanking.rsn.ilike(rsn))
+        select(PlayerRanking).where(func.lower(PlayerRanking.rsn) == rsn.lower())
     )
     player = result.scalar_one_or_none()
     if player is None:
@@ -105,7 +105,9 @@ async def get_player_profile(
     linked_rsns = await _load_linked_rsns(session, discord_user_id, player.rsn)
 
     rankings_result = await session.execute(
-        select(PlayerRanking).where(PlayerRanking.rsn.in_(linked_rsns))
+        select(PlayerRanking).where(
+            func.lower(PlayerRanking.rsn).in_([name.lower() for name in linked_rsns])
+        )
     )
     accounts = [
         AccountRankingSchema(

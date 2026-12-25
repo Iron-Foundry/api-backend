@@ -10,7 +10,8 @@ from sqlalchemy import (
     Index,
     Integer,
     Text,
-    UniqueConstraint,
+    func,
+    text,
 )
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column
@@ -20,7 +21,9 @@ from .base import Base
 
 class PlayerRanking(Base):
     __tablename__ = "player_rankings"
-    __table_args__ = (UniqueConstraint("rsn", name="uq_player_rankings_rsn"),)
+    __table_args__ = (
+        Index("uq_player_rankings_rsn_lower", func.lower(text("rsn")), unique=True),
+    )
 
     id: Mapped[int] = mapped_column(BigInteger, primary_key=True, autoincrement=True)
     rsn: Mapped[str] = mapped_column(Text, nullable=False)
@@ -40,7 +43,9 @@ class PlayerRanking(Base):
 
 class PlayerSnapshot(Base):
     __tablename__ = "player_snapshots"
-    __table_args__ = (UniqueConstraint("rsn", name="uq_player_snapshots_rsn"),)
+    __table_args__ = (
+        Index("uq_player_snapshots_rsn_lower", func.lower(text("rsn")), unique=True),
+    )
 
     id: Mapped[int] = mapped_column(BigInteger, primary_key=True, autoincrement=True)
     rsn: Mapped[str] = mapped_column(Text, nullable=False)

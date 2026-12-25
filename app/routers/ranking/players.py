@@ -4,7 +4,7 @@ from collections import defaultdict
 from typing import Any
 
 from fastapi import APIRouter, Depends, HTTPException
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.db.models import PlayerRanking, PlayerSnapshot, User, UserAccount
@@ -22,7 +22,7 @@ async def get_player_ranking(
 ) -> PlayerPublicSchema:
     """Public ranking lookup by RSN. Returns opt-out flag so callers can redact."""
     result = await session.execute(
-        select(PlayerRanking).where(PlayerRanking.rsn.ilike(rsn))
+        select(PlayerRanking).where(func.lower(PlayerRanking.rsn) == rsn.lower())
     )
     player = result.scalar_one_or_none()
     if player is None:
@@ -130,7 +130,7 @@ async def get_player_breakdown(
 ) -> dict[str, Any]:
     """Per-metric score breakdown from cached snapshot using current config. Public."""
     snap_result = await session.execute(
-        select(PlayerSnapshot).where(PlayerSnapshot.rsn.ilike(rsn))
+        select(PlayerSnapshot).where(func.lower(PlayerSnapshot.rsn) == rsn.lower())
     )
     snap = snap_result.scalar_one_or_none()
     if snap is None:

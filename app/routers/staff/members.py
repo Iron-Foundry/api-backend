@@ -96,7 +96,9 @@ async def staff_member_detail(
     if row.rsn:
         ranking_row = (
             await session.execute(
-                select(PlayerRanking).where(PlayerRanking.rsn.ilike(row.rsn))
+                select(PlayerRanking).where(
+                    func.lower(PlayerRanking.rsn) == row.rsn.lower()
+                )
             )
         ).scalar_one_or_none()
         if ranking_row:

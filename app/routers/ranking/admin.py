@@ -53,13 +53,14 @@ async def preview_ranking(
         select(PlayerRanking.rsn, PlayerRanking.rank, PlayerRanking.points)
     )
     current_map: dict[str, dict[str, Any]] = {
-        row.rsn: {"rank": row.rank, "points": row.points} for row in current_result
+        row.rsn.lower(): {"rank": row.rank, "points": row.points}
+        for row in current_result
     }
 
     promotions = demotions = unchanged = 0
     players = []
     for p in preview_ranked:
-        cur = current_map.get(p["rsn"])
+        cur = current_map.get(p["rsn"].lower())
         cur_rank = cur["rank"] if cur else None
         cur_points = cur["points"] if cur else None
 

@@ -31,13 +31,14 @@ async def move_unique_rows(session: AsyncSession, old_rsn: str, new_rsn: str) ->
         .values(player_name=new_rsn)
     )
 
-    # PlayerRanking has unique constraint on rsn; copy to new_rsn if absent, then delete old.
+    # The ranking tables hold one row per lower-case RSN.
+    # A row of the new RSN keeps its values and takes the new spelling.
     await session.execute(
         text(
             "INSERT INTO player_rankings (rsn, rank, points, boss_points, skill_points, discord_user_id, updated_at)"
             " SELECT :new_rsn, rank, points, boss_points, skill_points, discord_user_id, updated_at"
             " FROM player_rankings WHERE lower(rsn) = lower(:old_rsn)"
-            " ON CONFLICT (rsn) DO NOTHING"
+            " ON CONFLICT (lower(rsn)) DO UPDATE SET rsn = excluded.rsn"
         ),
         {"old_rsn": old_rsn, "new_rsn": new_rsn},
     )
@@ -50,7 +51,7 @@ async def move_unique_rows(session: AsyncSession, old_rsn: str, new_rsn: str) ->
             "INSERT INTO player_snapshots (rsn, skills, bosses, activities, fetched_at)"
             " SELECT :new_rsn, skills, bosses, activities, fetched_at"
             " FROM player_snapshots WHERE lower(rsn) = lower(:old_rsn)"
-            " ON CONFLICT (rsn) DO NOTHING"
+            " ON CONFLICT (lower(rsn)) DO UPDATE SET rsn = excluded.rsn"
         ),
         {"old_rsn": old_rsn, "new_rsn": new_rsn},
     )
