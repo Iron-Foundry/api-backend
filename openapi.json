@@ -349,6 +349,20 @@
         "title": "Body_upload_attachment_feedback_upload_attachment_post",
         "type": "object"
       },
+      "Body_upload_banner_calendar_banners__kind___event_id__put": {
+        "properties": {
+          "file": {
+            "contentMediaType": "application/octet-stream",
+            "title": "File",
+            "type": "string"
+          }
+        },
+        "required": [
+          "file"
+        ],
+        "title": "Body_upload_banner_calendar_banners__kind___event_id__put",
+        "type": "object"
+      },
       "Body_upload_ticket_image_tickets_config__type_id__images_post": {
         "properties": {
           "file": {
@@ -432,6 +446,243 @@
           "delivered"
         ],
         "title": "BroadcastOut",
+        "type": "object"
+      },
+      "CalendarEvent": {
+        "description": "One event. A site event and its Discord event are one entry of the site's kind.",
+        "properties": {
+          "banner_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "A path of this API, or the full address of a Discord cover.",
+            "title": "Banner Url"
+          },
+          "board": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/TileRaceBoard"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "channel_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The voice channel of a Discord event.",
+            "title": "Channel Id"
+          },
+          "discord_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Discord Url"
+          },
+          "ends_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ends At"
+          },
+          "host": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Host"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "interested": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Interested"
+          },
+          "interested_names": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Interested Names",
+            "type": "array"
+          },
+          "kind": {
+            "enum": [
+              "competition",
+              "frenzy",
+              "tilerace",
+              "discord"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "metrics": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Metrics",
+            "type": "array"
+          },
+          "path": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The path of its site page.",
+            "title": "Path"
+          },
+          "players": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Players"
+          },
+          "starts_at": {
+            "format": "date-time",
+            "title": "Starts At",
+            "type": "string"
+          },
+          "teams": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/CalendarTeam"
+            },
+            "title": "Teams",
+            "type": "array"
+          },
+          "text": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Text"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          },
+          "where": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Where"
+          }
+        },
+        "required": [
+          "kind",
+          "id",
+          "title",
+          "starts_at",
+          "ends_at"
+        ],
+        "title": "CalendarEvent",
+        "type": "object"
+      },
+      "CalendarEvents": {
+        "properties": {
+          "events": {
+            "items": {
+              "$ref": "#/components/schemas/CalendarEvent"
+            },
+            "title": "Events",
+            "type": "array"
+          },
+          "has_competitions": {
+            "description": "False while the competitions load from Wise Old Man.",
+            "title": "Has Competitions",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "events",
+          "has_competitions"
+        ],
+        "title": "CalendarEvents",
+        "type": "object"
+      },
+      "CalendarTeam": {
+        "properties": {
+          "icon_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Icon Url"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "points": {
+            "title": "Points",
+            "type": "number"
+          }
+        },
+        "required": [
+          "name",
+          "points",
+          "icon_url"
+        ],
+        "title": "CalendarTeam",
         "type": "object"
       },
       "CardKcOut": {
@@ -1017,6 +1268,41 @@
         "title": "CompletionBody",
         "type": "object"
       },
+      "CoverReport": {
+        "additionalProperties": false,
+        "description": "The cover image Discord made of a banner.",
+        "properties": {
+          "banner_path": {
+            "title": "Banner Path",
+            "type": "string"
+          },
+          "event_id": {
+            "title": "Event Id",
+            "type": "integer"
+          },
+          "image_url": {
+            "title": "Image Url",
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "competition",
+              "frenzy",
+              "tilerace"
+            ],
+            "title": "Kind",
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind",
+          "event_id",
+          "banner_path",
+          "image_url"
+        ],
+        "title": "CoverReport",
+        "type": "object"
+      },
       "CreateCategoryBody": {
         "properties": {
           "label": {
@@ -1289,6 +1575,209 @@
           "day"
         ],
         "title": "DayOut",
+        "type": "object"
+      },
+      "DiscordEventBody": {
+        "additionalProperties": false,
+        "description": "A Discord event as staff write it, in a voice channel or at a location.",
+        "properties": {
+          "channel_id": {
+            "anyOf": [
+              {
+                "pattern": "^\\d{1,20}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Channel Id"
+          },
+          "description": {
+            "default": "",
+            "maxLength": 1000,
+            "title": "Description",
+            "type": "string"
+          },
+          "ends_at": {
+            "format": "date-time",
+            "title": "Ends At",
+            "type": "string"
+          },
+          "location": {
+            "anyOf": [
+              {
+                "maxLength": 100,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Location"
+          },
+          "name": {
+            "maxLength": 100,
+            "minLength": 1,
+            "title": "Name",
+            "type": "string"
+          },
+          "starts_at": {
+            "format": "date-time",
+            "title": "Starts At",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "starts_at",
+          "ends_at"
+        ],
+        "title": "DiscordEventBody",
+        "type": "object"
+      },
+      "DiscordEventReport": {
+        "additionalProperties": false,
+        "description": "One scheduled event as the bot reads it from Discord.",
+        "properties": {
+          "channel_id": {
+            "anyOf": [
+              {
+                "pattern": "^\\d{1,20}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Channel Id"
+          },
+          "channel_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Channel Name"
+          },
+          "description": {
+            "title": "Description",
+            "type": "string"
+          },
+          "ends_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ends At"
+          },
+          "host_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Host Name"
+          },
+          "id": {
+            "pattern": "^\\d{1,20}$",
+            "title": "Id",
+            "type": "string"
+          },
+          "image_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Image Url"
+          },
+          "interested": {
+            "minimum": 0.0,
+            "title": "Interested",
+            "type": "integer"
+          },
+          "interested_names": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Interested Names",
+            "type": "array"
+          },
+          "location": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Location"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "starts_at": {
+            "format": "date-time",
+            "title": "Starts At",
+            "type": "string"
+          },
+          "url": {
+            "title": "Url",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "description",
+          "starts_at",
+          "ends_at",
+          "location",
+          "channel_id",
+          "channel_name",
+          "host_name",
+          "interested",
+          "interested_names",
+          "image_url",
+          "url"
+        ],
+        "title": "DiscordEventReport",
+        "type": "object"
+      },
+      "DiscordEventsReport": {
+        "additionalProperties": false,
+        "description": "All scheduled events of the server. An event not listed is over or cancelled.",
+        "properties": {
+          "events": {
+            "items": {
+              "$ref": "#/components/schemas/DiscordEventReport"
+            },
+            "title": "Events",
+            "type": "array"
+          }
+        },
+        "required": [
+          "events"
+        ],
+        "title": "DiscordEventsReport",
         "type": "object"
       },
       "DiscordPermissionsPatch": {
@@ -6131,6 +6620,102 @@
         "title": "SignupPatch",
         "type": "object"
       },
+      "SiteEventForDiscord": {
+        "description": "A site event as its Discord event must look. `location` is its page and its key.",
+        "properties": {
+          "banner_path": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Banner Path"
+          },
+          "cover_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cover Url"
+          },
+          "description": {
+            "title": "Description",
+            "type": "string"
+          },
+          "ends_at": {
+            "format": "date-time",
+            "title": "Ends At",
+            "type": "string"
+          },
+          "event_id": {
+            "title": "Event Id",
+            "type": "integer"
+          },
+          "kind": {
+            "enum": [
+              "competition",
+              "frenzy",
+              "tilerace"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "location": {
+            "title": "Location",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "starts_at": {
+            "format": "date-time",
+            "title": "Starts At",
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind",
+          "event_id",
+          "name",
+          "description",
+          "starts_at",
+          "ends_at",
+          "location",
+          "banner_path",
+          "cover_url"
+        ],
+        "title": "SiteEventForDiscord",
+        "type": "object"
+      },
+      "SiteEventsForDiscord": {
+        "properties": {
+          "events": {
+            "items": {
+              "$ref": "#/components/schemas/SiteEventForDiscord"
+            },
+            "title": "Events",
+            "type": "array"
+          },
+          "site_url": {
+            "title": "Site Url",
+            "type": "string"
+          }
+        },
+        "required": [
+          "site_url",
+          "events"
+        ],
+        "title": "SiteEventsForDiscord",
+        "type": "object"
+      },
       "SnakesLaddersModifier": {
         "properties": {
           "target_position": {
@@ -7246,6 +7831,39 @@
         "title": "TilePatch",
         "type": "object"
       },
+      "TileRaceBoard": {
+        "properties": {
+          "dice_count": {
+            "title": "Dice Count",
+            "type": "integer"
+          },
+          "dice_sides": {
+            "title": "Dice Sides",
+            "type": "integer"
+          },
+          "grid_cols": {
+            "title": "Grid Cols",
+            "type": "integer"
+          },
+          "grid_rows": {
+            "title": "Grid Rows",
+            "type": "integer"
+          },
+          "team_size": {
+            "title": "Team Size",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "team_size",
+          "grid_cols",
+          "grid_rows",
+          "dice_count",
+          "dice_sides"
+        ],
+        "title": "TileRaceBoard",
+        "type": "object"
+      },
       "TopTrackOut": {
         "description": "One recording and how often it has been played.\n\n`has_isrc` is exposed because it says how much to trust the row: an ISRC is\na real identity, while the fallback key is a digest of the metadata and can\nsplit one recording that two sources title differently.",
         "properties": {
@@ -7828,6 +8446,24 @@
           "visibility"
         ],
         "title": "VisibilityUpdate",
+        "type": "object"
+      },
+      "VoiceChannel": {
+        "properties": {
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name"
+        ],
+        "title": "VoiceChannel",
         "type": "object"
       },
       "VoteBody": {
@@ -9800,6 +10436,537 @@
         "summary": "Badge Members",
         "tags": [
           "badges"
+        ]
+      }
+    },
+    "/calendar/banners/{kind}/{event_id}": {
+      "delete": {
+        "description": "Remove the banner. A Discord event loses its cover image in Discord.",
+        "operationId": "remove_banner_calendar_banners__kind___event_id__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "kind",
+            "required": true,
+            "schema": {
+              "enum": [
+                "competition",
+                "frenzy",
+                "tilerace",
+                "discord"
+              ],
+              "title": "Kind",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "event_id",
+            "required": true,
+            "schema": {
+              "title": "Event Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDetail"
+                }
+              }
+            },
+            "description": "Credentials are missing, malformed, expired, or have been revoked."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDetail"
+                }
+              }
+            },
+            "description": "No record matches the identifier in the path."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "DiscordJWT": []
+          }
+        ],
+        "summary": "Remove Banner",
+        "tags": [
+          "calendar"
+        ]
+      },
+      "put": {
+        "description": "Set the banner. For a Discord event it becomes the cover image in Discord.",
+        "operationId": "upload_banner_calendar_banners__kind___event_id__put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "kind",
+            "required": true,
+            "schema": {
+              "enum": [
+                "competition",
+                "frenzy",
+                "tilerace",
+                "discord"
+              ],
+              "title": "Kind",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "event_id",
+            "required": true,
+            "schema": {
+              "title": "Event Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/Body_upload_banner_calendar_banners__kind___event_id__put"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDetail"
+                }
+              }
+            },
+            "description": "Credentials are missing, malformed, expired, or have been revoked."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDetail"
+                }
+              }
+            },
+            "description": "No record matches the identifier in the path."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "DiscordJWT": []
+          }
+        ],
+        "summary": "Upload Banner",
+        "tags": [
+          "calendar"
+        ]
+      }
+    },
+    "/calendar/discord-events": {
+      "post": {
+        "description": "Create the event in Discord and return its id.",
+        "operationId": "create_discord_event_calendar_discord_events_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DiscordEventBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": {
+                    "type": "string"
+                  },
+                  "title": "Response Create Discord Event Calendar Discord Events Post",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDetail"
+                }
+              }
+            },
+            "description": "Credentials are missing, malformed, expired, or have been revoked."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDetail"
+                }
+              }
+            },
+            "description": "No record matches the identifier in the path."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "DiscordJWT": []
+          }
+        ],
+        "summary": "Create Discord Event",
+        "tags": [
+          "calendar"
+        ]
+      }
+    },
+    "/calendar/discord-events/{event_id}": {
+      "delete": {
+        "description": "Cancel an event that has not started, or end one that runs.",
+        "operationId": "cancel_discord_event_calendar_discord_events__event_id__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "event_id",
+            "required": true,
+            "schema": {
+              "title": "Event Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDetail"
+                }
+              }
+            },
+            "description": "Credentials are missing, malformed, expired, or have been revoked."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDetail"
+                }
+              }
+            },
+            "description": "No record matches the identifier in the path."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "DiscordJWT": []
+          }
+        ],
+        "summary": "Cancel Discord Event",
+        "tags": [
+          "calendar"
+        ]
+      },
+      "put": {
+        "description": "Replace the name, text, times and place of the event in Discord.",
+        "operationId": "edit_discord_event_calendar_discord_events__event_id__put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "event_id",
+            "required": true,
+            "schema": {
+              "title": "Event Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DiscordEventBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDetail"
+                }
+              }
+            },
+            "description": "Credentials are missing, malformed, expired, or have been revoked."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDetail"
+                }
+              }
+            },
+            "description": "No record matches the identifier in the path."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "DiscordJWT": []
+          }
+        ],
+        "summary": "Edit Discord Event",
+        "tags": [
+          "calendar"
+        ]
+      }
+    },
+    "/calendar/discord/covers": {
+      "post": {
+        "description": "Remember the cover Discord made of a banner, so the bot sets it once.",
+        "operationId": "record_cover_calendar_discord_covers_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CoverReport"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "MetricsApiKey": []
+          }
+        ],
+        "summary": "Record Cover",
+        "tags": [
+          "calendar"
+        ]
+      }
+    },
+    "/calendar/discord/events": {
+      "post": {
+        "description": "Store the full list of the server's scheduled events.",
+        "operationId": "record_discord_events_calendar_discord_events_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DiscordEventsReport"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "MetricsApiKey": []
+          }
+        ],
+        "summary": "Record Discord Events",
+        "tags": [
+          "calendar"
+        ]
+      }
+    },
+    "/calendar/discord/site-events": {
+      "get": {
+        "description": "The running and planned site events, each as its Discord event must look.\n\nThe bot deletes its own events that are not in this list. A list without the\ncompetitions answers 503, so a cold cache deletes nothing.",
+        "operationId": "list_site_events_calendar_discord_site_events_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SiteEventsForDiscord"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "security": [
+          {
+            "MetricsApiKey": []
+          }
+        ],
+        "summary": "List Site Events",
+        "tags": [
+          "calendar"
+        ]
+      }
+    },
+    "/calendar/events": {
+      "get": {
+        "description": "All events that started in the past year and all planned ones, by start.",
+        "operationId": "list_events_calendar_events_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CalendarEvents"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "List Events",
+        "tags": [
+          "calendar"
+        ]
+      }
+    },
+    "/calendar/voice-channels": {
+      "get": {
+        "description": "Return the voice and stage channels of the Discord server.",
+        "operationId": "list_voice_channels_calendar_voice_channels_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/VoiceChannel"
+                  },
+                  "title": "Response List Voice Channels Calendar Voice Channels Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDetail"
+                }
+              }
+            },
+            "description": "Credentials are missing, malformed, expired, or have been revoked."
+          }
+        },
+        "security": [
+          {
+            "DiscordJWT": []
+          }
+        ],
+        "summary": "List Voice Channels",
+        "tags": [
+          "calendar"
         ]
       }
     },
@@ -28885,6 +30052,10 @@
       "name": "ticket-config"
     },
     {
+      "description": "All events on one list: competitions, PVM Frenzy, Tile Race and the scheduled events of the Discord server. A staff change to a Discord event goes through discord-server. discord-server reports the server's events back with the service key.",
+      "name": "calendar"
+    },
+    {
       "description": "Clan-wide competition and statistics surface, sourced from WiseOldMan. Covers competitions, leaderboards for clues, collection log and kill counts, personal bests, recent achievements, name changes, and bulk gains batches.",
       "name": "clan"
     },
@@ -28958,6 +30129,7 @@
     {
       "name": "Competitions and Events",
       "tags": [
+        "calendar",
         "clan",
         "ranking",
         "frenzy",

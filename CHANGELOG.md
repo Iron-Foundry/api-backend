@@ -21,6 +21,7 @@ work is about to be pushed - not per component.
 
 ### Added
 
+- `GET /calendar/events` returns competitions, PVM Frenzy, Tile Race and the scheduled Discord events on one list. A frenzy or a tile race shows from its sign-ups on. The routes under `/calendar/discord-events` create, edit and cancel a Discord event through discord-server, and answer with Discord's reason when it refuses. `GET /calendar/voice-channels` lists the voice and stage channels for them. `PUT` and `DELETE /calendar/banners/{kind}/{event_id}` set and remove the banner of an event. These routes need the `calendar` page permission. discord-server reports the server's events to `POST /calendar/discord/events` and reads the site events from `GET /calendar/discord/site-events`. Migration 0091 adds the tables `discord_events` and `calendar_banners`.
 - `GET /clan/goals` returns the linked accounts by name, each with its goals of all years. It needs no login and includes the members who opt out of stats. The numbers that Wise Old Man tracks come from the newest player snapshot.
 - The hourly ranking run writes the current Wise Old Man numbers into the saved goals of this year. A past year keeps its last numbers.
 - `GET /staff/tickets` takes `search`. It finds a ticket by its number, type, creator or the text of its transcript, among the ticket types the caller may read. A ticket gets its stored transcript when it closes, so the messages of an open ticket are not found.

@@ -101,6 +101,15 @@ TAGS_METADATA: list[dict[str, Any]] = [
         ),
     },
     {
+        "name": "calendar",
+        "description": (
+            "All events on one list: competitions, PVM Frenzy, Tile Race and the "
+            "scheduled events of the Discord server. A staff change to a Discord "
+            "event goes through discord-server. discord-server reports the "
+            "server's events back with the service key."
+        ),
+    },
+    {
         "name": "clan",
         "description": (
             "Clan-wide competition and statistics surface, sourced from "
@@ -213,7 +222,7 @@ TAG_GROUPS: list[dict[str, Any]] = [
     },
     {
         "name": "Competitions and Events",
-        "tags": ["clan", "ranking", "frenzy", "tilerace"],
+        "tags": ["calendar", "clan", "ranking", "frenzy", "tilerace"],
     },
     {
         "name": "Game Data and Integrations",

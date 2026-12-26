@@ -7,6 +7,7 @@ the single source of truth for alembic autogenerate.
 from .assets import Asset
 from .badges import Badge, UserBadge
 from .base import Base
+from .calendar import CalendarBanner, DiscordEvent
 from .clan import ClanStats, WomClanRank
 from .clansocket import ClansocketAccount, ClansocketDelivery, ClansocketHeldLoot
 from .clansocket_snapshots import ClansocketSnapshot, CombatAchievementTask
@@ -64,6 +65,7 @@ __all__ = [
     "Badge",
     "Base",
     "BulkGainsBatch",
+    "CalendarBanner",
     "ClanStats",
     "ClansocketAccount",
     "ClansocketDelivery",
@@ -78,6 +80,7 @@ __all__ = [
     "ContentEntry",
     "ContentEntryReaction",
     "ContentEntryVersion",
+    "DiscordEvent",
     "EfficiencyRate",
     "Event",
     "Feedback",

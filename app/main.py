@@ -19,6 +19,7 @@ from app.routers import (
     assets,
     auth,
     badges,
+    calendar,
     clan,
     clansocket,
     config,
@@ -96,6 +97,7 @@ async def _request_metrics_middleware(
 app.include_router(meta.router)
 app.include_router(assets.router)
 app.include_router(auth.router)
+app.include_router(calendar.router)
 app.include_router(clan.router)
 app.include_router(metrics.router)
 app.include_router(config.router)
