@@ -12,6 +12,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.db.models import MemberGoals, UserAccount
 from app.dependencies import get_current_user, get_session
+from app.services.goal_starts import with_starts
 from app.services.member_goals import StoredGoal
 
 router = APIRouter()
@@ -91,6 +92,7 @@ async def save_my_goals(
 
     `carried_year` is the value the list was read with. A list read before New Year
     and saved after it then gets its unfinished goals again on the next hourly run.
+    The server sets `started_on` and `carried_from`, and ignores the sent values.
     """
     discord_user_id = int(current_user["sub"])
 
@@ -103,9 +105,20 @@ async def save_my_goals(
     if not owned.scalar_one_or_none():
         raise HTTPException(status_code=403, detail="RSN not linked to your account")
 
+    stored = await session.scalar(
+        select(MemberGoals.goals)
+        .where(
+            MemberGoals.discord_user_id == discord_user_id,
+            MemberGoals.rsn == rsn.lower(),
+        )
+        .with_for_update()
+    )
     now = datetime.now(UTC)
+    goals = [
+        g.model_dump(mode="json", by_alias=True, exclude_unset=True) for g in body.goals
+    ]
     changes: dict[str, Any] = {
-        "goals": [g.model_dump(by_alias=True, exclude_unset=True) for g in body.goals],
+        "goals": with_starts(goals, stored or [], now.date()),
         "updated_at": now,
     }
     if body.carried_year is not None:

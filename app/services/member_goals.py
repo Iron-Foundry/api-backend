@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from collections.abc import Mapping
-from datetime import datetime
+from datetime import date, datetime
 from typing import Any, Literal
 
 from loguru import logger
@@ -37,6 +37,14 @@ class GoalOut(BaseModel):
     target: float
     unit: str = Field(max_length=40)
     year: int = Field(ge=2020, le=2100)
+    started_on: date | None = Field(
+        default=None,
+        description="The day the member added the goal. Null when it is not known.",
+    )
+    carried_from: int | None = Field(
+        default=None,
+        description="The first year of a goal carried over from an earlier year.",
+    )
 
 
 class StoredGoal(GoalOut):

@@ -35,13 +35,19 @@ def with_carried_goals(goals: list[SavedGoal], year: int) -> list[SavedGoal]:
     """The goals, with a copy in `year` of each unfinished one of the year before.
 
     The year before keeps its own goals. A goal the member already planned for
-    `year`, by its title or its tracked metric, stays as planned.
+    `year`, by its title or its tracked metric, stays as planned. `carried_from`
+    keeps the first year of a goal that is carried more than once.
     """
     planned = [goal for goal in goals if goal.get("year") == year]
     titles = {_title(goal) for goal in planned}
     metrics = {_metric(goal) for goal in planned} - {None}
     carried = [
-        {**goal, "id": str(uuid.uuid4()), "year": year}
+        {
+            **goal,
+            "id": str(uuid.uuid4()),
+            "year": year,
+            "carried_from": goal.get("carried_from") or year - 1,
+        }
         for goal in goals
         if goal.get("year") == year - 1
         and not is_complete(goal)

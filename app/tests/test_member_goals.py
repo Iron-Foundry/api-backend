@@ -1,11 +1,13 @@
 from __future__ import annotations
 
+from datetime import date
 from typing import Any
 
 import pytest
 from httpx2 import AsyncClient
 
 from app.services.goal_carry import with_carried_goals
+from app.services.goal_starts import with_starts
 from app.services.member_goals import public_goals, with_tracked_numbers
 
 _SNAPSHOT = {
@@ -73,7 +75,31 @@ def test_unfinished_goals_carry(goal: dict[str, Any], is_carried: bool) -> None:
     assert len(carried) == is_carried
     for copy in carried:
         assert copy["id"] != goal["id"]
-        assert copy == {**goal, "id": copy["id"], "year": 2027}
+        assert copy == {**goal, "id": copy["id"], "year": 2027, "carried_from": 2026}
+
+
+def test_goal_carried_twice_keeps_its_start() -> None:
+    start = {"started_on": "2025-03-09", "carried_from": 2025}
+    [_, copy] = with_carried_goals([_goal(**start)], 2027)
+    assert {name: copy[name] for name in start} == start
+
+
+@pytest.mark.parametrize(
+    ("stored", "start"),
+    [
+        ([], {"started_on": "2026-12-26"}),
+        ([_goal(started_on="2026-03-09")], {"started_on": "2026-03-09"}),
+        ([_goal(carried_from=2025)], {"carried_from": 2025}),
+        ([_goal()], {}),
+    ],
+)
+def test_save_takes_the_start_from_the_server(
+    stored: list[dict[str, Any]], start: dict[str, Any]
+) -> None:
+    sent = _goal(current=9, started_on="2020-01-01", carried_from=2020)
+    assert with_starts([sent], stored, date(2026, 12, 26)) == [
+        {**_goal(current=9), **start}
+    ]
 
 
 @pytest.mark.parametrize(

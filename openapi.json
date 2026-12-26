@@ -2932,6 +2932,18 @@
       "GoalOut": {
         "description": "One goal as the public lists show it.",
         "properties": {
+          "carried_from": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The first year of a goal carried over from an earlier year.",
+            "title": "Carried From"
+          },
           "category": {
             "enum": [
               "osrs",
@@ -2961,6 +2973,19 @@
             "minLength": 1,
             "title": "Id",
             "type": "string"
+          },
+          "started_on": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The day the member added the goal. Null when it is not known.",
+            "title": "Started On"
           },
           "target": {
             "title": "Target",
@@ -6836,6 +6861,18 @@
       "StoredGoal": {
         "description": "One goal as the member saves it, with the WOM metric that moves it.",
         "properties": {
+          "carried_from": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The first year of a goal carried over from an earlier year.",
+            "title": "Carried From"
+          },
           "category": {
             "enum": [
               "osrs",
@@ -6865,6 +6902,19 @@
             "minLength": 1,
             "title": "Id",
             "type": "string"
+          },
+          "started_on": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The day the member added the goal. Null when it is not known.",
+            "title": "Started On"
           },
           "target": {
             "title": "Target",
@@ -19196,7 +19246,7 @@
         ]
       },
       "put": {
-        "description": "Upsert the authenticated user's goals for a linked RSN.\n\n`carried_year` is the value the list was read with. A list read before New Year\nand saved after it then gets its unfinished goals again on the next hourly run.",
+        "description": "Upsert the authenticated user's goals for a linked RSN.\n\n`carried_year` is the value the list was read with. A list read before New Year\nand saved after it then gets its unfinished goals again on the next hourly run.\nThe server sets `started_on` and `carried_from`, and ignores the sent values.",
         "operationId": "save_my_goals_members_me_goals__rsn__put",
         "parameters": [
           {
