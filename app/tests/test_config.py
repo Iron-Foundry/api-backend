@@ -88,11 +88,6 @@ async def test_panel_config_read(staff_client: AsyncClient) -> None:
     assert resp.status_code == 200
 
 
-async def test_notification_categories_read(auth_client: AsyncClient) -> None:
-    resp = await auth_client.get("/config/party-notification-categories")
-    assert resp.status_code == 200
-
-
 async def test_discord_feature_action_log_read(staff_client: AsyncClient) -> None:
     resp = await staff_client.get("/config/discord-feature/action-log")
     assert resp.status_code == 200

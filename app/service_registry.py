@@ -20,7 +20,6 @@ from app.services.metric_compaction import MetricCompactionService
 from app.services.music_live import MusicStateService
 from app.services.music_stats import MusicStatsService
 from app.services.name_change import WomNameChangeService
-from app.services.party_expiry import PartyExpiryService
 from app.services.ranking_service import RankingService
 
 WOM_GROUP_ID = os.getenv("WOM_GROUP_ID")
@@ -74,7 +73,6 @@ def build_service_registry(
         "discord_chat": DiscordChatService(valkey_uri, valkey, session_factory),
         "music_state": MusicStateService(valkey_uri, valkey),
         "music_stats": MusicStatsService(valkey_uri, session_factory),
-        "party_expiry": PartyExpiryService(session_factory),
         "metric_compaction": MetricCompactionService(session_factory),
         "wom_name_change": wom["wom_name_change"],
         "clan_stats": wom["clan_stats"],

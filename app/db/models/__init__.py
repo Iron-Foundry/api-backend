@@ -36,12 +36,6 @@ from .music import (
     Playlist,
     PlaylistTrack,
 )
-from .parties import (
-    PartyChatMessageDB,
-    PartyDB,
-    PartyMemberDB,
-    PartyNotificationPreferences,
-)
 from .ranking import CompetitionSnapshot, PlayerRanking, PlayerSnapshot
 from .reference_data import EfficiencyRate, SourceKillRate
 from .runelite_configs import RuneLiteConfig
@@ -106,10 +100,6 @@ __all__ = [
     "MetricRecordCompact",
     "MusicCounter",
     "MusicTrackPlay",
-    "PartyChatMessageDB",
-    "PartyDB",
-    "PartyMemberDB",
-    "PartyNotificationPreferences",
     "PlayerBulkGains",
     "PlayerRanking",
     "PlayerSnapshot",

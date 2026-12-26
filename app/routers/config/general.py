@@ -18,7 +18,6 @@ from app.services.rank_mappings import get_effective_roles
 
 from ._helpers import (
     _ADMIN_BYPASS_KEY,
-    _NOTIFICATION_CATEGORIES_KEY,
     _PAGE_PERMISSIONS_KEY,
     _RANK_MAPPINGS_KEY,
     get_config_value,
@@ -52,15 +51,6 @@ class PagePermissionsBody(BaseModel):
 
 class AdminBypassBody(BaseModel):
     roles: list[str]
-
-
-class NotificationCategoryEntry(BaseModel):
-    id: str
-    label: str
-
-
-class NotificationCategoriesBody(BaseModel):
-    categories: list[NotificationCategoryEntry]
 
 
 @router.get(
@@ -153,30 +143,3 @@ async def set_admin_bypass_roles(
             raise HTTPException(403, "Requires admin bypass role.")
     await set_config_value(_ADMIN_BYPASS_KEY, {"roles": body.roles}, session)
     return {"roles": body.roles}
-
-
-@router.get("/party-notification-categories")
-async def get_notification_categories(
-    current_user: dict[str, Any] = Depends(get_current_user),
-    session: AsyncSession = Depends(get_session),
-) -> dict[str, Any]:
-    """Return the party notification categories members can subscribe to."""
-    data = await get_config_value(_NOTIFICATION_CATEGORIES_KEY, session)
-    return {"categories": data.get("categories", [])}
-
-
-@router.put(
-    "/party-notification-categories",
-    dependencies=[Depends(require_page_permission("staff.rank-mappings", "edit"))],
-)
-async def set_notification_categories(
-    body: NotificationCategoriesBody, session: AsyncSession = Depends(get_session)
-) -> dict[str, Any]:
-    """Replace the party notification categories."""
-    categories = [
-        c.model_dump() for c in body.categories if c.id.strip() and c.label.strip()
-    ]
-    await set_config_value(
-        _NOTIFICATION_CATEGORIES_KEY, {"categories": categories}, session
-    )
-    return {"categories": categories}

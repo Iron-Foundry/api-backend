@@ -67,7 +67,6 @@ app/
     music_*.py            - Music bridge, live state, and stats
   db/models/       - SQLAlchemy models
   models/          - Pydantic request/response schemas
-  party_store/     - Party state persistence
   docs/            - Scalar API reference assets
   tests/           - Test suite
 alembic/versions/  - Database migrations
@@ -95,7 +94,7 @@ uv run pytest --tb=short               # short tracebacks on failure
 ```
 
 Test files live in `app/tests/`, one per router (`test_<resource>.py` covers
-`/<resource>/*` - `test_auth.py` for `/auth/*`, `test_parties.py` for `/parties/*`, and
+`/<resource>/*` - `test_auth.py` for `/auth/*`, `test_badges.py` for `/badges/*`, and
 so on). Every endpoint has a test; a new router ships with its test file in the same
 change. Alongside those:
 

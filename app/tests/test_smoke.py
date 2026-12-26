@@ -9,7 +9,6 @@ _GET_ROOTS: list[tuple[str, int]] = [
     ("/health", 200),
     ("/feedback/", 200),
     ("/badges/", 200),
-    ("/parties/", 200),
     ("/surveys/", 200),
 ]
 

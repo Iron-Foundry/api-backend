@@ -149,18 +149,3 @@ async def set_join_roles_config(
     """Replace the roles granted automatically on guild join."""
     await set_guild_config_value("join_roles", {"role_ids": body.role_ids}, session)
     return {"role_ids": body.role_ids}
-
-
-@router.get(
-    "/discord-feature/party-panel",
-    dependencies=[Depends(require_page_permission("staff.discord-config", "read"))],
-)
-async def get_party_panel_config(
-    session: AsyncSession = Depends(get_session),
-) -> dict[str, Any]:
-    """Read-only - party panel channel/message IDs are managed by the bot."""
-    data = await get_guild_config_value("party_panel", session)
-    return {
-        "channel_id": str(data.get("channel_id", "") or ""),
-        "message_id": str(data.get("message_id", "") or ""),
-    }

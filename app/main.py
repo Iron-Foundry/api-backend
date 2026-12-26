@@ -30,7 +30,6 @@ from app.routers import (
     meta,
     metrics,
     music,
-    parties,
     ranking,
     reference,
     role_panels,
@@ -105,7 +104,6 @@ app.include_router(discord_router.router)
 app.include_router(clansocket.router)
 app.include_router(members.router)
 app.include_router(music.router)
-app.include_router(parties.router)
 app.include_router(ranking.router)
 app.include_router(reference.router)
 app.include_router(role_panels.router)

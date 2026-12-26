@@ -36,8 +36,7 @@ return `422` with FastAPI's error array, naming the offending field in `loc`.
 ## Realtime
 
 In-game clan chat arrives as signed OSRSClans batches on `POST /clansocket/batches`.
-Discord messages reach the game through the OSRSClans broadcast route. Party chat
-polls over plain HTTP.
+Discord messages reach the game through the OSRSClans broadcast route.
 
 ## Related services
 

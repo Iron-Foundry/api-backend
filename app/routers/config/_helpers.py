@@ -15,7 +15,6 @@ _DISCORD_GUILD_ID = int(os.getenv("GUILD_ID", "0"))
 _RANK_MAPPINGS_KEY = "clan_rank_mappings"
 _PAGE_PERMISSIONS_KEY = "page_permissions"
 _ADMIN_BYPASS_KEY = "admin_bypass_roles"
-_NOTIFICATION_CATEGORIES_KEY = "party_notification_categories"
 _RANKING_CONFIG_KEY = "ranking_config"
 _DISCORD_ROLES_KEY = "discord_roles"
 _SERVICE_TOGGLES_KEY = "service_toggles"
@@ -31,7 +30,6 @@ _ALL_SERVICE_KEYS: list[str] = [
     "discord_chat",
     "music_state",
     "music_stats",
-    "party_expiry",
     "efficiency_rates",
     "frenzy_draft_live",
     "frenzy_wom_sync",

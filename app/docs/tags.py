@@ -41,14 +41,6 @@ TAGS_METADATA: list[dict[str, Any]] = [
         ),
     },
     {
-        "name": "parties",
-        "description": (
-            "Player-organised group finder. Members create a party, others join "
-            "or leave, and each party carries a chat log. Parties expire "
-            "automatically via a background task."
-        ),
-    },
-    {
         "name": "music",
         "description": (
             "Saved playlists for the Discord music bots. A playlist is private "
@@ -210,7 +202,6 @@ TAG_GROUPS: list[dict[str, Any]] = [
         "tags": [
             "members",
             "badges",
-            "parties",
             "music",
             "feedback",
             "content",

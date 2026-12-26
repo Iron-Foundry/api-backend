@@ -5,14 +5,7 @@ from datetime import UTC, datetime
 from sqlalchemy import func, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.db.models import (
-    FrenzySubmission,
-    PartyChatMessageDB,
-    PartyDB,
-    PartyMemberDB,
-    User,
-    UserAccount,
-)
+from app.db.models import FrenzySubmission, User, UserAccount
 from app.routers.frenzy._signup_renames import rename_signups
 
 from .account_rename import rename_account
@@ -33,21 +26,6 @@ async def _cascade_rsn_single(
         update(FrenzySubmission)
         .where(func.lower(FrenzySubmission.player_rsn) == old_rsn.lower())
         .values(player_rsn=new_rsn)
-    )
-    await session.execute(
-        update(PartyDB)
-        .where(func.lower(PartyDB.leader_rsn) == old_rsn.lower())
-        .values(leader_rsn=new_rsn)
-    )
-    await session.execute(
-        update(PartyMemberDB)
-        .where(func.lower(PartyMemberDB.rsn) == old_rsn.lower())
-        .values(rsn=new_rsn)
-    )
-    await session.execute(
-        update(PartyChatMessageDB)
-        .where(func.lower(PartyChatMessageDB.rsn) == old_rsn.lower())
-        .values(rsn=new_rsn)
     )
 
 

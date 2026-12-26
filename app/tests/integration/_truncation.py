@@ -1,8 +1,8 @@
 """Emptying every table between tests, against an app that never stops writing.
 
 The integration app boots once per worker and keeps its background services
-running for the whole session - metrics, party expiry, music stats and the
-compaction job all hold the same session factory and write on their own timers.
+running for the whole session - metrics, music stats and the compaction job all
+hold the same session factory and write on their own timers.
 ``TRUNCATE`` takes an AccessExclusiveLock on every table at once, so it
 deadlocks whenever one of those transactions already holds a row lock on a table
 still ahead in the list. Postgres resolves a deadlock by killing one side, and
