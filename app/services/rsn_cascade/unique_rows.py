@@ -61,8 +61,8 @@ async def move_unique_rows(session: AsyncSession, old_rsn: str, new_rsn: str) ->
 
     await session.execute(
         text(
-            "INSERT INTO member_goals (discord_user_id, rsn, goals, share_token, updated_at)"
-            " SELECT discord_user_id, :new_rsn, goals, share_token, updated_at"
+            "INSERT INTO member_goals (discord_user_id, rsn, goals, share_token, carried_year, updated_at)"
+            " SELECT discord_user_id, :new_rsn, goals, share_token, carried_year, updated_at"
             " FROM member_goals WHERE lower(rsn) = lower(:old_rsn)"
             " ON CONFLICT (discord_user_id, rsn) DO NOTHING"
         ),

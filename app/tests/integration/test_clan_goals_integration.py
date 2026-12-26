@@ -11,6 +11,7 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession
 
 from app.db.models import MemberGoals, PlayerSnapshot, User, UserAccount
+from app.services.goal_carry import store_carried_goals
 from app.services.member_goals import store_tracked_numbers
 
 pytestmark = pytest.mark.integration
@@ -96,6 +97,40 @@ async def test_goals_page_by_name(
 
     assert [p["rsn"] for p in page.json()["players"]] == ["Zed Ada"]
     assert page.json()["total"] == 2
+
+
+async def _carry(engine: AsyncEngine) -> int:
+    async with AsyncSession(engine) as session:
+        new_year = datetime(YEAR + 1, 1, 1, tzinfo=UTC)
+        changed = await store_carried_goals(session, new_year)
+        await session.commit()
+    return changed
+
+
+async def _set_goals(
+    engine: AsyncEngine, goals: list[dict[str, Any]], carried_year: int
+) -> None:
+    async with AsyncSession(engine) as session:
+        saved = (await session.scalars(select(MemberGoals))).one()
+        saved.goals, saved.carried_year = goals, carried_year
+        await session.commit()
+
+
+async def test_removed_carried_goal_stays_removed(
+    client: AsyncClient, seed_engine: AsyncEngine
+) -> None:
+    await _seed(seed_engine)
+    await _set_goals(seed_engine, [_goal(YEAR)], YEAR)
+
+    assert await _carry(seed_engine) == 1
+    async with AsyncSession(seed_engine) as session:
+        saved = (await session.scalars(select(MemberGoals))).one()
+    numbers = [(goal["year"], goal["current"]) for goal in saved.goals]
+    assert numbers == [(YEAR, 5), (YEAR + 1, 5)]
+    assert (saved.carried_year, saved.updated_at) == (YEAR + 1, CHANGED_AT)
+
+    await _set_goals(seed_engine, [_goal(YEAR)], YEAR + 1)
+    assert await _carry(seed_engine) == 0
 
 
 async def test_run_stores_this_years_numbers(

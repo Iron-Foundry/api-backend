@@ -12,6 +12,7 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from app.db.models import PlayerSnapshot
+from app.services.goal_carry import update_carried_goals
 from app.services.http.wom import WiseOldManHandler
 from app.services.http.wom_queue import WomPriority
 from app.services.member_goals import update_tracked_goals
@@ -124,6 +125,7 @@ class RankingService:
         self.last_run_count = len(ranked)
         self.last_error = None
         logger.info("RankingService: ranked {} players", len(ranked))
+        await update_carried_goals(self._session_factory, now)
         await update_tracked_goals(self._session_factory, now)
 
     async def rank_from_config(

@@ -19,6 +19,7 @@ router = APIRouter()
 
 class GoalsSaveRequest(BaseModel):
     goals: list[StoredGoal] = Field(max_length=500)
+    carried_year: int | None = Field(default=None, ge=2020, le=2100)
 
 
 @router.get("/goals/{token}")
@@ -52,7 +53,10 @@ async def get_my_goals(
     discord_user_id = int(current_user["sub"])
     result = await session.execute(
         select(
-            MemberGoals.goals, MemberGoals.share_token, MemberGoals.updated_at
+            MemberGoals.goals,
+            MemberGoals.share_token,
+            MemberGoals.carried_year,
+            MemberGoals.updated_at,
         ).where(
             MemberGoals.discord_user_id == discord_user_id,
             func.lower(MemberGoals.rsn) == rsn.lower(),
@@ -60,11 +64,18 @@ async def get_my_goals(
     )
     row = result.one_or_none()
     if not row:
-        return {"rsn": rsn, "goals": [], "share_token": None, "updated_at": None}
+        return {
+            "rsn": rsn,
+            "goals": [],
+            "share_token": None,
+            "carried_year": None,
+            "updated_at": None,
+        }
     return {
         "rsn": rsn,
         "goals": row.goals or [],
         "share_token": str(row.share_token),
+        "carried_year": row.carried_year,
         "updated_at": row.updated_at.isoformat() if row.updated_at else None,
     }
 
@@ -76,7 +87,11 @@ async def save_my_goals(
     current_user: dict[str, Any] = Depends(get_current_user),
     session: AsyncSession = Depends(get_session),
 ) -> dict[str, Any]:
-    """Upsert the authenticated user's goals for a linked RSN."""
+    """Upsert the authenticated user's goals for a linked RSN.
+
+    `carried_year` is the value the list was read with. A list read before New Year
+    and saved after it then gets its unfinished goals again on the next hourly run.
+    """
     discord_user_id = int(current_user["sub"])
 
     owned = await session.execute(
@@ -89,17 +104,17 @@ async def save_my_goals(
         raise HTTPException(status_code=403, detail="RSN not linked to your account")
 
     now = datetime.now(UTC)
+    changes: dict[str, Any] = {
+        "goals": [g.model_dump(by_alias=True, exclude_unset=True) for g in body.goals],
+        "updated_at": now,
+    }
+    if body.carried_year is not None:
+        changes["carried_year"] = min(body.carried_year, now.year)
     stmt = pg_insert(MemberGoals).values(
-        discord_user_id=discord_user_id,
-        rsn=rsn.lower(),
-        goals=[g.model_dump(by_alias=True, exclude_unset=True) for g in body.goals],
-        updated_at=now,
+        discord_user_id=discord_user_id, rsn=rsn.lower(), **changes
     )
     await session.execute(
-        stmt.on_conflict_do_update(
-            constraint="uq_member_goals_user_rsn",
-            set_={"goals": stmt.excluded.goals, "updated_at": stmt.excluded.updated_at},
-        )
+        stmt.on_conflict_do_update(constraint="uq_member_goals_user_rsn", set_=changes)
     )
     await session.commit()
 
